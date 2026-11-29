@@ -39,7 +39,6 @@ export class TerminologyService {
     const result = await this.verifyDefault(field, iri, signal);
     return !ValidationPolicy.blocksSave(result.code, 'template');
   }
-
 }
 
 export interface SemanticAnswer {

@@ -20,7 +20,8 @@ describe('Terminology membership failures', () => {
       globalThis.fetch = (() => answer()) as typeof fetch;
       await expect(service.allowsDefault({}, 'https://example.org/term', 'term')).resolves.toBe(true);
       await expect(service.verifyDefault({}, 'https://example.org/term')).resolves.toMatchObject({
-        status: 'unavailable', code: 'semanticUnavailable',
+        status: 'unavailable',
+        code: 'semanticUnavailable',
       });
     });
   }
