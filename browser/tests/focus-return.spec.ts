@@ -9,6 +9,8 @@ import {
   nestFixtureFields,
   openDesigner,
   openSettings,
+  paletteAtRest,
+  recordListScrolling,
   tabKey,
 } from './support';
 
@@ -141,9 +143,13 @@ test.describe('adding', () => {
     test(`closing the palette with ${how} returns focus to Add field`, async ({ page }) => {
       const designer = await openDesigner(page);
       const add = designer.getByRole('button', { name: 'Add field', exact: true });
+      await recordListScrolling(designer);
       await add.focus();
       await page.keyboard.press('Enter');
       await expect(designer.locator('app-field-type-picker')).toBeVisible();
+      // An author closes a palette that has stopped moving. A click while it scrolls into view can
+      // press Close and release over a field type, which closes nothing.
+      await paletteAtRest(designer);
       await page.keyboard.press(tabKey(page, 'Tab'));
       await close(page);
       await expect(designer.locator('app-field-type-picker')).toHaveCount(0);
