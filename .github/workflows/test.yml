@@ -133,6 +133,15 @@ jobs:
       - name: Audit what ships
         run: npm run audit:prod
 
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-test
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
+
   performance:
     name: Standalone performance
     needs: test
@@ -238,6 +247,15 @@ jobs:
           path: browser/test-results
           if-no-files-found: ignore
 
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-cef-integration-${{ matrix.browser }}
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
+
   browser:
     name: Browser contracts (${{ matrix.browser }}, ${{ matrix.shard }}/2)
     env:
@@ -278,3 +296,12 @@ jobs:
         with:
           name: browser-${{ matrix.browser }}-${{ matrix.shard }}-failures
           path: browser/test-results
+
+      - name: Retain individual test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-records-browser-${{ matrix.browser }}-${{ matrix.shard }}
+          path: '**/test-reports/**'
+          if-no-files-found: ignore
+          retention-days: 90
