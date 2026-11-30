@@ -197,6 +197,47 @@ export async function clickCentred(target: Locator): Promise<void> {
   await target.dispatchEvent('click');
 }
 
+/**
+ * Record whether the designer's list is scrolling, for `paletteAtRest`.
+ *
+ * Call it before opening the palette. A scroll that starts before the record does is not seen.
+ */
+export async function recordListScrolling(designer: Locator): Promise<void> {
+  await designer.locator('.designer-scroll').evaluate((scroller) => {
+    const record = { scrolling: false };
+    (scroller as HTMLElement & { scrollRecord?: typeof record }).scrollRecord = record;
+    scroller.addEventListener('scroll', () => (record.scrolling = true));
+    scroller.addEventListener('scrollend', () => (record.scrolling = false));
+  });
+}
+
+/**
+ * Wait until the open palette has stopped moving.
+ *
+ * The palette fades in with a short upward slide, and its first render scrolls the list smoothly
+ * to bring it into view. A pointer press while either moves the palette can land on Close and
+ * release over a field type, so the browser sends the click to the palette rather than the
+ * button. Playwright's stability check compares two animation frames, and one stalled scroll
+ * frame satisfies it. The list's own `scrollend` marks the end of the scroll instead.
+ *
+ * Wait before moving focus into the palette. In Chromium a focus move interrupts the smooth scroll
+ * without a `scrollend`, and in WebKit it cancels the scroll.
+ */
+export async function paletteAtRest(designer: Locator): Promise<void> {
+  const palette = designer.locator('app-field-type-picker .picker-container');
+  await expect
+    .poll(() =>
+      palette.evaluate((element) => {
+        const scroller = element.closest('.designer-scroll') as
+          (HTMLElement & { scrollRecord?: { scrolling: boolean } }) | null;
+        if (!scroller?.scrollRecord) throw new Error('recordListScrolling was not called before the palette opened');
+        const sliding = element.getAnimations().some((animation) => animation.playState !== 'finished');
+        return !sliding && !scroller.scrollRecord.scrolling;
+      }),
+    )
+    .toBe(true);
+}
+
 /** Open the user menu and apply a preset, which is how field types are made visible. */
 export async function applyPreset(page: Page, preset: 'basic' | 'semantic' | 'modular'): Promise<void> {
   const designer = page.locator(DESIGNER);

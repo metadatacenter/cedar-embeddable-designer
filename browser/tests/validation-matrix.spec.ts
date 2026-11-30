@@ -193,7 +193,9 @@ for (const depth of [0, 3, 6])
         else {
           const panel = designer.getByRole('tabpanel', { name: 'Annotations', exact: true });
           await expect(panel.getByText('source', { exact: true })).toBeVisible();
-          await panel.getByRole('button', { name: 'Remove annotation 1', exact: true }).click();
+          // Issue navigation scrolls this card smoothly; exercise removal without a pointer
+          // press/release crossing two positions while the card is still moving.
+          await clickCentred(panel.getByRole('button', { name: 'Remove annotation 1', exact: true }));
         }
       }
       await expect.poll(async () => (await report(page)).canSave).toBe(true);

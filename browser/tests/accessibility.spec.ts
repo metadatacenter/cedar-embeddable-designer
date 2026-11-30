@@ -240,7 +240,7 @@ test('the preview', async ({ page }) => {
   await expectAccessible(page, 'preview');
 });
 
-test('a published field and a read-only template', async ({ page }) => {
+async function openPublishedField(page: Page): Promise<Locator> {
   const designer = await openDesigner(page);
   await page.evaluate(() => {
     const element = document.querySelector('cedar-embeddable-designer') as unknown as {
@@ -254,13 +254,34 @@ test('a published field and a read-only template', async ({ page }) => {
     element.template = template;
   });
   await expect(designer.locator('.field-drop-item').first().getByRole('status')).toBeVisible();
-  await expectAccessible(page, 'published field');
+  return designer;
+}
+
+async function openReadOnlyTemplate(page: Page): Promise<Locator> {
+  const designer = await openPublishedField(page);
   await page.evaluate(() => {
     (document.querySelector('cedar-embeddable-designer') as unknown as { readOnly: boolean }).readOnly = true;
   });
-  await expectAccessible(page, 'read-only template');
-  await expectTabsAccessible(page, designer.locator('[id^=field-card-]').nth(1), 'read-only field');
+  return designer;
+}
+
+// Each accessibility state has its own deadline, as the editable field tabs do above. Eight
+// sequential axe scans consumed the shared deadline even when every interaction completed.
+test('a published field', async ({ page }) => {
+  await openPublishedField(page);
+  await expectAccessible(page, 'published field');
 });
+
+test('a read-only template', async ({ page }) => {
+  await openReadOnlyTemplate(page);
+  await expectAccessible(page, 'read-only template');
+});
+
+for (const tab of SAMPLE_FIELD_TABS)
+  test(`the ${tab} tab of a read-only field`, async ({ page }) => {
+    const designer = await openReadOnlyTemplate(page);
+    await expectSampleTabAccessible(page, designer.locator('[id^=field-card-]').nth(1), tab, 'read-only field');
+  });
 
 test('a 375px host', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });

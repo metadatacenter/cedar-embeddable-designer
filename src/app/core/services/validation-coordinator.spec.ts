@@ -273,6 +273,29 @@ describe('bounded pattern validation', () => {
     expect(service.validationReport().canSave).toBe(true);
   });
 
+  it('judges a default entered while its pattern is pending against that pattern', async () => {
+    const id = service.fields()[0].id;
+    service.updateFieldSettings(id, constraints('[A-Z]+'));
+    service.updateDefaultValue(id, { kind: 'literal', value: 'abc' });
+    expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+    await service.validation.settled();
+    expect(service.fields()[0].textConstraints?.regex).toBe('[A-Z]+');
+    expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+    expect(service.editingField(service.fields()[0]).defaultValue).toEqual({ kind: 'literal', value: 'abc' });
+    expect(service.settingError(id, 'defaultValue')).not.toBeNull();
+  });
+
+  it('lands a pending pattern and a default it accepts together', async () => {
+    const id = service.fields()[0].id;
+    service.updateFieldSettings(id, constraints('[A-Z]+'));
+    service.updateDefaultValue(id, { kind: 'literal', value: 'AB' });
+    expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+    await service.validation.settled();
+    expect(service.fields()[0].textConstraints?.regex).toBe('[A-Z]+');
+    expect(service.fields()[0].defaultValue).toEqual({ kind: 'literal', value: 'AB' });
+    expect(service.validationReport()).toMatchObject({ canSave: true, issues: [] });
+  });
+
   it('times out pathological input, retains it, and accepts a corrected pattern', async () => {
     const id = service.fields()[0].id;
     const value = 'a'.repeat(100) + '!';

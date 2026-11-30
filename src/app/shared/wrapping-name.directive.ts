@@ -5,8 +5,12 @@ import { afterEveryRender, DestroyRef, Directive, ElementRef, inject } from '@an
 export class WrappingNameDirective {
   constructor() {
     const element = inject<ElementRef<HTMLTextAreaElement>>(ElementRef).nativeElement;
+    const nativeSizing = CSS.supports('field-sizing', 'content');
     let previous = '';
     const resize = () => {
+      // Native sizing needs no measurement. Reading every title's width after a
+      // render forces layout even when the browser already sizes the textarea.
+      if (nativeSizing) return;
       const width = element.getBoundingClientRect().width;
       if (!width) return;
       const key = `${width}:${element.value}`;
@@ -14,7 +18,6 @@ export class WrappingNameDirective {
       previous = key;
       // Native content sizing handles this where supported. Older engines use the
       // textarea's row count; typography, padding and borders stay in token CSS.
-      if (CSS.supports('field-sizing', 'content')) return;
       element.rows = 1;
       const style = getComputedStyle(element);
       const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
@@ -38,9 +41,9 @@ export class WrappingNameDirective {
     // Capture runs before Angular's value accessor reads the edited value.
     element.addEventListener('input', input, true);
     element.addEventListener('keydown', keydown);
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize);
+    const observer = nativeSizing || typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize);
     observer?.observe(element);
-    afterEveryRender(resize);
+    if (!nativeSizing) afterEveryRender(resize);
     inject(DestroyRef).onDestroy(() => {
       observer?.disconnect();
       element.removeEventListener('input', input, true);

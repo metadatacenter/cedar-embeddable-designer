@@ -162,6 +162,9 @@ test('adding a field scrolls to it without reaching for the document', async ({ 
   await designer.getByRole('button', { name: /^Add field$/ }).click();
   const text = designer.getByRole('button', { name: 'Text', exact: true }).first();
   await expect(text).toBeVisible();
+  // Visibility precedes the picker's after-render scroll. Let that scroll finish before
+  // resetting the starting position, or it can overwrite the reset below.
+  await expect.poll(() => within(designer.locator('.picker-container'))).toBe(true);
   // Opening the picker scrolled the list to it. Back at the top, the type is chosen without the
   // pointer, which would scroll again, so only the designer's own scroll can reach the new card.
   await scroller.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }));

@@ -144,48 +144,36 @@ jobs:
       harness-ref: 43de591e2d07acbba2ee0445addb900759d180b3
 
   cef-bundles:
-    name: Build real CEE, CEF and CETP integration bundles
+    name: Fetch the released CEE, CEF and CETP integration bundles
     runs-on: ubuntu-24.04-arm
-    timeout-minutes: 15
+    timeout-minutes: 10
+    # Released packages stay on npmjs. A build from a fixed commit read a lock whose
+    # development packages Nexus had since deleted, so the pin rotted without any change here.
+    # Each package carries the bundle its own release built and verified: CEE's is the CEF
+    # bundle, and CETP's is the term picker's.
+    env:
+      CEE_VERSION: 2.0.38
+      CETP_VERSION: 0.1.5
     steps:
-      # Supported release revisions keep dependency downloads reproducible.
-      - uses: actions/checkout@v4
-        with:
-          repository: metadatacenter/cedar-embeddable-editor
-          ref: 5531fa795ba260561f91eaae62d1845cf6035e6c
-          path: cedar-embeddable-editor
-      - uses: actions/checkout@v4
-        with:
-          repository: metadatacenter/cedar-embeddable-term-picker
-          ref: da48a672ce30b7d12dfc5e9da4cdba1d8ff819c4
-          path: cedar-embeddable-term-picker
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
-          cache: npm
-          cache-dependency-path: |
-            cedar-embeddable-editor/package-lock.json
-            cedar-embeddable-editor/visual/package-lock.json
-            cedar-embeddable-term-picker/package-lock.json
-      - name: Build CEE and CEF from the supported source
-        working-directory: cedar-embeddable-editor
+      - name: Download the released packages
         run: |
-          npm ci
-          npm --prefix visual ci
-          npm run build:production
-          npm --prefix visual run bundle
-          npm --prefix visual run check:fresh
-      - name: Build the real term picker
-        working-directory: cedar-embeddable-term-picker
-        run: |
-          npm ci
-          npm run dist
+          npm pack "cedar-embeddable-editor@$CEE_VERSION" "cedar-embeddable-term-picker@$CETP_VERSION" \
+            --registry https://registry.npmjs.org
+          mkdir -p cedar-embeddable-editor/visual/public cedar-embeddable-term-picker/dist-bundle
+          tar -xzf "cedar-embeddable-editor-$CEE_VERSION.tgz" -O package/cedar-embeddable-editor.js \
+            > cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
+          tar -xzf "cedar-embeddable-term-picker-$CETP_VERSION.tgz" -O package/cedar-embeddable-term-picker.js \
+            > cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
       - name: Record the exact integration inputs
         run: |
-          git -C cedar-embeddable-editor rev-parse HEAD
-          git -C cedar-embeddable-term-picker rev-parse HEAD
+          echo "cedar-embeddable-editor@$CEE_VERSION cedar-embeddable-term-picker@$CETP_VERSION"
           sha256sum cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
           sha256sum cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+          test -s cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
+          test -s cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
       - uses: actions/upload-artifact@v7
         with:
           name: ced-real-component-bundles
