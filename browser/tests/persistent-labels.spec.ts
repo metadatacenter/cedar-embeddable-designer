@@ -4,9 +4,10 @@ import { openDesigner, openSettings } from './support';
 /**
  * Labels that stay once a box holds text: WCAG 3.3.2.
  *
- * A placeholder labels an empty box and disappears with the first character. The field-name box,
- * each option box and the library search each keep a visible label of their own: a Name caption, a
- * number and a magnifier. None of them makes a card taller.
+ * A placeholder labels an empty box and disappears with the first character. Each option box and
+ * the library search keep a visible label of their own: a number and a magnifier. Neither makes a
+ * card taller. The field-name box is the card's title and carries no caption, an exception the
+ * accessibility assessment records.
  */
 
 /** The element's height, or width, with `label` drawn and with it removed from the layout. */
@@ -28,34 +29,21 @@ async function sizeWithAndWithout(
   );
 }
 
-test('a field card draws Name before its name box, which holds a name', async ({ page }) => {
+test("a field card's name box is its title, with only the type icon before it", async ({ page }) => {
   const designer = await openDesigner(page);
   const card = designer.locator('[id^=field-card-]').first();
   const name = card.getByRole('textbox', { name: 'Enter field name', exact: true });
   await expect(name).toHaveValue('Title');
-  const caption = card.locator('.field-name-caption');
-  await expect(caption).toBeVisible();
-  await expect(caption).toHaveText('Name');
-  // The caption is drawn before the box, on the box's own line.
-  const [captionBox, nameBox] = [(await caption.boundingBox())!, (await name.boundingBox())!];
-  expect(captionBox.x + captionBox.width).toBeLessThanOrEqual(nameBox.x);
-  expect(captionBox.y).toBeGreaterThanOrEqual(nameBox.y);
-  expect(captionBox.y + captionBox.height).toBeLessThanOrEqual(nameBox.y + nameBox.height);
-  // It adds no height to the card.
-  const [drawn, removed] = await sizeWithAndWithout(card.locator('.field-drag-container'), '.field-name-caption');
-  expect(drawn).toBe(removed);
-});
-
-test('a click on the Name caption toggles the settings and leaves the name box alone', async ({ page }) => {
-  const designer = await openDesigner(page);
-  const card = designer.locator('[id^=field-card-]').first();
-  const toggle = card.locator('app-field-settings .settings-toggle');
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await card.locator('.field-name-caption').click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(card.getByRole('textbox', { name: 'Enter field name', exact: true })).not.toBeFocused();
-  await card.locator('.field-name-caption').click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const heading = card.locator('.field-heading');
+  // Nothing written stands before the name, so the box needs its accessible name, which it keeps.
+  const before = await name.evaluate((box) => {
+    let text = '';
+    for (let node = box.previousSibling; node; node = node.previousSibling) text += node.textContent ?? '';
+    return text.trim();
+  });
+  expect(before).toBe('');
+  await expect(heading.locator('label')).toHaveCount(0);
+  await expect(name).toHaveAttribute('placeholder', 'Enter field name');
 });
 
 test('each option box draws its number before it, which holds text', async ({ page }) => {

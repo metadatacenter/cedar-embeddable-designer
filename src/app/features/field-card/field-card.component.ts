@@ -121,6 +121,15 @@ export class FieldCardComponent {
     return contentKindOf(type) === 'markup';
   }
 
+  /**
+   * Whether the card draws CEF's specimen of the field. A static field with a value shows that value's
+   * editor instead. A page break draws nothing of its own, so CEF states its type, which the header
+   * already names.
+   */
+  showsSpecimen(type: string): boolean {
+    return !this.contentLabel(type) && type !== 'pageBreak';
+  }
+
   /** The translation key of the label for a static field's one value, or nothing for a type without one. */
   contentLabel(type: string): string | null {
     switch (contentKindOf(type)) {

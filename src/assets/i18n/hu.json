@@ -348,7 +348,6 @@
   },
   "fieldCard": {
     "published": "Ez a mező közzétett, ezért csak a konfigurációja módosítható.",
-    "name": "Név",
     "namePlaceholder": "Adja meg a mező nevét",
     "occurrenceRange": "Előfordulási tartomány",
     "dragToReorder": "Húzza az átrendezéshez",

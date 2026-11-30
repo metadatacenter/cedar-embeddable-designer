@@ -15,18 +15,37 @@ function cardFor(type: string): { fixture: ComponentFixture<FieldCardComponent>;
   return { fixture, service };
 }
 
-it('draws a Name caption before the name box, which keeps its own accessible name', () => {
+it('draws no caption before the name box, which keeps its own accessible name', () => {
   const { fixture } = cardFor('text');
   const heading: HTMLElement = fixture.nativeElement.querySelector('.field-heading');
-  const caption = heading.querySelector('.field-name-caption')!;
   const name = heading.querySelector<HTMLInputElement>('.field-name')!;
-  expect(caption.textContent?.trim()).toBe('Name');
-  expect(caption.nextElementSibling).toBe(name);
+  // The box is the card's title. The type icon is all that stands before it.
+  expect([...heading.children].map((child) => child.localName)).toEqual(['app-icon', 'textarea']);
+  expect(heading.textContent?.trim()).toBe('');
   // A label tied to the box would take the header click that toggles the settings.
-  expect(caption.localName).toBe('span');
   expect(heading.querySelector('label')).toBeNull();
   expect(name.getAttribute('aria-label')).toBe('Enter field name');
   expect(name.placeholder).toBe('Enter field name');
+});
+
+it('puts the occurrence range after the name, and the type between the name and the actions', () => {
+  const { fixture, service } = cardFor('text');
+  service.toggleAllowMultiple(service.fields()[0].id);
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  fixture.detectChanges();
+  const header: HTMLElement = fixture.nativeElement.querySelector('.field-header');
+  expect([...header.children].map((child) => child.className)).toEqual([
+    'field-heading',
+    'field-type-label',
+    'field-header-details',
+  ]);
+  expect(header.querySelector('.field-heading > .field-name + .occurrence-range')).not.toBeNull();
+});
+
+it('draws no specimen for a page break, whose header already names it', () => {
+  const { fixture } = cardFor('pageBreak');
+  expect(fixture.nativeElement.querySelector('app-field-summary')).toBeNull();
+  expect(fixture.nativeElement.querySelector('.field-type-label').textContent.trim()).toBe('Page Break');
 });
 
 it('numbers each option box, and renumbers the boxes when an option is removed', () => {

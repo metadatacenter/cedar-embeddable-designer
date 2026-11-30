@@ -348,7 +348,6 @@
   },
   "fieldCard": {
     "published": "This field is published, so only its configuration can change.",
-    "name": "Name",
     "namePlaceholder": "Enter field name",
     "occurrenceRange": "Occurrence range",
     "dragToReorder": "Drag to reorder",

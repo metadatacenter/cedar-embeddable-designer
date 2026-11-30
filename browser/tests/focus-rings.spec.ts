@@ -19,7 +19,9 @@ test('the field picker searches libraries in a field that draws the shared focus
   await expectSharedFocusRing(designer.getByPlaceholder('Search libraries...'), '.dropdown-search-field');
 });
 
-test("a field card's name, option labels and content draw the shared focus ring", async ({ page }) => {
+test("a field card's option labels and content draw the shared focus ring, and its name a focus line", async ({
+  page,
+}) => {
   const designer = await openDesigner(page);
   const addField = async (type: string) => {
     await designer
@@ -33,7 +35,22 @@ test("a field card's name, option labels and content draw the shared focus ring"
     return designer.locator('#' + id);
   };
   const choice = await addField('Multiple Choice');
-  await expectSharedFocusRing(choice.getByLabel('Enter field name', { exact: true }));
+  // The name is the card's title. As a template's or element's name does, it shows focus as a line
+  // beneath it in the focus colour, which frames nothing in the header and adds no height.
+  const name = choice.getByLabel('Enter field name', { exact: true });
+  await name.fill('Colour');
+  await name.focus();
+  const focus = await name.evaluate((element) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--cedar-control-focus, var(--cedar-color-primary))';
+    element.after(probe);
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    const style = getComputedStyle(element);
+    return { outline: style.outlineStyle, line: style.boxShadow, expected };
+  });
+  expect(focus.outline).toBe('none');
+  expect(focus.line).toBe(`${focus.expected} 0px -2px 0px 0px inset`);
   // Option labels and content are edited in the card's settings.
   await expectSharedFocusRing((await openSettings(choice)).locator('.choice-option-input').first());
   const text = await addField('Rich Text');

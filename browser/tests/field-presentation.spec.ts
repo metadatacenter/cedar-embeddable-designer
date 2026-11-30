@@ -46,19 +46,23 @@ for (const width of [1440, 768, 375]) {
       const type = el.querySelector('.field-type-label')!.getBoundingClientRect();
       const bin = el.querySelector('[aria-label="Delete field"]')!.getBoundingClientRect();
       const drag = el.querySelector('.field-drag-handle')!.getBoundingClientRect();
+      // A header too narrow for three columns sets the type on a line of its own, above the name.
+      const ownLine = getComputedStyle(el.querySelector('.field-header')!).gridTemplateAreas.includes('type type');
       return {
         center: Math.abs((arrow.left + arrow.right) / 2 - (rect.left + rect.right) / 2),
-        typeBesideName: Math.abs((type.top + type.bottom) / 2 - (name.top + name.bottom) / 2) < 4,
-        typeGap: type.left - name.right,
+        typeOverArrow: Math.abs((type.left + type.right) / 2 - (arrow.left + arrow.right) / 2),
+        typePlace: ownLine ? type.bottom <= name.top + 1 : Math.abs(type.top - name.top) <= 1,
+        typeClear: ownLine || type.left >= name.right,
         dragUnderBin: Math.abs((drag.left + drag.right) / 2 - (bin.left + bin.right) / 2),
         dragBesideArrow: Math.abs((drag.top + drag.bottom) / 2 - (arrow.top + arrow.bottom) / 2),
         overflow: el.scrollWidth - el.clientWidth,
       };
     });
-    // This short identity fits at every tested width: keep its type beside its name and required mark.
-    expect(measurements.typeBesideName).toBe(true);
-    expect(measurements.typeGap).toBeGreaterThanOrEqual(0);
-    expect(measurements.typeGap).toBeLessThan(32);
+    // The type is centred over the settings chevron, as a template's or element's is: on the name's
+    // first line where the header has room, and on a line of its own above the name where it has not.
+    expect(measurements.typeOverArrow).toBeLessThanOrEqual(1);
+    expect(measurements.typePlace).toBe(true);
+    expect(measurements.typeClear).toBe(true);
     expect(measurements.dragUnderBin).toBeLessThanOrEqual(1);
     expect(measurements.dragBesideArrow).toBeLessThanOrEqual(1);
     expect(measurements.center).toBeLessThanOrEqual(1);
@@ -199,15 +203,18 @@ test('an unnamed template, element or field shows a line to write its name on, w
   expect(await weight(element)).toBe('400');
 
   // A field name has no border, so its line is drawn inside the box. While the name has focus the
-  // shared focus ring marks where to write and no line is drawn; once the author moves on and the
-  // name is reported missing, the line returns in the error colour.
+  // line is drawn in primary, as a template's or element's is, and no ring frames the name; once the
+  // author moves on and the name is reported missing, the line returns in the error colour.
   const field = fieldName(page);
   expect(await line(field)).toBe('none');
   const named = await height(field);
   await field.fill('');
   await expect(field).toBeFocused();
-  await expect(field).toHaveCSS('outline-style', 'solid');
+  await expect(field).toHaveCSS('outline-style', 'none');
   expect(await line(field)).toBe('none');
+  await expect
+    .poll(() => field.evaluate((el) => getComputedStyle(el).boxShadow))
+    .toBe(`${primary} 0px -2px 0px 0px inset`);
   expect(await height(field)).toBe(named);
   await fieldName(page, 1).focus();
   await expect(field).toHaveAttribute('aria-invalid', 'true');
