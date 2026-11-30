@@ -180,6 +180,6 @@ export class ContainerOutlineComponent {
   select(node: ChildNode): void {
     this.service.openContainer(node.kind === 'element' ? node.id : this.container().id);
     this.service.selectedField.set(node.id);
-    this.service.scrollRequest.set(node.id);
+    this.service.revealRequest.set(node.id);
   }
 }

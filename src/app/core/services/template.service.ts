@@ -475,6 +475,13 @@ export class TemplateService {
   readonly scrollRequest = signal<number | null>(null);
 
   /**
+   * The child the Overview selected, whose card should be brought into view, or null. Unlike a
+   * scroll request it moves the canvas only when the card is not already wholly in view, and then
+   * by the least distance that shows it, so selecting a card on screen leaves the canvas still.
+   */
+  readonly revealRequest = signal<number | null>(null);
+
+  /**
    * The designer's state as one value, and that value as a CEDAR template.
    *
    * Four places used to build the template themselves from the five signals

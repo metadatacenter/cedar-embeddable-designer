@@ -298,6 +298,14 @@ export class AppComponent {
       this.service.scrollRequest.set(null);
       requestAnimationFrame(() => this.scrollToCard(fieldId));
     });
+    effect(() => {
+      const fieldId = this.service.revealRequest();
+      if (fieldId === null) {
+        return;
+      }
+      this.service.revealRequest.set(null);
+      requestAnimationFrame(() => this.scrollToCard(fieldId, 'smooth', true));
+    });
   }
 
   /**
@@ -307,12 +315,17 @@ export class AppComponent {
    * element's shadow root when it is embedded, and a document-wide lookup finds
    * nothing there.
    */
-  private scrollToCard(fieldId: number, behavior: ScrollBehavior = 'smooth'): void {
+  private scrollToCard(fieldId: number, behavior: ScrollBehavior = 'smooth', onlyIfHidden = false): void {
     const root = this.host.nativeElement.getRootNode() as Document | ShadowRoot;
     const card = root.querySelector(`#field-card-${fieldId}`);
     const elementHeader = card?.querySelector(
       ':scope > .field-drag-container > app-container-editor > .template-header-card',
     );
+    // A card already in view stays where it is, and no earlier anchor moves the canvas later.
+    if (onlyIfHidden && card && this.whollyInView(elementHeader ?? card)) {
+      this.scrollAnchor = null;
+      return;
+    }
     if (elementHeader) {
       this.scrollAnchor = fieldId;
       const scroller = elementHeader.closest<HTMLElement>('.designer-scroll');
@@ -326,8 +339,17 @@ export class AppComponent {
       }
     } else {
       this.scrollAnchor = null;
-      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card?.scrollIntoView({ behavior: 'smooth', block: onlyIfHidden ? 'nearest' : 'center' });
     }
+  }
+
+  /** Whether `target` lies wholly inside the visible area of the canvas that scrolls it. */
+  private whollyInView(target: Element): boolean {
+    const scroller = target.closest('.designer-scroll');
+    if (!scroller) return false;
+    const box = target.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    return box.top >= view.top && box.bottom <= view.bottom;
   }
 
   getDesignerClasses(): Record<string, boolean> {
