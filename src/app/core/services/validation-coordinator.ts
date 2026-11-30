@@ -152,10 +152,19 @@ export class ValidationCoordinator {
   private evaluate(document: ContainerDraft) {
     const draftIssues: Record<string, DraftIssues[string]> = { ...this.inputErrors() };
     let pendingValidation = false;
-    for (const [key, edit] of Object.entries(this.edits())) {
+    const edits = Object.entries(this.edits());
+    for (const [key, edit] of edits) {
       const result = this.candidate(document, edit.id, edit.changes);
       pendingValidation ||= !!result.pendingValidation;
       if (result.error !== null) draftIssues[key] = { message: result.error, tab: edit.tab, setting: result.setting };
+    }
+    // Reconciliation tries a field's held edits together first. Checking the same joint
+    // candidate here keeps its pattern checks alive until they answer.
+    for (const id of new Set(edits.map(([, edit]) => edit.id))) {
+      const own = edits.filter(([, edit]) => edit.id === id);
+      if (own.length > 1)
+        pendingValidation ||= !!this.candidate(document, id, Object.assign({}, ...own.map(([, edit]) => edit.changes)))
+          .pendingValidation;
     }
     const pendingIssues: DraftIssues = {
       ...Object.fromEntries(
@@ -540,6 +549,8 @@ export class ValidationCoordinator {
       const [id, setting] = key.split(':');
       if (!available(Number(id), setting)) delete inputs[key];
     }
+    const pending = (id: number, changes: Partial<Field>): boolean =>
+      !!this.candidate(document, id, changes).pendingValidation;
     const commit = (id: number, changes: Partial<Field>): boolean => {
       if (!this.session.access.canChange(id, Object.keys(changes), document)) return false;
       const result = this.candidate(document, id, changes);
@@ -554,14 +565,19 @@ export class ValidationCoordinator {
     };
     // Joint validation permits mutually dependent corrections (a bound and its
     // default). Independent valid edits still land if another draft is invalid.
+    // While a field's pattern check is pending, none of its edits land alone: a
+    // default would otherwise be judged against the pattern the check replaces.
     let progress = true;
     while (progress) {
       progress = false;
       for (const id of new Set(Object.values(edits).map((edit) => edit.id))) {
         const entries = Object.entries(edits).filter(([, edit]) => edit.id === id);
-        if (commit(id, Object.assign({}, ...entries.map(([, edit]) => edit.changes)))) {
+        const joint = Object.assign({}, ...entries.map(([, edit]) => edit.changes));
+        if (commit(id, joint)) {
           for (const [key] of entries) delete edits[key];
           progress = true;
+        } else if (pending(id, joint) || entries.some(([, edit]) => pending(id, edit.changes))) {
+          continue;
         } else {
           for (const [key, edit] of entries)
             if (commit(id, edit.changes)) {
