@@ -198,3 +198,40 @@ test.describe('the page never scrolls sideways', () => {
     });
   }
 });
+
+/**
+ * A header's labels on one line share their line. The type stands between Name and Version on the
+ * template's header, and between the name and the actions on a field's; a few pixels lower or higher
+ * than the text beside it reads as a mistake.
+ */
+for (const width of [1440, 768]) {
+  test(`header labels on one line share it at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const designer = await openDesigner(page);
+    const lines = await designer.evaluate((host) => {
+      const root = host.shadowRoot!;
+      const textBox = (element: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const box = range.getClientRects()[0];
+        return { top: box.top, bottom: box.bottom };
+      };
+      const header = root.querySelector('.template-header-card')!;
+      const field = root.querySelector('app-field-card')!;
+      return {
+        template: [
+          textBox(header.querySelector('.template-field-label')!),
+          textBox(header.querySelector('.container-type-label')!),
+          textBox(header.querySelector('.version-group .template-field-label')!),
+        ],
+        field: [textBox(field.querySelector('.field-type-label')!)],
+        name: field.querySelector('.field-name')!.getBoundingClientRect().top,
+        nameLine: parseFloat(getComputedStyle(field.querySelector('.field-name')!).lineHeight),
+      };
+    });
+    const centres = lines.template.map((line) => (line.top + line.bottom) / 2);
+    expect(Math.max(...centres) - Math.min(...centres), 'Name, the type and Version').toBeLessThanOrEqual(1);
+    const type = (lines.field[0].top + lines.field[0].bottom) / 2;
+    expect(Math.abs(type - (lines.name + lines.nameLine / 2)), "a field's type and its name").toBeLessThanOrEqual(1);
+  });
+}

@@ -130,7 +130,8 @@ const SETTLED: Settled[] = [
     passes:
       'Under the 24px minimum, but the header beside each toggle opens the same settings, and criterion ' +
       '2.5.8 accepts an equivalent target that meets it.',
-    check: { equivalent: { target: '[appheadertoggle]', within: '.template-header-card' } },
+    // The header's body, not the type label over it, which is text a click passes through.
+    check: { equivalent: { target: ':scope > .template-header-card__body', within: '.template-header-card' } },
   },
   {
     rule: 'target-size',
