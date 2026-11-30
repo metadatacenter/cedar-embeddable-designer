@@ -220,6 +220,12 @@
   @apply relative max-w-4xl mx-auto w-full;
   padding: var(--cedar-space-4) var(--cedar-space-3);
 }
+// Beside the Overview's column the canvas starts at the Overview's edge, so a wide host leaves its
+// spare width after the cards rather than between them and the Overview. With neither panel open
+// the canvas stays centred, and beside the preview it takes the whole pane.
+.main-content.has-overview .designer-grid:has(> .overview-panel:not(.overview-panel--overlay)) .designer-workspace {
+  margin-inline-start: 0;
+}
 
 // Divide the space left after navigation equally between editing and preview.
 .main-content {
