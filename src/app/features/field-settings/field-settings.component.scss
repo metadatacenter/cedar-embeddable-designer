@@ -160,11 +160,17 @@ textarea {
   display: flex;
 }
 .settings-fields input:not([type='checkbox']),
-.settings-fields select,
-.settings-fields textarea {
+.settings-fields select {
   width: 100%;
   box-sizing: border-box;
   @include authoring.compact-control;
+}
+// A text area here grows from one line, such as a long display name, and shows its one line where
+// the inputs beside it show theirs.
+.settings-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  @include authoring.compact-text-area;
 }
 .settings-fields .check {
   align-self: end;
@@ -184,6 +190,22 @@ textarea {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
   align-items: center;
   container-type: inline-size;
+}
+// The language takes the name's column, so its box ends where the name box above it ends. The
+// panel's width decides when both take the whole row, as the name's own container does.
+.display-panel {
+  container-type: inline-size;
+}
+.display-panel > app-language-selector {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  column-gap: var(--cedar-space-2);
+  --language-select-max-width: none;
+}
+@container (max-width: 480px) {
+  .display-panel > app-language-selector {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .constraint-fields {
   grid-template-columns: minmax(120px, 1fr) minmax(120px, 1fr) minmax(0, 7fr);
@@ -310,6 +332,10 @@ fieldset[aria-invalid='true'] {
 }
 @include settings-panel.identity-first-line;
 
+// A box beside its label takes the height of every other box in the tabs.
+.identity input:not([type='checkbox']) {
+  @include authoring.compact-control;
+}
 // Twice the default 125px control width, bounded by the metadata column.
 .identity input[name='schemaIdentifier'],
 .identity input[name='deploymentName'] {

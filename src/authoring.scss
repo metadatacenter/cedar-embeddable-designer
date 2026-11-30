@@ -6,7 +6,8 @@
 
 /* A host can temporarily suspend editing (for example, while a retained draft awaits a
    choice). Inert controls must look unavailable too; keep the document text readable. */
-:host([inert]) :is(button, input, textarea, select, [role='button'], [role='tab'], .field-drag-handle, .element-drag-handle) {
+:host([inert])
+  :is(button, input, textarea, select, [role='button'], [role='tab'], .field-drag-handle, .element-drag-handle) {
   opacity: var(--cedar-control-disabled-opacity);
   cursor: default;
 }
@@ -28,8 +29,13 @@ input[type='radio'] {
   @include authoring.select-arrow;
 }
 
-/* One density contract for all CED authoring tables, their entry forms and the insertion actions. */
-:is(app-annotations-editor, app-alternate-questions, app-preset-definitions, app-insertion-actions) {
+/*
+  One density contract for CED's authoring tables and the insertion actions. The entry rows above the
+  annotation and alternate-question tables sit in a settings tab, so their boxes keep the height of
+  every other box in the tabs.
+*/
+:is(app-annotations-editor, app-alternate-questions) table,
+:is(app-preset-definitions, app-insertion-actions) {
   @include authoring.density;
 }
 :is(app-annotations-editor, app-alternate-questions) .add-row {

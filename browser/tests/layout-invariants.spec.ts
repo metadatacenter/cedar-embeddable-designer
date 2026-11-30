@@ -200,6 +200,82 @@ test.describe('the page never scrolls sideways', () => {
 });
 
 /**
+ * What the boxes in a settings tab share, measured in every tab of every type.
+ *
+ * A box that holds one line takes one height, whichever tab it is on, and a text area that holds one
+ * line shows it where an input shows its line. A tab whose boxes took the authoring tables' density,
+ * and a text area whose one line sat at its top, each passed every other claim in this file while
+ * they read as wrong at a glance.
+ */
+test('every settings tab of every type draws its one-line boxes at one height, with their text centred', async ({
+  page,
+}) => {
+  test.slow();
+  await everyTypeOnPage(page);
+  const designer = page.locator(DESIGNER);
+  const heights = new Map<number, string[]>();
+  const offCentre: string[] = [];
+  for (const card of await designer.locator('app-field-card').all()) {
+    const label = await card.locator('.field-name').inputValue();
+    const toggle = card.locator('app-field-settings .settings-toggle');
+    await toggle.scrollIntoViewIfNeeded();
+    if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+    const tabs = card.locator('app-field-settings [role=tab]');
+    await expect(tabs.first()).toBeVisible();
+    for (const tab of await tabs.all()) {
+      await tab.click();
+      await expect(tab).toHaveAttribute('aria-selected', 'true');
+      const where = `${label} / ${(await tab.textContent())!.trim()}`;
+      const boxes = await card.evaluate((element) => {
+        const panel = element.querySelector('app-field-settings [role=tabpanel]:not([hidden])');
+        if (!panel) return [];
+        return [
+          ...panel.querySelectorAll<HTMLElement>(
+            'input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select:not([multiple]):not([size]), textarea',
+          ),
+        ]
+          .filter((box) => box.getClientRects().length > 0)
+          .map((box) => {
+            const css = getComputedStyle(box);
+            const line = parseFloat(css.lineHeight);
+            const top = parseFloat(css.borderTopWidth) + parseFloat(css.paddingTop);
+            const height = box.getBoundingClientRect().height;
+            return {
+              box: `${box.localName}${box.getAttribute('name') ? `[name=${box.getAttribute('name')}]` : ''}`,
+              height,
+              // A borderless box is written on, not filled in, and draws no box to compare.
+              drawn: parseFloat(css.borderTopWidth) > 0,
+              // A one-row text area holds one line until it grows past its minimum height or overflows.
+              oneLine:
+                !(box instanceof HTMLTextAreaElement) ||
+                (box.rows === 1 &&
+                  height <= (parseFloat(css.minHeight) || 0) + 1 &&
+                  box.scrollHeight <= box.clientHeight + 1),
+              // Only a text area places its line itself; an input and a select centre theirs.
+              centreOffset: box.localName === 'textarea' ? top + line / 2 - height / 2 : 0,
+            };
+          });
+      });
+      for (const box of boxes) {
+        if (!box.drawn || !box.oneLine) continue;
+        const height = Math.round(box.height);
+        heights.set(height, [...(heights.get(height) ?? []), `${where}: ${box.box}`]);
+        if (Math.abs(box.centreOffset) > 1)
+          offCentre.push(`${where}: ${box.box} sets its line ${box.centreOffset.toFixed(1)}px from its centre`);
+      }
+    }
+  }
+  expect(heights.size, 'one-line boxes were measured').toBeGreaterThan(0);
+  expect
+    .soft(
+      [...heights.entries()].map(([height, boxes]) => `${height}px: ${boxes.length} boxes, first ${boxes[0]}`),
+      'one-line boxes of differing heights in the settings tabs',
+    )
+    .toHaveLength(1);
+  expect.soft(offCentre, 'one-line text areas whose line is not centred').toEqual([]);
+});
+
+/**
  * A header's labels on one line share their line. The type stands between Name and Version on the
  * template's header, and between the name and the actions on a field's; a few pixels lower or higher
  * than the text beside it reads as a mistake.

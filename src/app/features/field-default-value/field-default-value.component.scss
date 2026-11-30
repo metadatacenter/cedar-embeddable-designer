@@ -41,11 +41,16 @@
   display: flex;
   align-items: start;
   gap: var(--cedar-space-1);
-  input,
-  textarea {
+  input {
     width: 100%;
     min-width: 0;
     @include authoring.compact-control;
+  }
+  // A paragraph's default grows from one line and starts with its text where an input's is.
+  textarea {
+    width: 100%;
+    min-width: 0;
+    @include authoring.compact-text-area;
   }
 
   textarea {

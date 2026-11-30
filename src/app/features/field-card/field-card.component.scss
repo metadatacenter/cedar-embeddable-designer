@@ -295,7 +295,9 @@ app-field-summary {
   display: block;
   @include spacing.apply(margin-bottom, compact);
 }
+// A static field's one value takes the height of every other box in the tabs.
 .field-content-control {
+  min-height: var(--cedar-control-height, var(--cedar-control-height-default));
   font-size: var(--cedar-font-size);
   width: 100%;
   border: 1px solid var(--cedar-control-border-default);
