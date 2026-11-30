@@ -9,9 +9,9 @@
       <dt>{{ 'common.publicationStatus' | translate }}</dt>
       <dd>{{ status() | translate }}</dd>
     }
-    @if (state(); as state) {
+    @if (reuse(); as reuse) {
       <dt>{{ 'version.reuse' | translate }}</dt>
-      <dd>{{ 'version.state.' + state.kind | translate }}</dd>
+      <dd>{{ reuse | translate }}</dd>
     }
     @if (artifact().derivedFrom; as derivedFrom) {
       <dt>{{ 'settings.derivedFrom' | translate }}</dt>
@@ -58,6 +58,9 @@
         }
       }
     </div>
+    @for (note of actionNotes(); track note.key) {
+      <p class="version-note">{{ note.key | translate }}</p>
+    }
   }
   @if (failure(); as failure) {
     <p role="alert">{{ failure }}</p>

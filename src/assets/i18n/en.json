@@ -762,7 +762,8 @@
     "notVersioned": "Not versioned",
     "reuse": "Reuse",
     "state": {
-      "local": "Made here",
+      "localTemplate": "Only in this template",
+      "localElement": "Only in this element",
       "linked": "Linked",
       "forked": "Copy",
       "contained": "Part of a linked element"
@@ -770,7 +771,10 @@
     "owner": "Owner",
     "folder": "Folder",
     "note": {
-      "local": "It is not stored as a reusable artifact.",
+      "local": "It exists only here.",
+      "localReuse": "Save it to the repository to reuse it in other templates.",
+      "draft": "A draft can still change, and a template that adds it gets its own copy.",
+      "published": "A published version is frozen, and templates link to it and can upgrade to newer versions.",
       "linked": "This is {{name}} v{{version}}.",
       "forked": "Derived from {{name}} v{{version}}.",
       "forkedUnlisted": "Derived from {{origin}}.",

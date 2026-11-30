@@ -65,7 +65,7 @@ for (const [stored, label] of [
     // of its own to show. A published one is linked, and shows both.
     if (stored === 'bibo:draft') {
       await expect(value('Version')).toHaveText('Not versioned');
-      await expect(value('Reuse')).toHaveText('Made here');
+      await expect(value('Reuse')).toHaveText('Only in this template');
       await expect(value('Publication status')).toHaveCount(0);
     } else {
       await expect(value('Publication status')).toHaveText(label);

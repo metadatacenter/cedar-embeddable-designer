@@ -156,6 +156,26 @@ export class VersionPanelComponent {
       host: this.versions.capabilities(),
     });
   });
+  /**
+   * The key of what the Reuse row says. A child made in this document lives only in its parent: an
+   * element inside the document, or the template or element the document is.
+   */
+  readonly reuse = computed(() => {
+    const state = this.state();
+    if (!state) return null;
+    if (state.kind !== 'local') return `version.state.${state.kind}`;
+    const path = pathTo(this.document(), this.nodeId()) ?? [];
+    const parent = path.length > 1 ? 'element' : this.document().kind;
+    return parent === 'element' ? 'version.state.localElement' : 'version.state.localTemplate';
+  });
+  /** What storing the child as a draft or as a published version gives other templates, for each that the buttons offer. */
+  readonly actionNotes = computed<Note[]>(() => {
+    const actions = this.actions();
+    return [
+      ...(actions.includes('saveDraft') ? [{ key: 'version.note.draft' }] : []),
+      ...(actions.includes('publish') ? [{ key: 'version.note.published' }] : []),
+    ];
+  });
   readonly busy = computed(() => this.versions.busy().has(this.nodeId()));
   readonly failure = computed(() => this.versions.failures().get(this.nodeId()) ?? null);
 
@@ -169,6 +189,8 @@ export class VersionPanelComponent {
     switch (state.kind) {
       case 'local':
         notes.push({ key: 'version.note.local' });
+        if (this.actions().some((action) => action === 'saveDraft' || action === 'publish'))
+          notes.push({ key: 'version.note.localReuse' });
         break;
       case 'contained':
         notes.push({

@@ -236,10 +236,29 @@ describe('the Version tab', () => {
       service.childSource.set(host({ newer: false, verdict: 'none', open: true, save }));
       const tab = await panel(service.fields()[0].id);
       expect(tab.buttons()).toEqual(save ? ['Save as reusable draft', 'Publish as reusable'] : []);
-      expect(tab.rows()).toEqual({ Version: 'Not versioned', Reuse: 'Made here' });
-      expect(tab.notes()).toEqual(['It is not stored as a reusable artifact.']);
+      expect(tab.rows()).toEqual({ Version: 'Not versioned', Reuse: 'Only in this template' });
+      // Saving is suggested, and what a draft and a published version give other templates is said,
+      // only where the buttons offer them.
+      expect(tab.notes()).toEqual(
+        save
+          ? [
+              'It exists only here.',
+              'Save it to the repository to reuse it in other templates.',
+              'A draft can still change, and a template that adds it gets its own copy.',
+              'A published version is frozen, and templates link to it and can upgrade to newer versions.',
+            ]
+          : ['It exists only here.'],
+      );
     },
   );
+
+  it('says a field made inside an element is only in that element', async () => {
+    service.childSource.set(host({ newer: false, verdict: 'none', open: true, save: false }));
+    const elementId = service.addElement();
+    service.addField('text', 0, elementId);
+    const tab = await panel(service.selectedField()!);
+    expect(tab.rows()).toEqual({ Version: 'Not versioned', Reuse: 'Only in this element' });
+  });
 
   it('offers nothing for a child inside a linked element, and says why', async () => {
     service.childSource.set(host({ newer: true, verdict: { compatible: true }, open: true, save: true }));
