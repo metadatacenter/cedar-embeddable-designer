@@ -46,8 +46,10 @@ app-icon {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas: 'heading type details';
-  // The type shares the name's first baseline.
-  align-items: baseline;
+  // Each column starts at the header's top, where the name's first line starts, since the name's box
+  // has no padding above it. Columns set side by side rather than on a shared baseline keep still
+  // when the range appears, because some engines take no baseline from a text area.
+  align-items: start;
   column-gap: var(--cedar-space-2);
   row-gap: var(--cedar-space-1);
   /*
@@ -72,15 +74,12 @@ app-icon {
   line-height: var(--cedar-control-line-height-default);
   overflow-wrap: anywhere;
 }
-// The actions have no text to share the name's baseline. An empty line of text before them gives the
-// group one, so the actions centre on the name's first line as the type does.
+// The actions centre in a box one line of the name tall, so they centre on its first line as the
+// type's text does.
 .field-header-details {
   grid-area: details;
   justify-self: end;
-  &::before {
-    content: '\200b';
-    line-height: var(--cedar-control-line-height-default);
-  }
+  height: var(--cedar-control-line-height-default);
 }
 // A narrow card leaves the outer columns too little room for a name, so the type takes a line of
 // its own above them, centred, as a template's or element's type does in a narrow pane.
@@ -176,8 +175,14 @@ app-icon {
 /* Align text baselines rather than centering the name input's padded box. */
 .field-heading > textarea,
 .occurrence-range {
-  align-self: baseline;
   line-height: var(--cedar-control-line-height-default);
+}
+.field-heading > textarea {
+  align-self: baseline;
+}
+/* The range sets its line where the name's first line starts, which the name's box has no padding above. */
+.occurrence-range {
+  align-self: flex-start;
 }
 
 .content-label {
