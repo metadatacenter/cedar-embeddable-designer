@@ -1,0 +1,118 @@
+/**
+ * What the designer writes for a container beyond its children: its provenance, its imported
+ * metadata, its preview and the view of an element its placement controls read.
+ */
+import { describe, expect, it } from 'vitest';
+import { Template, TemplateElement } from 'cedar-model-typescript-library';
+import { LocalizedError } from '../../i18n/messages';
+import { Field } from '../models/types';
+import {
+  ContainerMetadata,
+  buildContainer,
+  containerArtifactMetadata,
+  containerPreview,
+  elementView,
+  newContainer,
+  validateFieldSpecification,
+} from './cedar-template';
+import { ContainerDraft, fieldNode } from './container-draft';
+
+function field(overrides: Partial<Field> = {}): Field {
+  return {
+    id: 1,
+    type: 'text',
+    name: 'Field',
+    status: 'optional',
+    options: [],
+    defaultValue: { kind: 'none' },
+    allowMultiple: false,
+    ...overrides,
+  };
+}
+
+function withMetadata(draft: ContainerDraft, metadata: Partial<ContainerMetadata>): ContainerDraft {
+  return {
+    ...draft,
+    metadata: {
+      artifact: containerArtifactMetadata(draft),
+      language: null,
+      annotations: undefined,
+      instanceType: null,
+      header: null,
+      footer: null,
+      ...metadata,
+    },
+  };
+}
+
+describe('a reusable field specification', () => {
+  it('is refused with the rule its placement breaks, and accepted when it holds together', () => {
+    expect(() => validateFieldSpecification(field())).not.toThrow();
+    expect(() => validateFieldSpecification(field({ allowMultiple: true, minItems: 3, maxItems: 2 }))).toThrow(
+      expect.objectContaining({ text: expect.objectContaining({ key: 'errors.occurrences.range' }) }),
+    );
+  });
+});
+
+describe('the view of an element its placement controls read', () => {
+  it('carries the placement, the definition name and nothing an element cannot record', () => {
+    const definition: ContainerDraft = { ...newContainer('element', 'Part'), description: 'About the part' };
+    const view = elementView({
+      kind: 'element',
+      id: definition.id,
+      definition,
+      placement: { deploymentName: 'part', allowMultiple: true, minItems: 1 },
+    });
+    expect(view).toEqual({
+      id: definition.id,
+      type: 'element',
+      name: 'Part',
+      helpText: 'About the part',
+      options: [],
+      defaultValue: { kind: 'none' },
+      status: 'optional',
+      deploymentName: 'part',
+      allowMultiple: true,
+      minItems: 1,
+    });
+  });
+});
+
+describe('container provenance and metadata', () => {
+  it('derives provenance for a container that carries none of its own', () => {
+    expect(containerArtifactMetadata(newContainer('element', 'Part')).title).toBe('Part element schema');
+  });
+
+  it('writes a single imported instance type as the list of instance types', () => {
+    const draft = withMetadata(newContainer('template', 'Study'), { instanceType: 'https://example.org/Study' });
+    expect(buildContainer(draft).instanceTypeSpecifications).toEqual(['https://example.org/Study']);
+  });
+
+  it('refuses imported annotations that break the annotation rules', () => {
+    const draft = withMetadata(newContainer('template', 'Study'), {
+      annotations: [{ name: ' ', kind: 'literal', value: 'x' }],
+    });
+    expect(() => buildContainer(draft)).toThrow(LocalizedError);
+    expect(() => buildContainer(draft)).toThrow(
+      expect.objectContaining({ text: expect.objectContaining({ key: 'annotations.nameRequired' }) }),
+    );
+  });
+
+  it("writes an element's labels on the element and not on a template", () => {
+    const element = { ...newContainer('element', 'Part'), preferredLabel: 'Shown', alternateLabels: ['Other'] };
+    const built = buildContainer(element);
+    expect(built).toBeInstanceOf(TemplateElement);
+    if (!(built instanceof TemplateElement)) return;
+    expect(built.skos_prefLabel).toBe('Shown');
+    expect(built.skos_altLabel).toEqual(['Other']);
+  });
+});
+
+describe('the preview of an element', () => {
+  it('wraps the element in a template identified beside it', () => {
+    const element: ContainerDraft = { ...newContainer('element', 'Part'), children: [fieldNode(field())] };
+    const preview = containerPreview(element);
+    expect(preview).toBeInstanceOf(Template);
+    expect(preview.at_id?.getValue()).toBe(`${element.identifier}/preview`);
+  });
+});
