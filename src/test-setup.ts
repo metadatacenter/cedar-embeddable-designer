@@ -21,3 +21,22 @@ console.error = (...args: unknown[]): void => {
   }
   original(...args);
 };
+
+// jsdom does not perform layout. Keep a shared inert observer for element-contract tests;
+// responsive suites override it with callbacks and restore this fallback afterwards.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  };
+}
+
+// Match the existing child-picker test stub. Real modal focus/top-layer behavior is
+// exercised by the browser suites; jsdom only needs the open state here.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement): void {
+  this.setAttribute('open', '');
+};
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement): void {
+  this.removeAttribute('open');
+};

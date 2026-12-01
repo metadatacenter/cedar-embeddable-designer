@@ -11,7 +11,8 @@ import {
 } from './cedar-template';
 import { fieldNode, newNodeId } from './container-draft';
 
-const corpus = import.meta.glob('./fixtures/corpus/*.json', { eager: true }) as Record<
+// Coverage gives the test a virtual location; resolve fixtures from the workspace root.
+const corpus = import.meta.glob('/src/app/core/model/fixtures/corpus/*.json', { eager: true }) as Record<
   string,
   { default: Record<string, unknown> }
 >;
@@ -58,6 +59,10 @@ function comparable(document: Record<string, unknown>, mintedIdentifier: boolean
 }
 
 describe('recursive container codec', () => {
+  it('loads all 38 retained corpus templates', () => {
+    expect(Object.keys(corpus)).toHaveLength(38);
+  });
+
   for (const [path, module] of Object.entries(corpus)) {
     const source = module.default;
     it(`preserves fields and nested elements in ${path}`, () => {
