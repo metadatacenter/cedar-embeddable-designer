@@ -76,6 +76,13 @@ describe('the edit gate', () => {
     expect(element.placement).toMatchObject({ allowMultiple: true, minItems: 1, maxItems: 3 });
   });
 
+  it('reports a placement edit of an element the document does not hold as a missing element', () => {
+    service.session.replace(documentOf([fieldNode(field({ id: 1 }))]));
+    const before = service.document();
+    expect(service.updateElementPlacement(99, { allowMultiple: true })).toBe('The element no longer exists.');
+    expect(service.document()).toBe(before);
+  });
+
   it('drops the offset from a default when the time zone is turned off', () => {
     const temporal = {
       type: 'xsd:dateTime',
