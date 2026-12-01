@@ -1,4 +1,7 @@
-import { KeyedChild, childKeyError, childKeys, deploymentKeys, freshChildKey } from './child-key-policy';
+import { LocalizedError } from '../../i18n/messages';
+import { KeyedChild, childKeyError, childKeys, deploymentKeys, freshChildKey, keyedChild } from './child-key-policy';
+import { ContainerDraft, fieldNode, newNodeId } from './container-draft';
+import { Field } from '../models/types';
 
 describe('serialized child keys', () => {
   it('rejects metadata and unsafe object keys', () => {
@@ -84,4 +87,82 @@ it('uses model blankness and preserves Unicode key spelling', () => {
     expect(childKeyError(key)).toBeNull();
     expect(deploymentKeys([child('Name', { deploymentName: key })], 'template')).toEqual([key]);
   }
+});
+
+/** Renders a message as its key, so a test reads which rule refused the key. */
+const ruleOf = (key: string): string => key;
+
+describe('the rule that refuses a key', () => {
+  it('names the rule each unusable key breaks', () => {
+    expect(childKeyError('', false, ruleOf)).toBe('validation.key.required');
+    for (const key of ['__proto__', 'prototype', 'constructor'])
+      expect(childKeyError(key, false, ruleOf)).toBe('validation.key.objectInternals');
+    expect(childKeyError('@id', false, ruleOf)).toBe('validation.key.cedarMetadata');
+    for (const key of ['a\u0000b', 'a\u001fb', 'a\u007fb'])
+      expect(childKeyError(key, false, ruleOf)).toBe('validation.key.controlCharacters');
+    expect(childKeyError('name', true, ruleOf)).toBe('validation.key.yamlMetadata');
+    expect(childKeyError('a\u0080b', false, ruleOf)).toBeNull();
+  });
+
+  it('refuses blank and repeated own keys with their own rules', () => {
+    const rule = (children: KeyedChild[]): string | null => {
+      try {
+        deploymentKeys(children, 'template');
+        return null;
+      } catch (error) {
+        return error instanceof LocalizedError ? error.text.key : String(error);
+      }
+    };
+    expect(rule([child('A', { deploymentName: ' ' })])).toBe('validation.key.required');
+    expect(rule([child('A', { deploymentName: 'a' }), child('B', { deploymentName: 'a' })])).toBe(
+      'validation.key.duplicate',
+    );
+  });
+});
+
+describe('fresh keys from awkward names', () => {
+  it('collapses a run of white space into one underscore', () => {
+    expect(freshChildKey('Sample \t\n ID', child(''), 'template', () => false)).toBe('sample_id');
+  });
+
+  it('counts suffixes upward past every taken key', () => {
+    const taken = new Set(['sample', 'sample_2']);
+    expect(freshChildKey('Sample', child(''), 'template', (key) => taken.has(key))).toBe('sample_3');
+  });
+
+  it('falls back to the kind for a name holding a delete character', () => {
+    expect(freshChildKey('a\u007fb', child(''), 'template', () => false)).toBe('field');
+  });
+});
+
+describe('a child as the key policy sees it', () => {
+  it('marks only an attribute-value field as one', () => {
+    const base: Pick<Field, 'status' | 'options' | 'defaultValue' | 'allowMultiple'> = {
+      status: 'optional',
+      options: [],
+      defaultValue: { kind: 'none' },
+      allowMultiple: false,
+    };
+    const attribute = fieldNode({ ...base, id: 1, type: 'attributeValue', name: 'Extra' });
+    const text = fieldNode({ ...base, id: 2, type: 'text', name: 'Plain', deploymentName: 'plain' });
+    const definition: ContainerDraft = {
+      id: newNodeId(),
+      kind: 'element',
+      name: 'Part',
+      description: '',
+      identifier: '',
+      version: '0.0.1',
+      children: [],
+    };
+    expect(keyedChild(attribute)).toEqual({
+      name: 'Extra',
+      deploymentName: undefined,
+      kind: 'field',
+      attributeValue: true,
+    });
+    expect(keyedChild(text)).toEqual({ name: 'Plain', deploymentName: 'plain', kind: 'field', attributeValue: false });
+    expect(keyedChild({ kind: 'element', id: definition.id, definition, placement: { allowMultiple: false } })).toEqual(
+      { name: 'Part', deploymentName: undefined, kind: 'element', attributeValue: false },
+    );
+  });
 });
