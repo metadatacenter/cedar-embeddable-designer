@@ -16,11 +16,14 @@ import {
   candidateVersion,
   compareVersions,
   OriginLookup,
+  originVersion,
   otherPlaces,
+  replaceable,
   Verdict,
   VersionAction,
   versionActions,
   VersionState,
+  versionSignature,
   versionState,
 } from './version-state';
 
@@ -296,5 +299,57 @@ describe('version actions', () => {
   it('marks only a breaking candidate with instances as blocked', () => {
     for (const [name, lookup] of Object.entries(LOOKUPS))
       expect(blockedByInstances(lookup)).toBe(name === 'newer, breaking, 3 instances');
+  });
+});
+
+describe('version answers at their edges', () => {
+  const candidate = version('newer', '1.3.0', true);
+  const found = (verdict: Verdict, offered: CedArtifactVersion | null = candidate): OriginLookup => ({
+    status: 'found',
+    versions: [candidate, version('v120', '1.2.0', true)],
+    candidate: offered,
+    verdict,
+  });
+
+  it('offers a candidate whose verdict is unknown, and no candidate when there is none', () => {
+    expect(replaceable(found({ status: 'unknown', invalidatedInstances: 0 }))).toBe(true);
+    expect(replaceable(found({ status: 'compatible' }, null))).toBe(false);
+  });
+
+  it('blocks nothing when there is no candidate or the verdict is not breaking', () => {
+    expect(blockedByInstances(found({ status: 'breaking', invalidatedInstances: 3 }, null))).toBe(false);
+    expect(blockedByInstances(found({ status: 'unknown', invalidatedInstances: 0 }))).toBe(false);
+    expect(blockedByInstances({ status: 'pending' })).toBe(false);
+  });
+
+  it('offers a linked child no other artifact at the same version', () => {
+    const linked: VersionState = { kind: 'linked', identifier: 'v120' };
+    expect(candidateVersion(linked, '1.2.0', [version('other', '1.2.0', true)])).toBeNull();
+  });
+
+  it("finds the listed version a linked child's identifier or a fork's origin names", () => {
+    const lookup = found({ status: 'unchecked' });
+    expect(originVersion({ kind: 'linked', identifier: 'v120' }, lookup)?.version).toBe('1.2.0');
+    expect(originVersion({ kind: 'forked', origin: 'newer' }, lookup)?.version).toBe('1.3.0');
+    expect(originVersion({ kind: 'forked', origin: 'missing' }, lookup)).toBeNull();
+    expect(originVersion({ kind: 'local' }, lookup)).toBeNull();
+    expect(originVersion({ kind: 'linked', identifier: 'v120' }, { status: 'failed' })).toBeNull();
+  });
+
+  it('gives a child a new signature when its version changes', () => {
+    const before = field('Title', true, null, ORIGIN);
+    if (before.kind !== 'field') throw new Error('a field node');
+    const after = fieldNode({
+      ...before.definition,
+      ...before.placement,
+      id: before.id,
+      artifact: { ...metadata(true, null), version: '1.3.0' },
+    });
+    expect(versionSignature(before)).not.toBe(versionSignature(after));
+    expect(versionSignature(before)).toBe(versionSignature(before));
+  });
+
+  it('finds no other places for a child the document does not hold', () => {
+    expect(otherPlaces(template(field('Title')), -1)).toEqual([]);
   });
 });

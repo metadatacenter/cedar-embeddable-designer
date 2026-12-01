@@ -85,4 +85,95 @@ describe('Designer recovery draft', () => {
       expect(service.captureDraft()).toEqual(before);
     }
   });
+
+  it('refuses a draft of another format, kind or shape, and keeps the current document', () => {
+    service.addField('text', 0);
+    const before = service.captureDraft();
+    const parsed = JSON.parse(before.state);
+    const field = service.selectedField()!;
+    const malformed: unknown[] = [
+      null,
+      { ...before, format: 'another-draft' },
+      { ...before, kind: 'folder' },
+      { ...before, kind: 'field' },
+      { ...before, kind: 'element' },
+      { ...before, state: JSON.stringify({ ...parsed, baseline: 1 }) },
+      { ...before, state: JSON.stringify({ ...parsed, identifier: null }) },
+      { ...before, state: JSON.stringify({ ...parsed, automaticKeys: [field + 0.5] }) },
+      { ...before, state: JSON.stringify({ ...parsed, automaticKeys: [String(field)] }) },
+      { ...before, state: JSON.stringify({ ...parsed, automaticKeys: [99999999] }) },
+      { ...before, state: JSON.stringify({ ...parsed, automaticKeys: undefined }) },
+      { ...before, state: JSON.stringify({ ...parsed, linkedDescriptions: {} }) },
+    ];
+    for (const draft of malformed) {
+      expect(() => service.restoreDraft(draft as typeof before)).toThrow();
+      expect(service.captureDraft()).toEqual(before);
+    }
+  });
+
+  it('refuses a template draft in a field designer, and a field draft holding more than one field', () => {
+    const template = service.captureDraft();
+    service.access.fieldDocument.set(true);
+    expect(() => service.restoreDraft(template)).toThrow();
+    const parsed = JSON.parse(template.state);
+    expect(parsed.document.children.length).toBeGreaterThan(1);
+    expect(() => service.restoreDraft({ ...template, kind: 'field' })).toThrow();
+    const single = { ...parsed, document: { ...parsed.document, children: parsed.document.children.slice(0, 1) } };
+    expect(() => service.restoreDraft({ ...template, kind: 'field', state: JSON.stringify(single) })).not.toThrow();
+  });
+
+  it('lists only the children the document still holds, and numbers new children above restored ones', () => {
+    service.addField('text', 0);
+    const removed = service.selectedField()!;
+    service.deleteField(removed);
+    const draft = service.captureDraft();
+    const parsed = JSON.parse(draft.state);
+    for (const list of [parsed.automaticKeys, parsed.linkedNames, parsed.linkedDescriptions])
+      expect(list).not.toContain(removed);
+    const highest = removed + 5000;
+    parsed.document.children[0].id = highest;
+    service.restoreDraft({
+      ...draft,
+      state: JSON.stringify({ ...parsed, automaticKeys: [], linkedNames: [], linkedDescriptions: [] }),
+    });
+    service.addField('text', 0);
+    expect(service.selectedField()).toBeGreaterThan(highest);
+  });
+
+  it('refuses validation state that addresses no child or has the wrong shape', () => {
+    service.resetTemplate('template', false);
+    service.addField('text', 0);
+    const id = service.selectedField()!;
+    service.updateFieldSettings(id, { textConstraints: { minLength: 3, maxLength: 2, regex: null } });
+    service.validation.setInputError(id, 'numeric', 'unfinished number', 'Constraints', 'x');
+    service.touchName(id);
+    const before = service.captureDraft();
+    const parsed = JSON.parse(before.state);
+    const validation = parsed.validation;
+    const [editKey] = Object.keys(validation.edits);
+    expect(editKey).toBe(`${id}:textConstraints`);
+    const edit = validation.edits[editKey];
+    const input = validation.inputs[`${id}:numeric`];
+    const variants: unknown[] = [
+      { ...validation, edits: undefined },
+      { ...validation, inputs: undefined },
+      { ...validation, touched: {} },
+      { ...validation, quiet: 'none' },
+      { ...validation, inputs: { ['x:numeric']: input } },
+      { ...validation, inputs: { [`${id}:numeric`]: { ...input, tab: 1 } } },
+      { ...validation, inputs: { [`${id}:numeric`]: { ...input, message: null } } },
+      { ...validation, edits: { [`${id}:numeric`]: edit } },
+      { ...validation, edits: { [editKey]: { ...edit, changes: null } } },
+      { ...validation, edits: { [editKey]: { ...edit, changes: 'x' } } },
+      { ...validation, touched: [99999999] },
+      { ...validation, quiet: [id + 0.5] },
+    ];
+    for (const variant of variants) {
+      const draft = { ...before, state: JSON.stringify({ ...parsed, validation: variant }) };
+      expect(() => service.restoreDraft(draft)).toThrow();
+      expect(service.captureDraft()).toEqual(before);
+    }
+    expect(() => service.restoreDraft(before)).not.toThrow();
+    expect(service.captureDraft()).toEqual(before);
+  });
 });

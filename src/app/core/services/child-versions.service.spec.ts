@@ -251,6 +251,37 @@ describe('ChildVersionService', () => {
     expect(service.session.document()).toBe(before);
   });
 
+  it.each([
+    [
+      { compatible: null, invalidatedInstances: 0 },
+      { status: 'unknown', invalidatedInstances: 0 },
+    ],
+    [{ compatible: null }, { status: 'failed' }],
+    [{ compatible: null, invalidatedInstances: 2 }, { status: 'failed' }],
+    [{ compatible: true }, { status: 'compatible' }],
+    [{ compatible: true, invalidatedInstances: 0 }, { status: 'compatible' }],
+    [
+      { compatible: false, invalidatedInstances: 3 },
+      { status: 'breaking', invalidatedInstances: 3 },
+    ],
+  ])('reads the assessment %j as the verdict %j', async (answer, verdict) => {
+    const { source } = repository({ newestPublished: true, readable: true, lookupFails: false, verdict: 'none' });
+    const id = holding('copied', { ...source, compatibility: async () => answer as CedCompatibility });
+    versions.refresh(id);
+    await settle();
+    expect(versions.lookup(id)).toMatchObject({ verdict });
+  });
+
+  it('keeps an unchecked verdict unchecked after an edit, since there is nothing to weigh again', async () => {
+    const { source } = repository({ newestPublished: true, readable: true, lookupFails: false, verdict: 'none' });
+    const id = holding('copied', source);
+    versions.refresh(id);
+    await settle();
+    expect(versions.lookup(id)).toMatchObject({ status: 'found', verdict: { status: 'unchecked' } });
+    service.updateFieldName(id, 'Changed definition');
+    expect(versions.lookup(id)).toMatchObject({ status: 'found', verdict: { status: 'unchecked' } });
+  });
+
   it('allows a breaking replacement only when the host explicitly reports no affected instances', async () => {
     const { source } = repository({
       newestPublished: true,
