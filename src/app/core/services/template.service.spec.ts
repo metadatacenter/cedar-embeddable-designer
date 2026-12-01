@@ -951,3 +951,165 @@ describe('default editing', () => {
     expect(service.templateJson()).toEqual(before);
   });
 });
+
+/*
+ * The state around the document that the interface shows: where focus goes after a removal, which
+ * elements are collapsed, which container is open, and what a load keeps of it.
+ */
+describe('the view around the document', () => {
+  let service: TemplateService;
+  beforeEach(() => {
+    localStorage.clear();
+    service = TestBed.inject(TemplateService);
+    service.resetTemplate('template', false);
+  });
+  const root = () => service.session.document();
+  const childIds = (id = root().id) => findContainer(root(), id)!.children.map((child) => child.id);
+  /** A template holding an element with one field, an empty element, and a field. */
+  function arranged() {
+    const filled = service.addElement(root().id);
+    service.updateContainerDefinition(filled, { name: 'Filled' });
+    service.addField('text', 0, filled);
+    const inner = childIds(filled)[0];
+    service.updateFieldName(inner, 'Inner');
+    const empty = service.addElement(root().id);
+    service.updateContainerDefinition(empty, { name: 'Empty' });
+    service.addField('text', 9, root().id);
+    service.updateFieldName(childIds().at(-1)!, 'Outer');
+    service.openContainer(root().id);
+    return { filled, inner, empty };
+  }
+
+  it('sends focus to the next child after a removal, else the previous one, else Add field', () => {
+    for (let index = 0; index < 3; index++) service.addField('text', index, root().id);
+    const [first, middle, last] = childIds();
+    expect(service.focusAfterRemoving(middle)).toEqual({ kind: 'card', id: last });
+    expect(service.focusAfterRemoving(last)).toEqual({ kind: 'card', id: middle });
+    expect(service.focusAfterRemoving(first)).toEqual({ kind: 'card', id: middle });
+    service.deleteField(middle);
+    service.deleteField(last);
+    expect(service.focusAfterRemoving(first)).toEqual({ kind: 'add-field', containerId: root().id });
+    expect(service.focusAfterRemoving(-1)).toBeNull();
+  });
+
+  it('collapses every element that has children, and expands them all again', () => {
+    const { filled } = arranged();
+    service.collapseAllElements();
+    expect([...service.collapsedElements()]).toEqual([filled]);
+    service.expandAllElements();
+    expect(service.collapsedElements().size).toBe(0);
+  });
+
+  it('toggles only an element with children, and forgets one whose last child is removed', () => {
+    const { filled, inner, empty } = arranged();
+    service.toggleElement(empty);
+    service.toggleElement(-1);
+    expect(service.collapsedElements().size).toBe(0);
+    service.toggleElement(filled);
+    expect([...service.collapsedElements()]).toEqual([filled]);
+    service.toggleElement(filled);
+    expect(service.collapsedElements().size).toBe(0);
+    service.toggleElement(filled);
+    service.deleteField(childIds().at(-1)!);
+    expect([...service.collapsedElements()]).toEqual([filled]);
+    service.deleteField(inner);
+    expect(service.collapsedElements().size).toBe(0);
+  });
+
+  it('opens a container the document holds, and only such a container', () => {
+    const { filled, inner } = arranged();
+    expect(service.hasElements()).toBe(true);
+    service.selectedField.set(inner);
+    service.showPicker.set(0);
+    service.openContainer(filled);
+    expect(service.session.activeId()).toBe(filled);
+    expect(service.scrollRequest()).toBe(filled);
+    expect(service.selectedField()).toBeNull();
+    expect(service.showPicker()).toBeNull();
+    service.selectedField.set(inner);
+    service.openContainer(inner);
+    service.openContainer(-1);
+    expect(service.session.activeId()).toBe(filled);
+    expect(service.selectedField()).toBe(inner);
+  });
+
+  it('has no elements in a template of fields, and judges a field against the open container when the target is unknown', () => {
+    service.addField('text', 0, root().id);
+    expect(service.hasElements()).toBe(false);
+    expect(service.canAddField('pageBreak', -1)).toBe(true);
+    const element = service.addElement(root().id);
+    service.openContainer(element);
+    expect(service.canAddField('pageBreak', -1)).toBe(false);
+  });
+
+  it('closes the pickers when the designer becomes read-only, and only then', () => {
+    service.addField('text', 0, root().id);
+    const open = () => {
+      service.showPicker.set(0);
+      service.childPicker.set({ targetId: root().id, position: 0 });
+      service.fieldTypeDropdownLibrary.set(1);
+    };
+    const shown = () => [service.showPicker(), service.childPicker(), service.fieldTypeDropdownLibrary()];
+    open();
+    TestBed.tick();
+    expect(shown()).toEqual([0, { targetId: root().id, position: 0 }, 1]);
+    service.validation.setReadOnly(true);
+    TestBed.tick();
+    expect(shown()).toEqual([null, null, null]);
+  });
+
+  it.each([null, undefined, ''])('ignores a load of %j', (source) => {
+    const before = root();
+    expect(() => service.loadTemplate(source)).not.toThrow();
+    expect(root()).toBe(before);
+  });
+
+  it('keeps the open container, the selection and the collapsed elements when asked to, while they exist', () => {
+    const { filled } = arranged();
+    const written = service.templateJson();
+    service.deleteChild(filled);
+    const without = service.templateJson();
+    service.loadTemplate(written);
+    const element = root().children.find((child) => child.kind === 'element' && child.definition.name === 'Filled')!;
+    const field = childIds(element.id)[0];
+    service.openContainer(element.id);
+    service.selectedField.set(field);
+    service.toggleElement(element.id);
+    service.nameFocusRequest.set(field);
+    service.childPicker.set({ targetId: element.id, position: 0 });
+    service.showPicker.set(0);
+    service.validationTarget.set({ nodeId: field } as NonNullable<ReturnType<typeof service.validationTarget>>);
+    expect(() => service.loadTemplate('not a template')).toThrow();
+    expect(service.loadError()).toBeTruthy();
+
+    service.loadTemplate(written, true);
+    expect(service.loadError()).toBeNull();
+    expect(service.session.activeId()).toBe(element.id);
+    expect(service.selectedField()).toBe(field);
+    expect([...service.collapsedElements()]).toEqual([element.id]);
+    expect([
+      service.nameFocusRequest(),
+      service.childPicker(),
+      service.showPicker(),
+      service.validationTarget(),
+    ]).toEqual([null, null, null, null]);
+
+    service.loadTemplate(without, true);
+    expect(service.templateJson()).toEqual(without);
+    expect(service.session.activeId()).toBe(root().id);
+    expect(service.selectedField()).toBeNull();
+    expect(service.collapsedElements().size).toBe(0);
+  });
+
+  it('starts the view afresh on an ordinary load', () => {
+    const { filled, inner } = arranged();
+    const written = service.templateJson();
+    service.openContainer(filled);
+    service.selectedField.set(inner);
+    service.toggleElement(filled);
+    service.loadTemplate(written);
+    expect(service.session.activeId()).toBe(root().id);
+    expect(service.selectedField()).toBeNull();
+    expect(service.collapsedElements().size).toBe(0);
+  });
+});
