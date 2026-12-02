@@ -84,8 +84,9 @@ export function readTemplate(source: string | object): Template {
     const template = CedarReaders.json()
       .getStrict()
       .getTemplateReader()
-      .readFromObject(withoutCheckedDefaults(json)).template;
+      .readFromObject(withoutCheckedDefaults(withStandInNames(json))).template;
     restoreDeclaredDefaults(template, json);
+    restoreStatedNames(template, json);
     return template;
   }
 
@@ -314,7 +315,8 @@ export function readField(source: string): Field {
     const field = CedarReaders.json()
       .getStrict()
       .getTemplateFieldReader()
-      .readFromObject(withoutCheckedDefaults(sourceNode)).field;
+      .readFromObject(withoutCheckedDefaults(withStandInNames(sourceNode))).field;
+    restoreStatedNames(field, sourceNode);
     if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
     const key = readingKey(field);
     const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build();
@@ -392,10 +394,13 @@ export function readContainer(source: string | object): ContainerDraft {
       throw new LocalizedError(message('errors.open.notContainer'));
     const model =
       type === 'https://schema.metadatacenter.org/core/TemplateElement'
-        ? CedarReaders.json().getStrict().getTemplateElementReader().readFromObject(withoutCheckedDefaults(json))
-            .element
+        ? CedarReaders.json()
+            .getStrict()
+            .getTemplateElementReader()
+            .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element
         : readTemplate(json);
     restoreDeclaredDefaults(model, json);
+    restoreStatedNames(model, json);
     return toContainerDraft(model);
   }
   if (isCompactYaml(text)) throw new LocalizedError(message('errors.yaml.compactReopen'));
@@ -523,6 +528,75 @@ function restoreDeclaredDefaults(model: Template | TemplateElement | TemplateFie
       model.valueConstraints.defaultValue = new Iri(value.iri);
     if (value && typeof value === 'object' && 'term' in value && isControlledTermField(model))
       model.valueConstraints.defaultValue = new ControlledTermDefaultValue(new Iri(value.term), value.label);
+  }
+}
+
+/**
+ * The name a document is read with wherever it states none.
+ *
+ * The strict readers refuse a template, an element or a field whose name is empty, absent or null,
+ * as Java's reader does, and one that leaves out its title or its description. The designer's own
+ * document has an empty name wherever the author has not typed one yet, and a host may hand that
+ * document back to it. It is read with this name in place of each missing one, an empty title and
+ * description in place of missing ones, and the name the document stated is then put back on the
+ * model, so an unnamed artifact opens as it did before the readers refused one.
+ */
+const STAND_IN_NAME = 'unnamed';
+
+const ARTIFACT_TYPES = new Set([
+  'https://schema.metadatacenter.org/core/Template',
+  'https://schema.metadatacenter.org/core/TemplateElement',
+  'https://schema.metadatacenter.org/core/TemplateField',
+  'https://schema.metadatacenter.org/core/StaticTemplateField',
+]);
+
+/** Whether a node of a document is a template, an element or a field, which a reader reads as one. */
+function isArtifactNode(node: JsonNode): boolean {
+  const type = node['@type'];
+  const stated = Array.isArray(type) && type.length === 1 ? type[0] : type;
+  return typeof stated === 'string' && ARTIFACT_TYPES.has(stated);
+}
+
+/** Whether a document states no name for an artifact: it leaves the name out, or states null or nothing. */
+function statesNoName(node: JsonNode): boolean {
+  const name = node['schema:name'];
+  return name === undefined || name === null || name === '';
+}
+
+function withStandInNames(source: JsonNode): JsonNode {
+  const copy = JsonSourcePolicy.clone(source);
+  const visit = (node: JsonNode) => {
+    if (isArtifactNode(node)) {
+      if (statesNoName(node)) node['schema:name'] = STAND_IN_NAME;
+      for (const key of ['title', 'schema:description'])
+        if (node[key] === undefined || node[key] === null) node[key] = '';
+    }
+    const properties = node['properties'] as JsonNode | undefined;
+    for (const value of Object.values(properties ?? {}))
+      if (value && typeof value === 'object' && !Array.isArray(value)) visit(value as JsonNode);
+    if (node['items'] && typeof node['items'] === 'object') visit(node['items'] as JsonNode);
+  };
+  visit(copy);
+  return copy;
+}
+
+/** Put back on the model the empty name, or the absence of one, that `withStandInNames` read past. */
+function restoreStatedNames(model: Template | TemplateElement | TemplateField, source: JsonNode): void {
+  const definition = (source['items'] ?? source) as JsonNode;
+  if (statesNoName(definition)) {
+    const stated = definition['schema:name'] === '' ? '' : null;
+    // The title restates the name, so it restates the one the document gave.
+    model.title = stated === null || model.title === null ? null : stated + model.title.slice(STAND_IN_NAME.length);
+    model.schema_name = stated;
+  }
+  if (model instanceof Template || model instanceof TemplateElement) {
+    const properties = definition['properties'] as JsonNode | undefined;
+    for (const child of model.getChildrenInfo().children) {
+      const artifact = model.getChild(child.name);
+      const original = properties?.[child.name];
+      if (artifact && original && typeof original === 'object' && !Array.isArray(original))
+        restoreStatedNames(artifact as TemplateElement | TemplateField, original as JsonNode);
+    }
   }
 }
 
