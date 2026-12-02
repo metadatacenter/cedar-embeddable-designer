@@ -253,14 +253,14 @@ describe('stored shapes the projection carries through', () => {
     };
     expect(loaded(source).superseded).toBeUndefined();
   });
-  it('a term default without a label is kept, so the designer reports it rather than superseding it', () => {
+  it('a term default without a label is refused on load, as the Java reader refuses it', () => {
     const { source, pointer } = stored(term(), PLACEMENTS[0]);
     constraints(at(source, pointer))['defaultValue'] = {
       termUri: 'http://purl.obolibrary.org/obo/DOID_4',
     };
-    const report = loaded(source);
-    expect(report.superseded).toBeUndefined();
-    expect(report.canSave).toBe(false);
+    const service = TestBed.inject(TemplateService);
+    expect(() => service.loadTemplate(source)).toThrow(/rdfs:label/);
+    expect(service.loadError()).toBeTruthy();
   });
   it('length limits and a pattern on a text field supersede nothing', () => {
     const { source, pointer } = stored(text(), PLACEMENTS[0]);
