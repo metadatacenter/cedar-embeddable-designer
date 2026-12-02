@@ -136,6 +136,67 @@ describe('documents the designer cannot edit', () => {
     nameless['schema:name'] = '';
     expect(refusal(() => readField(JSON.stringify(nameless))).key).toBe('errors.open.fieldNeedsName');
   });
+
+  it('refuses a standalone field that leaves its name out or states null, in the same words', () => {
+    const named: JsonObject = JSON.parse(JSON.stringify(fieldToJson(field({ name: 'Sample' }))));
+    const { ['schema:name']: _name, ...unstated } = named;
+    expect(refusal(() => readField(JSON.stringify(unstated))).key).toBe('errors.open.fieldNeedsName');
+    expect(refusal(() => readField(JSON.stringify({ ...named, 'schema:name': null }))).key).toBe(
+      'errors.open.fieldNeedsName',
+    );
+  });
+});
+
+/**
+ * The model library's strict readers refuse an artifact without a name, as Java's reader does. The designer's
+ * own document has an empty name wherever the author has not typed one yet, and a host may hand that document
+ * back to it, so the designer reads past the missing names and keeps them missing.
+ */
+describe('a document its author has not finished naming', () => {
+  const element = (id: number, child: Field): ChildNode => {
+    const definition: ContainerDraft = { ...newContainer('element'), id, children: [fieldNode(child)] };
+    return { kind: 'element', id, definition, placement: { deploymentName: 'Part', allowMultiple: false } };
+  };
+  const unnamed = (): ContainerDraft => ({
+    ...newContainer('template'),
+    children: [fieldNode(field({ id: 2, name: '' })), element(3, field({ id: 4, name: '' }))],
+  });
+
+  it('reopens with the names still empty', () => {
+    const reopened = readContainer(writtenJson(unnamed()));
+    expect(reopened.name).toBe('');
+    const [child, part] = reopened.children;
+    expect(child.kind === 'field' && child.definition.name).toBe('');
+    expect(part.kind === 'element' && part.definition.name).toBe('');
+    expect(
+      part.kind === 'element' &&
+        part.definition.children[0].kind === 'field' &&
+        part.definition.children[0].definition.name,
+    ).toBe('');
+  });
+
+  it('reads an empty name as empty and a missing one as none, with the title each restates', () => {
+    const written = writtenJson(unnamed());
+    const template = readTemplate(JSON.stringify(written));
+    expect(template.schema_name).toBe('');
+    expect(template.title).toBe(' template schema');
+
+    const { ['schema:name']: _name, ['title']: _title, ['schema:description']: _description, ...unstated } = written;
+    const read = readTemplate(JSON.stringify(unstated));
+    expect(read.schema_name).toBeNull();
+    expect(read.title).toBeNull();
+    expect(read.schema_description).toBe('');
+  });
+
+  it('reopens an element its author has not named', () => {
+    const definition: ContainerDraft = {
+      ...newContainer('element'),
+      children: [fieldNode(field({ id: 2, name: '' }))],
+    };
+    const reopened = readContainer(writtenJson(definition));
+    expect(reopened.kind).toBe('element');
+    expect(reopened.name).toBe('');
+  });
 });
 
 describe('what a template reads as', () => {
