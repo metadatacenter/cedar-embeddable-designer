@@ -83,6 +83,13 @@ describe('the edit gate', () => {
     expect(service.document()).toBe(before);
   });
 
+  it('reports a settings edit of a field the document does not hold as a missing element', () => {
+    service.session.replace(documentOf([fieldNode(field({ id: 1 }))]));
+    const before = service.document();
+    expect(service.updateFieldSettings(99, { status: 'required' })).toBe('The element no longer exists.');
+    expect(service.document()).toBe(before);
+  });
+
   it('drops the offset from a default when the time zone is turned off', () => {
     const temporal = {
       type: 'xsd:dateTime',

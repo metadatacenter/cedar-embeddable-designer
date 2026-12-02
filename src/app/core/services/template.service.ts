@@ -945,6 +945,10 @@ export class TemplateService {
   }
 
   updateFieldSettings(id: number, changes: Partial<Field>): string | null {
+    // The access check fails closed for an unknown identifier. Check existence
+    // first so that a missing child is not reported as published. A read-only
+    // document keeps its own answer.
+    if (!this.access.readOnly() && !parentOf(this.session.document(), id)) return this.i18n.t('errors.elementMissing');
     if (!this.access.canChange(id, Object.keys(changes))) return this.i18n.t('errors.publishedReadOnly');
     const current = this.fieldsFor(id)().find((field) => field.id === id);
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))
