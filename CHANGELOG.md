@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-03
+
+Aligns with `cedar-model-typescript-library@1.0.31`.
+
+### Changed
+
+- Bundles `cedar-model-typescript-library@1.0.31`, which reads, completes and writes artifacts as the Java libraries do in more cases.
+- A field's header shows its type centred between the name and the delete action, as a template's or element's header does, and no Name caption. The occurrence range follows the name. In a card narrower than 360 pixels the type takes a line of its own above the name.
+- A field's name shows focus as a line beneath it in the focus colour, as a template's or element's name does, instead of a ring.
+- Beside an open Overview, with the preview closed, the canvas starts at the Overview's edge.
+- Selecting a child in the Overview scrolls the canvas only when the child's card is not already wholly in view.
+- The Version tab says a child made in the document is only in this template or only in this element, suggests saving it for reuse when the host can store it, and says what a draft and a published version give other templates.
+- A page break's card shows no specimen, because its header already names it.
+
+### Fixed
+
+- Opens a document whose names are still empty instead of refusing it.
+- A template's or element's type sits on the line of its Name and Version labels.
+- The Language select on a field's or element's Presentation tab is as wide as the name box above it.
+- The annotation and alternate-question entry boxes, the Metadata tab's identifier and the content boxes of image and YouTube fields take the height of every other box in the settings tabs.
+- A one-line text area, such as a display name, shows its text where an input does.
+- A field's header stays still when its occurrence range appears, and the sidebar's field-type buttons stay stable across updates.
+- The import results keep their scrollbar visible when the list overflows.
+- A settings or placement edit naming an unknown field or element is reported as a missing element.
+
 ## [0.1.6] - 2026-11-29
 
 Aligns with `cedar-model-typescript-library@1.0.30`.
