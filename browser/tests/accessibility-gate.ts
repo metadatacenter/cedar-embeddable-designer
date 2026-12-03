@@ -60,15 +60,16 @@ const SETTLED: Settled[] = [
   },
   {
     rule: 'color-contrast',
-    target: 'dialog[open] table[role="grid"] :is(th, td, td *)',
+    target: 'dialog[open] table :is(th, td, td *)',
     measured:
       "On 2026-11-30 at 375px: the child picker's column headings and its results' names and statuses, " +
-      'rgba(0, 0, 0, 0.87) and rgb(85, 85, 85) on white.',
+      "rgba(0, 0, 0, 0.87) and rgb(85, 85, 85) on white. On 2026-12-03 at 375px: the selection table's " +
+      'column headings, rgb(15, 118, 134) on white, 5.3:1, and its empty-state cell, rgb(85, 85, 85) on white, 7.5:1.',
     passes:
       "Axe takes a field's settings toggle behind the open modal dialog, which raises itself with a " +
-      'z-index, to cover the rows, because it does not place the dialog in the top layer. At 375px the ' +
-      "status column also scrolls sideways out of the table's box. Every scan measures the contrast of " +
-      'the text against the fills behind it.',
+      'z-index, to cover the rows of either table, because it does not place the dialog in the top ' +
+      "layer. At 375px the status column also scrolls sideways out of the table's box. Every scan " +
+      'measures the contrast of the text against the fills behind it.',
     check: { contrast: 4.5 },
   },
   {
