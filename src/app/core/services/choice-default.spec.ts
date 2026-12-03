@@ -118,3 +118,55 @@ it.each(CHOICE_TYPES.filter(takesSeveral))('a %s field will not write two defaul
   );
   expect(() => buildTemplate(study(colour(type, ['Yellow', 'Red'])))).not.toThrow();
 });
+
+describe('an imported default under option edits', () => {
+  /** A stored field whose imported default is one of its options, beside a second field. */
+  function holding(): TemplateService {
+    const service = TestBed.inject(TemplateService);
+    service.templateName.set('Study');
+    service.fields.set([
+      colour('multipleChoice', ['Red'], 'Red'),
+      { ...colour('multipleChoice', ['Red']), id: 2, name: 'Shade' },
+    ]);
+    return service;
+  }
+  const field = (service: TemplateService, id: number): Field => {
+    const found = service.fields().find((candidate) => candidate.id === id);
+    if (!found) throw new Error(`no field ${id}`);
+    return found;
+  };
+
+  it('follows a renamed option, and only on the field edited', () => {
+    const service = holding();
+    service.updateOption(1, 0, 'Crimson');
+    expect(field(service, 1)).toMatchObject({
+      options: ['Crimson', 'Green', 'Blue'],
+      defaultValue: { kind: 'literal', value: 'Crimson' },
+      importedChoiceDefault: 'Crimson',
+    });
+    expect(field(service, 2)).toMatchObject({
+      options: ['Red', 'Green', 'Blue'],
+      defaultValue: { kind: 'literal', value: 'Red' },
+    });
+  });
+
+  it('is dropped when its option is renamed to nothing or deleted, and kept when another option goes', () => {
+    const cleared = holding();
+    cleared.updateOption(1, 0, '');
+    expect(field(cleared, 1).importedChoiceDefault).toBeUndefined();
+    const other = holding();
+    other.deleteOption(1, 2);
+    expect(field(other, 1)).toMatchObject({ options: ['Red', 'Green'], importedChoiceDefault: 'Red' });
+    expect(field(other, 2).options).toEqual(['Red', 'Green', 'Blue']);
+    other.deleteOption(1, 0);
+    expect(field(other, 1).importedChoiceDefault).toBeUndefined();
+  });
+
+  it('is left alone, with the options, on a field the author cannot edit', () => {
+    const service = holding();
+    service.validation.setReadOnly(true);
+    service.deleteOption(1, 0);
+    service.updateOption(1, 1, 'Lime');
+    expect(field(service, 1)).toMatchObject({ options: ['Red', 'Green', 'Blue'], importedChoiceDefault: 'Red' });
+  });
+});

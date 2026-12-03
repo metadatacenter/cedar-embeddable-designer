@@ -150,23 +150,23 @@
 }
 
 /*
-  The template's or element's type, centred over the settings chevron on the header's first line.
-  It lies over the header, so a click on it reaches the header and toggles the settings, as a click
-  on a field's type does.
+  The template's or element's type, centred over the settings chevron on the header's label line,
+  where Name and Version stand. It takes their line's top, the accent bar and the body's padding,
+  and their line height, so the three share a baseline. It lies over the header, so a click on it
+  reaches the header and toggles the settings, as a click on a field's type does.
 */
 .container-type-label {
   pointer-events: none;
   position: absolute;
-  top: calc(var(--cedar-space-3) + var(--cedar-space-1));
+  top: calc(#{spacing.$designer-template-card-accent-height} + var(--cedar-space-3));
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
-  height: spacing.$icon-button-small;
   color: var(--cedar-text-muted);
   font-size: var(--cedar-font-size);
   font-weight: var(--cedar-font-weight-regular);
-  line-height: var(--cedar-control-line-height-default);
+  line-height: var(--cedar-control-line-height-authoring);
 }
 
 // The centred overlay no longer fits beside Name and Version in a split narrow pane.

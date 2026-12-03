@@ -50,6 +50,47 @@ it('gives an empty list no listbox role, because a listbox must hold options', (
   expect(list.textContent).toContain('No fields yet');
 });
 
+const builtInButtons = (fixture: ComponentFixture<FieldLibrarySidebarComponent>): HTMLButtonElement[] => [
+  ...fixture.nativeElement.querySelectorAll('.library-group:first-child .btn-add-item'),
+];
+
+it('keeps built-in buttons and their focus when the template fields change', () => {
+  const { fixture, service, ids } = sidebar();
+  const before = builtInButtons(fixture);
+  expect(before.length).toBeGreaterThan(1);
+  const labels = before.map((button) => button.textContent);
+  before[1].focus();
+  for (const id of ids) service.deleteField(id);
+  fixture.detectChanges();
+  const after = builtInButtons(fixture);
+  expect(after.map((button) => button.textContent)).toEqual(labels);
+  after.forEach((button, index) => expect(button).toBe(before[index]));
+  expect(document.activeElement).toBe(before[1]);
+});
+
+it('keeps the remaining built-in buttons and their actions when preferences hide and restore a type', () => {
+  const { fixture, service } = sidebar();
+  const before = builtInButtons(fixture);
+  const types = fixture.componentInstance.visibleFieldTypesList().map((item) => item.key);
+  before[1].focus();
+  service.preferencesService.updateFieldTypeVisibility(types[0], false);
+  fixture.detectChanges();
+  const filtered = builtInButtons(fixture);
+  expect(filtered.length).toBe(before.length - 1);
+  filtered.forEach((button, index) => expect(button).toBe(before[index + 1]));
+  expect(document.activeElement).toBe(before[1]);
+  service.preferencesService.updateFieldTypeVisibility(types[0], true);
+  fixture.detectChanges();
+  const restored = builtInButtons(fixture);
+  expect(restored.map((button) => button.textContent)).toEqual(before.map((button) => button.textContent));
+  restored.slice(1).forEach((button, index) => expect(button).toBe(before[index + 1]));
+  const count = service.fields().length;
+  restored[1].click();
+  fixture.detectChanges();
+  expect(service.fields().length).toBe(count + 1);
+  expect(service.fields().at(-1)?.type).toBe(types[1]);
+});
+
 it('keeps one Tab stop: the selected field, else the first, and the focused entry while focus is in the list', () => {
   const { fixture, service, ids } = sidebar();
   const stops = () => entries(fixture).map((entry) => entry.getAttribute('tabindex'));

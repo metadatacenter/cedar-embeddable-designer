@@ -348,7 +348,6 @@
   },
   "fieldCard": {
     "published": "Ez a mező közzétett, ezért csak a konfigurációja módosítható.",
-    "name": "Név",
     "namePlaceholder": "Adja meg a mező nevét",
     "occurrenceRange": "Előfordulási tartomány",
     "dragToReorder": "Húzza az átrendezéshez",
@@ -763,7 +762,8 @@
     "notVersioned": "Nincs verziózva",
     "reuse": "Újrahasznosítás",
     "state": {
-      "local": "Itt készült",
+      "localTemplate": "Csak ebben a sablonban",
+      "localElement": "Csak ebben az elemben",
       "linked": "Hivatkozott",
       "forked": "Másolat",
       "contained": "Egy hivatkozott elem része"
@@ -771,7 +771,10 @@
     "owner": "Tulajdonos",
     "folder": "Mappa",
     "note": {
-      "local": "Nincs újrahasznosítható összetevőként tárolva.",
+      "local": "Csak itt létezik.",
+      "localReuse": "Mentse a tárba, hogy más sablonokban is újra felhasználhassa.",
+      "draft": "A vázlat még változhat, és az a sablon, amely hozzáadja, saját másolatot kap.",
+      "published": "A közzétett verzió rögzített, a sablonok hivatkoznak rá, és újabb verziókra frissíthetnek.",
       "linked": "Ez a(z) {{name}} v{{version}}.",
       "forked": "Forrása: {{name}} v{{version}}.",
       "forkedUnlisted": "Forrása: {{origin}}.",

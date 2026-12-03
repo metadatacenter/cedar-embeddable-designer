@@ -219,17 +219,17 @@ test('occurrence ranges follow limits and repetition beside the field name', asy
   await requirement.selectOption('required');
   await expect(required).toHaveText('*');
   await expect(card.locator('.field-heading > .field-name + .required-mark')).toHaveText('*');
-  await expect(card.locator('.field-summary .occurrence-range')).toHaveText('(3 .. 4)');
+  await expect(card.locator('.field-heading .occurrence-range')).toHaveText('(3 .. 4)');
   await requirement.selectOption('recommended');
   await expect(required).toHaveCount(0);
   await requirement.selectOption('optional');
   await expect(required).toHaveCount(0);
   await expect(range).toHaveText('(3 .. 4)');
-  await expect(range).toHaveCSS('align-self', 'baseline');
-  await expect(card.getByRole('textbox', { name: 'Enter field name', exact: true })).toHaveCSS(
-    'align-self',
-    'baseline',
-  );
+  // The range follows the name on its first line: its line starts where the name's does.
+  const name = card.getByRole('textbox', { name: 'Enter field name', exact: true });
+  const [rangeBox, nameBox] = [(await range.boundingBox())!, (await name.boundingBox())!];
+  expect(Math.abs(rangeBox.y - nameBox.y)).toBeLessThanOrEqual(0.5);
+  expect(rangeBox.x).toBeGreaterThan(nameBox.x + nameBox.width - 1);
   await configuration.getByLabel('Maximum', { exact: true }).fill('');
   await configuration.getByLabel('Maximum', { exact: true }).press('Tab');
   await expect(range).toHaveText('(3 .. ∞)');

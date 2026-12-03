@@ -17,7 +17,6 @@ app-icon {
   align-items: center;
 }
 
-.field-summary,
 .field-header-details,
 .field-actions {
   display: flex;
@@ -25,11 +24,7 @@ app-icon {
   gap: var(--cedar-space-2);
   min-width: 0;
 }
-.field-summary {
-  flex-wrap: wrap;
-}
 .field-actions {
-  margin-left: auto;
   flex-wrap: wrap;
   justify-content: flex-end;
 }
@@ -38,11 +33,23 @@ app-icon {
   padding: var(--cedar-space-1) var(--cedar-space-4) 0;
 }
 
+// The header's own width decides whether the type fits between the name and the actions.
+.field-header-scope {
+  container-type: inline-size;
+}
+/*
+  The name, its required mark and range on the left, the type in the middle, and the actions on the
+  right. The outer columns are equal, so the type keeps the card's centre over the settings chevron,
+  and a long name wraps within its own column rather than running under the type.
+*/
 .field-header {
-  display: flex;
-  flex-wrap: wrap;
-  // Wrap when the actual name, type and actions need space, not at a fixed pane width.
-  align-items: baseline;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-areas: 'heading type details';
+  // Each column starts at the header's top, where the name's first line starts, since the name's box
+  // has no padding above it. Columns set side by side rather than on a shared baseline keep still
+  // when the range appears, because some engines take no baseline from a text area.
+  align-items: start;
   column-gap: var(--cedar-space-2);
   row-gap: var(--cedar-space-1);
   /*
@@ -53,24 +60,36 @@ app-icon {
   min-height: spacing.$target-size-minimum;
 }
 .field-heading {
+  grid-area: heading;
+  justify-self: start;
   display: flex;
   align-items: center;
   gap: var(--cedar-space-2);
   min-width: 0;
-}
-// Keep identity intact, and let the metadata/actions move together when they cannot fit.
-// The editable name may shrink within its group, but must never be squeezed by the actions.
-.field-heading {
-  flex: 0 1 auto;
-  max-width: 100%;
-}
-.field-header-details {
-  flex: 1 0 auto;
-  flex-wrap: wrap;
   max-width: 100%;
 }
 .field-type-label {
+  grid-area: type;
+  text-align: center;
+  line-height: var(--cedar-control-line-height-default);
   overflow-wrap: anywhere;
+}
+// The actions centre in a box one line of the name tall, so they centre on its first line as the
+// type's text does.
+.field-header-details {
+  grid-area: details;
+  justify-self: end;
+  height: var(--cedar-control-line-height-default);
+}
+// A narrow card leaves the outer columns too little room for a name, so the type takes a line of
+// its own above them, centred, as a template's or element's type does in a narrow pane.
+@container (max-width: 360px) {
+  .field-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'type type'
+      'heading details';
+  }
 }
 
 .validation-badge {
@@ -91,18 +110,14 @@ app-icon {
 }
 
 /*
-  The name box's caption and an option box's number stay when the box holds text, which its
-  placeholder does not. Each takes the line of the box it labels, so no row grows.
+  An option box's number stays when the box holds text, which its placeholder does not. It takes
+  the line of the box it labels, so no row grows.
 */
-.field-name-caption,
 .choice-option-number {
   @include patterns.field-label($size: small);
   flex: 0 0 auto;
   margin: 0;
   line-height: var(--cedar-control-line-height-default);
-}
-.field-name-caption {
-  align-self: baseline;
 }
 /* Two digits wide, so the option boxes stay in one column up to the ninety-ninth. */
 .choice-option-number {
@@ -160,8 +175,14 @@ app-icon {
 /* Align text baselines rather than centering the name input's padded box. */
 .field-heading > textarea,
 .occurrence-range {
-  align-self: baseline;
   line-height: var(--cedar-control-line-height-default);
+}
+.field-heading > textarea {
+  align-self: baseline;
+}
+/* The range sets its line where the name's first line starts, which the name's box has no padding above. */
+.occurrence-range {
+  align-self: flex-start;
 }
 
 .content-label {
@@ -189,9 +210,12 @@ app-icon {
   // An unnamed field shows a line beneath its name to write on: in the warning colour, as a name
   // still to be written, in primary while the card is selected, and in the error colour once the
   // name is reported missing and the author has moved on. A locked name keeps the rule, since
-  // nobody can write one. While the name has focus the shared focus ring marks where to write, so
-  // the line steps aside. A background draws the line rather than a border, so it adds no height
-  // and the name does not move when the first character takes the line away.
+  // nobody can write one. While the name has focus the line is drawn in the focus colour instead of
+  // a ring, as a template's or element's name is, so editing the name frames nothing in the header.
+  // A background draws the line rather than a border, so it adds no height and the name does not
+  // move when the first character takes the line away. The focus line is an inset shadow, the
+  // focus ring's width, because a contrast check cannot see past a background gradient to the
+  // surface the name is written on.
   --unnamed-line: var(--cedar-status-warning-text);
   &.selected {
     --unnamed-line: var(--cedar-color-primary);
@@ -208,6 +232,11 @@ app-icon {
   }
   &:placeholder-shown:not(:focus) {
     background: linear-gradient(var(--unnamed-line), var(--unnamed-line)) bottom / 100% 2px no-repeat;
+  }
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset 0 calc(-1 * var(--cedar-focus-ring-width)) 0
+      var(--cedar-control-focus, var(--cedar-color-primary));
   }
 }
 /*
@@ -271,7 +300,9 @@ app-field-summary {
   display: block;
   @include spacing.apply(margin-bottom, compact);
 }
+// A static field's one value takes the height of every other box in the tabs.
 .field-content-control {
+  min-height: var(--cedar-control-height, var(--cedar-control-height-default));
   font-size: var(--cedar-font-size);
   width: 100%;
   border: 1px solid var(--cedar-control-border-default);

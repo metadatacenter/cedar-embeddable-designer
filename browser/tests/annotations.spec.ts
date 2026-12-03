@@ -37,7 +37,8 @@ async function addRows(editor: Locator) {
   });
   expect(reserve).not.toBe('0px');
   await expect(valueType).toHaveCSS('padding-right', reserve);
-  await expect(valueType).toHaveCSS('height', '32px');
+  // The entry row sits in a settings tab, so its boxes take the height of every other box there.
+  await expect(valueType).toHaveCSS('height', '36px');
   await expect(editor.locator('.add-row label').first()).toHaveCSS('gap', '2px');
   const controls = await editor
     .locator('.add-row input, .add-row select, .add-row textarea, .add-row button')

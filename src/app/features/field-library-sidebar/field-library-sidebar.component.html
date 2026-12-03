@@ -111,7 +111,7 @@
           </button>
           @if (expandedBuiltIn()) {
             <div class="library-content animate-fade-in">
-              @for (item of visibleFieldTypesList(); track item) {
+              @for (item of visibleFieldTypesList(); track item.key) {
                 <button (click)="service.addField(item.key, service.children().length)" class="btn-add-item">
                   <span class="add-item-icon">
                     <app-icon [key]="item.key" size="default"></app-icon>

@@ -121,13 +121,6 @@ function validateNumericSettings(field: Field): void {
       throw new LocalizedError(message('errors.numeric.infinite', { label }));
     }
     if (range) {
-      if (typeof value === 'number' && Number.isInteger(value) && !Number.isSafeInteger(value))
-        throw new LocalizedError(
-          message('errors.numeric.range', {
-            min: String(Number.MIN_SAFE_INTEGER),
-            max: String(Number.MAX_SAFE_INTEGER),
-          }),
-        );
       if (!NumericPolicy.isInteger(value))
         throw new LocalizedError(message('errors.numeric.integerOnly', { label, type: typeLabel }));
       if (NumericPolicy.compare(value, range[0]) < 0 || NumericPolicy.compare(value, range[1]) > 0) {

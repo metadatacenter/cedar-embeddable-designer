@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 import { NEEDS_CEF } from './bundle-tags';
-import { openDesigner, openSettings, openPreview, applyPreset, addElementFixture } from './support';
+import { openDesigner, openSettings, openPreview, applyPreset, addElementFixture, clickCentred } from './support';
 import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-template';
 import { surfaceCases, checkSurface } from './surface-contracts.generated.mjs';
 const registry = JSON.parse(readFileSync(new URL('../../.ui-surfaces.json', import.meta.url), 'utf8'));
@@ -99,7 +99,11 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     const nested = d.locator('app-container-editor').nth(1);
     await nested.getByRole('button', { name: 'Add field', exact: true }).click();
     await nested.getByRole('button', { name: 'Text', exact: true }).click();
-    await nested.getByRole('button', { name: 'Delete element Element', exact: true }).click();
+    await expect(nested.locator('app-field-card')).toHaveCount(1);
+    // This contract inspects the dialog. A new field can scroll into view after insertion;
+    // use the existing handler helper so that scroll cannot redirect the setup click.
+    // Real pointer deletion remains covered by the element and focus-return journeys.
+    await clickCentred(nested.getByRole('button', { name: 'Delete element Element', exact: true }));
   },
 };
 scenarios['import-fields-and-elements'] = async (page) => {

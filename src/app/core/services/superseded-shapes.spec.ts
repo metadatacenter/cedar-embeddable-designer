@@ -4,6 +4,7 @@ import { CedarEmbeddableFieldDesignerElementComponent } from '../../element/ceda
 import { FieldValuePolicy, ValidationPolicy } from '../model/cedar-model/value-policy';
 import { buildContainer, fieldToJson, newContainer, templateToJson } from '../model/cedar-template';
 import { fieldNode } from '../model/container-draft';
+import { supersededShapes } from '../model/cedar-model/superseded-shapes';
 import { Field } from '../models/types';
 import { TemplateService } from './template.service';
 
@@ -252,14 +253,14 @@ describe('stored shapes the projection carries through', () => {
     };
     expect(loaded(source).superseded).toBeUndefined();
   });
-  it('a term default without a label is kept, so the designer reports it rather than superseding it', () => {
+  it('a term default without a label is refused on load, as the Java reader refuses it', () => {
     const { source, pointer } = stored(term(), PLACEMENTS[0]);
     constraints(at(source, pointer))['defaultValue'] = {
       termUri: 'http://purl.obolibrary.org/obo/DOID_4',
     };
-    const report = loaded(source);
-    expect(report.superseded).toBeUndefined();
-    expect(report.canSave).toBe(false);
+    const service = TestBed.inject(TemplateService);
+    expect(() => service.loadTemplate(source)).toThrow(/rdfs:label/);
+    expect(service.loadError()).toBeTruthy();
   });
   it('length limits and a pattern on a text field supersede nothing', () => {
     const { source, pointer } = stored(text(), PLACEMENTS[0]);
@@ -333,6 +334,130 @@ describe('a standalone field document', () => {
     expect(refusals(applied(source, editor.validationReport.superseded))).toEqual([]);
     editor.newArtifact('text');
     expect(editor.validationReport.superseded).toBeUndefined();
+  });
+});
+
+/*
+ * The list as a function of a stored artifact and a projection, each written by hand. A projection the
+ * designer writes agrees with the stored artifact almost everywhere, so these cases also put a
+ * different value in the projection at places the list must not look at, and show it stays silent.
+ */
+describe('the list for a given stored artifact and projection', () => {
+  const TEMPLATE = stored(text(), PLACEMENTS[0]).source['@type'];
+  const artifact = (properties: Json): Json => ({ '@type': TEMPLATE, properties });
+  const definition = (value: Field) => structuredClone(fieldToJson(value)) as unknown as Json;
+  const untyped = () => {
+    const value = definition(numeric());
+    delete constraints(value)['numberType'];
+    return value;
+  };
+  /** The stored artifact holding one field, and the projection with `change` applied to that field. */
+  const pair = (value: Json, change: (projected: Json) => void, key = 'Value') => {
+    const source = artifact({ [key]: value });
+    const projection = structuredClone(source);
+    change((projection['properties'] as Json)[key] as Json);
+    return { source, projection };
+  };
+  const decimal = (projected: Json) => (constraints(projected)['numberType'] = 'xsd:decimal');
+  const numberTypeShape = {
+    location: '/properties/Value/_valueConstraints/numberType',
+    code: 'numberType',
+    value: 'xsd:decimal',
+  };
+
+  it('reads a JSON source given as text, after leading white space', () => {
+    const { source, projection } = pair(untyped(), decimal);
+    expect(supersededShapes(`  ${JSON.stringify(source)}`, projection)).toEqual([numberTypeShape]);
+  });
+  it('reads nothing from a source given as YAML', () => {
+    expect(supersededShapes('"@type": template\nproperties: {}\n', artifact({}))).toEqual([]);
+  });
+  it('escapes a slash and a tilde in a key, and finds the projected value by the escaped pointer', () => {
+    const { source, projection } = pair(untyped(), decimal, 'a/b~c');
+    expect(supersededShapes(source, projection)).toEqual([
+      { location: '/properties/a~1b~0c/_valueConstraints/numberType', code: 'numberType', value: 'xsd:decimal' },
+    ]);
+  });
+  it('passes over null children, children of a node that is not a container, and a container without properties', () => {
+    const source = artifact({
+      gone: null,
+      list: [untyped()] as unknown as Json,
+      other: { '@type': 'https://example.org/Other', properties: { Value: untyped() } },
+      empty: { '@type': TEMPLATE },
+    });
+    expect(supersededShapes(source, artifact({}))).toEqual([]);
+    expect(supersededShapes({ '@type': TEMPLATE }, {})).toEqual([]);
+  });
+  it('lists nothing where the projection holds what is stored, or where neither holds anything', () => {
+    const ordered = definition(text());
+    ui(ordered)['order'] = [];
+    expect(supersededShapes(artifact({ Value: ordered }), structuredClone(artifact({ Value: ordered })))).toEqual([]);
+    expect(supersededShapes(artifact({ Value: untyped() }), artifact({ Value: untyped() }))).toEqual([]);
+  });
+  it('lists a numeric datatype the model does not know, and leaves a known one to the projection', () => {
+    const typed = (type: string) => {
+      const value = definition(numeric());
+      constraints(value)['numberType'] = type;
+      return value;
+    };
+    const unknown = pair(typed('xsd:integer'), decimal);
+    expect(supersededShapes(unknown.source, unknown.projection)).toEqual([numberTypeShape]);
+    const known = pair(typed('xsd:int'), decimal);
+    expect(supersededShapes(known.source, known.projection)).toEqual([]);
+  });
+  it.each<[string, () => Json, (projected: Json) => void]>([
+    ['an order the stored field does not hold', () => definition(text()), (d) => (ui(d)['order'] = ['stray'])],
+    ['a datatype on a field that is not numeric', () => definition(text()), decimal],
+    [
+      'a datatype on a static field, even one that claims numeric input',
+      () => {
+        const value = definition(section());
+        ui(value)['inputType'] = 'numeric';
+        return value;
+      },
+      (d) => (d['_valueConstraints'] = { numberType: 'xsd:decimal' }),
+    ],
+    [
+      'a text default and length limits on a field without controlled terms',
+      () => {
+        const value = definition(text());
+        Object.assign(constraints(value), { defaultValue: 'stated', minLength: 3 });
+        return value;
+      },
+      (d) => {
+        delete constraints(d)['defaultValue'];
+        delete constraints(d)['minLength'];
+      },
+    ],
+    [
+      'a term default stored as a term',
+      () => {
+        const value = definition(term());
+        constraints(value)['defaultValue'] = {
+          termUri: 'http://purl.obolibrary.org/obo/DOID_4',
+          'rdfs:label': 'disease',
+        };
+        return value;
+      },
+      (d) => delete constraints(d)['defaultValue'],
+    ],
+    [
+      'a term default stored as null',
+      () => {
+        const value = definition(term());
+        constraints(value)['defaultValue'] = null;
+        return value;
+      },
+      (d) => delete constraints(d)['defaultValue'],
+    ],
+    [
+      'a term default or a length limit the stored field does not hold',
+      () => definition(term()),
+      (d) => Object.assign(constraints(d), { defaultValue: 'stated', minLength: 3 }),
+    ],
+  ])('lists nothing for %s, whatever the projection holds there', (_name, make, change) => {
+    const { source, projection } = pair(make(), change);
+    expect(supersededShapes(source, projection)).toEqual([]);
   });
 });
 

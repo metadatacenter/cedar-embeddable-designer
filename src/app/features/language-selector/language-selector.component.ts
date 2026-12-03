@@ -61,12 +61,14 @@ function languageOptions(locale: string, english: boolean): readonly { code: str
       flex-direction: column;
       gap: var(--cedar-space-1);
     }
+    /* A host that lays the selector out on its name box's columns lifts the cap. */
     select {
       @include authoring.compact-control;
       width: 100%;
-      max-width: 320px;
+      max-width: var(--language-select-max-width, 320px);
     }
     p {
+      grid-column: 1 / -1;
       color: var(--cedar-status-error-text);
       margin: var(--cedar-space-1) 0;
     }

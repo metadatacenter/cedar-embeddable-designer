@@ -34,7 +34,7 @@ for (const width of [1280, 375]) {
               '.field-heading',
               '.field-heading > .field-name',
               '.field-type-icon',
-              '.field-summary',
+              '.field-type-label',
               '.field-actions',
             ].map((s) => {
               const r = el.querySelector(s)!.getBoundingClientRect();

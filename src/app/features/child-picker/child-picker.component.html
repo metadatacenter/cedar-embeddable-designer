@@ -120,9 +120,11 @@
     </form>
     <!--
       The results are a grid and one Tab stop: Up, Down, Home and End move between rows, and Enter or
-      Space chooses one, as a click does.
+      Space chooses one, as a click does. A list longer than its box draws the designer's scrollbar,
+      which stays visible where the system hides scrollbars until scrolling, so rows below the last
+      one shown are not mistaken for the end of the list.
     -->
-    <div class="table-scroll" [attr.aria-busy]="searching()">
+    <div class="table-scroll custom-scrollbar" [attr.aria-busy]="searching()">
       <table role="grid" aria-multiselectable="true" [attr.aria-label]="'childPicker.resultsTable' | translate">
         <thead>
           <tr>

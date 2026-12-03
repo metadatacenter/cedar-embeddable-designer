@@ -475,6 +475,13 @@ export class TemplateService {
   readonly scrollRequest = signal<number | null>(null);
 
   /**
+   * The child the Overview selected, whose card should be brought into view, or null. Unlike a
+   * scroll request it moves the canvas only when the card is not already wholly in view, and then
+   * by the least distance that shows it, so selecting a card on screen leaves the canvas still.
+   */
+  readonly revealRequest = signal<number | null>(null);
+
+  /**
    * The designer's state as one value, and that value as a CEDAR template.
    *
    * Four places used to build the template themselves from the five signals
@@ -938,6 +945,10 @@ export class TemplateService {
   }
 
   updateFieldSettings(id: number, changes: Partial<Field>): string | null {
+    // The access check fails closed for an unknown identifier. Check existence
+    // first so that a missing child is not reported as published. A read-only
+    // document keeps its own answer.
+    if (!this.access.readOnly() && !parentOf(this.session.document(), id)) return this.i18n.t('errors.elementMissing');
     if (!this.access.canChange(id, Object.keys(changes))) return this.i18n.t('errors.publishedReadOnly');
     const current = this.fieldsFor(id)().find((field) => field.id === id);
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))

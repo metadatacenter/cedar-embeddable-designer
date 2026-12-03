@@ -726,9 +726,9 @@ for (const type of ['number', 'date']) {
 test('Presentation controls use the standard CEE scale', async ({ page }) => {
   await openField(page, 'number');
   const panel = await openSettings(page.locator('app-field-card').first(), 'Presentation');
+  // The alternate-question entry row sits in the tab too, so it takes the same height as every other box.
   for (const input of await panel.locator('input:not([type="checkbox"])').all()) {
-    const authoringRow = await input.evaluate((el) => !!el.closest('app-alternate-questions'));
-    await expect(input).toHaveCSS('height', authoringRow ? '32px' : '36px');
+    await expect(input).toHaveCSS('height', '36px');
     // Authoring and CEE use the same readable body scale.
     await expect(input).toHaveCSS('font-size', '14px');
   }

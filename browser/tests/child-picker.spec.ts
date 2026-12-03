@@ -17,7 +17,7 @@ import { expectAccessible } from './accessibility-gate';
 
 test('the measured import heading still rejects low contrast and partially covered text', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  const dialog = await openPickerWithThreeResults(page);
+  const dialog = await openPickerWithResults(page);
   const heading = dialog.locator('#child-picker-title');
   await heading.evaluate((node) => {
     node.style.color = 'rgb(200, 200, 200)';
@@ -42,7 +42,7 @@ for (const width of [1440, 375])
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    const dialog = await openPickerWithThreeResults(page);
+    const dialog = await openPickerWithResults(page);
     const selection = dialog.getByRole('region', { name: 'Selected items', exact: true });
     const search = dialog.getByRole('searchbox');
     await expectAccessible(page, 'keyboard-scrollable empty child selection');
@@ -680,18 +680,50 @@ test('bottom insertion actions remain visible on touch devices', async ({ browse
  * Open the child picker on a repository that offers the template's three fields, found under names
  * of their own, and search it. Returns the dialog.
  */
-async function openPickerWithThreeResults(page: Page): Promise<Locator> {
+// A results list longer than its box draws the designer's scrollbar, which a system that hides
+// scrollbars until scrolling does not hide, so rows past the last one shown are not taken for the end
+// of the list. A list that fits takes no scrollbar. WebKit measures the styled scrollbar's width. Firefox
+// draws no styled scrollbar, and headless Chromium hides every scrollbar, so neither can measure it.
+test('a results list longer than its box keeps a visible scrollbar, and one that fits has none', async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const scrollbarWidth = (results: Locator) =>
+    results.evaluate((node) => {
+      const box = node.closest('.table-scroll') as HTMLElement;
+      return box.offsetWidth - box.clientWidth;
+    });
+  const fitting = (await openPickerWithResults(page)).getByRole('grid', { name: 'Search results' });
+  expect(await scrollbarWidth(fitting)).toBe(0);
+  const dialog = await openPickerWithResults(page, 17);
+  const results = dialog.getByRole('grid', { name: 'Search results' });
+  expect(
+    await results.evaluate((node) => {
+      const box = node.closest('.table-scroll') as HTMLElement;
+      return box.scrollHeight > box.clientHeight;
+    }),
+  ).toBe(true);
+  if (browserName === 'webkit') expect(await scrollbarWidth(results)).toBe(6);
+});
+
+async function openPickerWithResults(page: Page, count = 3): Promise<Locator> {
   const designer = await openDesigner(page);
   await applyPreset(page, 'modular');
-  await page.evaluate(() => {
+  await page.evaluate((count) => {
     const element = document.querySelector('cedar-embeddable-designer') as CedarEmbeddableDesignerElement;
     const properties = element.currentArtifact['properties'] as CedJsonObject;
     const fields = ['Title', 'Category', 'Publication Date'].map((key) => properties[key] as CedJsonObject);
     const names = ['Alpha', 'Beta', 'Gamma'];
     element.childSource = {
       async search() {
+        // Beyond the three named fields, each further row repeats one of them under an identity of its own.
         return {
-          results: fields.map((field, index) => ({ id: String(field['@id']), name: names[index], type: 'field' })),
+          results: Array.from({ length: count }, (_, index) => ({
+            id: String(fields[index % 3]['@id']) + (index < 3 ? '' : `-${index}`),
+            name: names[index] ?? `Row ${index + 1}`,
+            type: 'field' as const,
+          })),
         };
       },
       async load(row) {
@@ -703,13 +735,13 @@ async function openPickerWithThreeResults(page: Page): Promise<Locator> {
         };
       },
     };
-  });
+  }, count);
   await designer.getByRole('button', { name: 'Import fields and elements', exact: true }).last().click();
   const dialog = designer.getByRole('dialog', { name: 'Import Fields and Elements' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(dialog.getByRole('grid', { name: 'Search results' }).getByRole('row', { name: /^Select / })).toHaveCount(
-    3,
+    count,
   );
   return dialog;
 }
@@ -731,7 +763,7 @@ test('Move up and Move down reorder the chosen rows by single clicks, keep focus
       activation === 'pointer' && process.platform === 'darwin' && browserName === 'webkit'
         ? expect(control).not.toBeFocused()
         : expect(control).toBeFocused();
-    const dialog = await openPickerWithThreeResults(page);
+    const dialog = await openPickerWithResults(page);
     for (const name of ['Alpha', 'Beta', 'Gamma'])
       await dialog.getByRole('row', { name: `Select ${name}`, exact: true }).click();
     const selected = dialog.getByRole('table', { name: 'Selected items' });
@@ -789,7 +821,7 @@ test('Move up and Move down reorder the chosen rows by single clicks, keep focus
 test('the search results are a grid and one Tab stop, which the arrow keys, Home and End move within', async ({
   page,
 }) => {
-  const dialog = await openPickerWithThreeResults(page);
+  const dialog = await openPickerWithResults(page);
   const grid = dialog.getByRole('grid', { name: 'Search results' });
   await expect(grid).toHaveAttribute('aria-multiselectable', 'true');
   const rows = grid.getByRole('row', { name: /^Select / });
@@ -840,7 +872,7 @@ test('the search results are a grid and one Tab stop, which the arrow keys, Home
 });
 
 test('the search results look as they did before they became a grid', async ({ page }) => {
-  const dialog = await openPickerWithThreeResults(page);
+  const dialog = await openPickerWithResults(page);
   const grid = dialog.getByRole('grid', { name: 'Search results' });
   // Nothing on screen depends on the role: the rows keep the table's layout, cursor and fills.
   const styles = await grid.evaluate((table) => ({

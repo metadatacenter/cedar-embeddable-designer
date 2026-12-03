@@ -9,8 +9,11 @@
       The header names the field as its parent shows it and removes it from the parent, so a
       published field keeps both; only a field inside a published element loses them.
     -->
-    <fieldset [disabled]="headerLocked" class="field-edit-scope">
-      <!-- Header Row: Icon and Name editing -->
+    <fieldset [disabled]="headerLocked" class="field-edit-scope field-header-scope">
+      <!--
+        The header holds the name on the left and the delete action on the right, with the field's
+        type centred between them over the settings chevron, as a template's or element's type is.
+      -->
       <div appHeaderToggle (headerToggle)="toggleSettings()" class="field-header">
         <div class="field-heading">
           <app-icon
@@ -21,11 +24,9 @@
           />
 
           <!--
-            Field Title Name editing. The caption labels the box once it holds a name, when the placeholder is gone.
-            It is not tied to the box with `for`, because a click on header chrome toggles the settings. The box
-            keeps the placeholder's text as its name, and its description says which of the field's two names it edits.
+            The name box is the card's title. It keeps the placeholder's text as its name, and its
+            description says which of the field's two names it edits.
           -->
-          <span class="field-name-caption">{{ 'fieldCard.name' | translate }}</span>
           <textarea
             appWrappingName
             rows="1"
@@ -46,16 +47,14 @@
           @if (field.status === 'required' && allowsStatus(field.type)) {
             <sup class="required-mark" role="img" [attr.aria-label]="'common.required' | translate">*</sup>
           }
+          @if (occurrenceRange; as range) {
+            <span class="occurrence-range" role="group" [attr.aria-label]="'fieldCard.occurrenceRange' | translate">{{
+              range
+            }}</span>
+          }
         </div>
+        <div class="field-type-label">{{ getFieldTypeName(field) | translate }}</div>
         <div class="field-header-details">
-          <div class="field-summary">
-            <div class="field-type-label">{{ getFieldTypeName(field) | translate }}</div>
-            @if (occurrenceRange; as range) {
-              <span class="occurrence-range" role="group" [attr.aria-label]="'fieldCard.occurrenceRange' | translate">{{
-                range
-              }}</span>
-            }
-          </div>
           @if (service.visibleIssuesFor(field.id).length; as count) {
             <button
               type="button"
@@ -82,7 +81,7 @@
       </div>
     </fieldset>
     <!-- Reuse CEE's read-only specification; options remain editable below. -->
-    @if (!contentLabel(field.type)) {
+    @if (showsSpecimen(field.type)) {
       <app-field-summary [field]="field" />
     }
     @if (service.nameError(field.id, field.name, 'field'); as error) {

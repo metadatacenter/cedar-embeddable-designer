@@ -170,7 +170,7 @@
             <app-version-panel [nodeId]="node().id" [active]="expanded && activeTab === 'Version'" />
           }
           @case ('Display') {
-            <fieldset class="panel-scope" [disabled]="definitionLocked()">
+            <fieldset class="panel-scope display-panel" [disabled]="definitionLocked()">
               <div class="settings-fields display-fields">
                 <label
                   >{{ 'settings.elementName' | translate }}

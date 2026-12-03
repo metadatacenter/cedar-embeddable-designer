@@ -59,24 +59,49 @@ test('Overview opens while empty and after deleting the final field', async ({ p
   );
 });
 
-for (const width of [1100, 768]) {
-  test(`a short field name and type stay together when their content fits at ${width}`, async ({ page }) => {
+for (const width of [1440, 1100]) {
+  test(`a field's type is centred over its settings chevron on the name's line at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     const designer = await fixture(page);
     await openPreview(page);
     const card = designer.locator('app-field-card');
-    await expect
-      .poll(async () => {
-        const name = (await card.locator('.field-name').boundingBox())!;
-        const type = (await card.locator('.field-type-label').boundingBox())!;
-        return Math.abs(name.y + name.height / 2 - type.y - type.height / 2);
-      })
-      .toBeLessThan(4);
-    const name = (await card.locator('.field-name').boundingBox())!;
-    const type = (await card.locator('.field-type-label').boundingBox())!;
-    expect(type.x - name.x - name.width).toBeLessThan(24);
+    const measure = () =>
+      card.evaluate((el) => {
+        const text = (box: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(box);
+          return range.getClientRects()[0] ?? box.getBoundingClientRect();
+        };
+        const type = text(el.querySelector('.field-type-label')!);
+        const arrow = el.querySelector('.settings-toggle')!.getBoundingClientRect();
+        const name = el.querySelector('.field-name')!.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(el.querySelector('.field-name')!).lineHeight);
+        return {
+          across: Math.abs((type.left + type.right) / 2 - (arrow.left + arrow.right) / 2),
+          // The type's text sits on the name's first line.
+          down: Math.abs((type.top + type.bottom) / 2 - (name.top + line / 2)),
+        };
+      });
+    await expect.poll(async () => (await measure()).across).toBeLessThanOrEqual(1);
+    expect((await measure()).down).toBeLessThan(2);
   });
 }
+
+test('a long field name wraps in its own column and never runs under the type', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const designer = await fixture(page);
+  const card = designer.locator('app-field-card');
+  await card
+    .getByRole('textbox', { name: 'Enter field name', exact: true })
+    .fill('Participant preferred contact information and follow-up availability');
+  const geometry = await card.evaluate((el) => {
+    const name = el.querySelector('.field-name')!.getBoundingClientRect();
+    const type = el.querySelector('.field-type-label')!.getBoundingClientRect();
+    return { nameRight: name.right, typeLeft: type.left, lines: Math.round(name.height / 21) };
+  });
+  expect(geometry.nameRight).toBeLessThanOrEqual(geometry.typeLeft);
+  expect(geometry.lines).toBeGreaterThan(1);
+});
 
 test('template type stays distinct from identity and version after returning from phone Preview', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 1000 });

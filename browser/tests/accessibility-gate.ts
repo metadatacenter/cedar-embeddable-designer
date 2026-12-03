@@ -60,6 +60,19 @@ const SETTLED: Settled[] = [
   },
   {
     rule: 'color-contrast',
+    target: 'dialog[open] table[role="grid"] :is(th, td, td *)',
+    measured:
+      "On 2026-11-30 at 375px: the child picker's column headings and its results' names and statuses, " +
+      'rgba(0, 0, 0, 0.87) and rgb(85, 85, 85) on white.',
+    passes:
+      "Axe takes a field's settings toggle behind the open modal dialog, which raises itself with a " +
+      'z-index, to cover the rows, because it does not place the dialog in the top layer. At 375px the ' +
+      "status column also scrolls sideways out of the table's box. Every scan measures the contrast of " +
+      'the text against the fills behind it.',
+    check: { contrast: 4.5 },
+  },
+  {
+    rule: 'color-contrast',
     target: '#host-heading',
     measured: 'the fixture heading, #831843 on #fdf2f8, 8.84:1, on 2026-11-12',
     passes:
@@ -130,7 +143,8 @@ const SETTLED: Settled[] = [
     passes:
       'Under the 24px minimum, but the header beside each toggle opens the same settings, and criterion ' +
       '2.5.8 accepts an equivalent target that meets it.',
-    check: { equivalent: { target: '[appheadertoggle]', within: '.template-header-card' } },
+    // The header's body, not the type label over it, which is text a click passes through.
+    check: { equivalent: { target: ':scope > .template-header-card__body', within: '.template-header-card' } },
   },
   {
     rule: 'target-size',

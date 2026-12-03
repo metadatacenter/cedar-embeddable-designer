@@ -1,4 +1,4 @@
-import { FIELD_TYPES } from '../models/types';
+import { FIELD_TYPES, Field } from '../models/types';
 import { TestBed } from '@angular/core/testing';
 import { TemplateService } from './template.service';
 import { findContainer } from '../model/container-draft';
@@ -412,3 +412,42 @@ for (const type of ['multipleChoice', 'checkboxes']) {
     expect(service.visibleIssues().map((issue) => issue.setting)).toEqual(['option-0']);
   });
 }
+
+/**
+ * The setting an edit reports under, which names the control in the public report and keys its
+ * pending edit. An edit that changes several settings reports under the first that applies here.
+ */
+describe('the setting an edit reports under', () => {
+  it.each<[Partial<Field>, string, string]>([
+    [{ deploymentName: 'key' }, 'key', 'Configuration'],
+    [{ schemaIdentifier: 'id' }, 'identifier', 'Field metadata'],
+    [{ propertyIri: 'https://example.org/p' }, 'propertyIri', 'Configuration'],
+    [{ displayLabel: 'Shown' }, 'displayName', 'Configuration'],
+    [{ displayDescription: 'Shown' }, 'display', 'Configuration'],
+    [{ controlledTermConstraints: { constraints: [], actions: [] } }, 'controlledTerms', 'Constraints'],
+    [{ annotations: [] }, 'annotations', 'Annotations'],
+    [{ numeric: undefined }, 'numeric', 'Constraints'],
+    [{ textConstraints: undefined }, 'textConstraints', 'Constraints'],
+    [{ temporal: undefined }, 'temporal', 'Constraints'],
+    [{ minItems: 1 }, 'occurrences', 'Configuration'],
+    [{ maxItems: 1 }, 'occurrences', 'Configuration'],
+    [{ hidden: true }, 'layout', 'Configuration'],
+    [{ continuePreviousLine: true }, 'layout', 'Configuration'],
+    [{ width: 10 }, 'media', 'Content'],
+    [{ height: 10 }, 'media', 'Content'],
+    [{ defaultValue: { kind: 'none' } }, 'defaultValue', 'Constraints'],
+    [{ language: 'en' }, 'language', 'Display'],
+    [{ alternateLabels: [] }, 'alternateLabels', 'Display'],
+    [{ preferredLabel: 'Shown' }, 'display', 'Display'],
+    [{ helpText: 'Help' }, 'display', 'Display'],
+  ])('reports %j under %s on %s', (changes, setting, tab) => {
+    expect(fieldSetting(changes)).toEqual({ setting, tab });
+  });
+
+  it('reports a key edit under the key before any other setting it carries', () => {
+    expect(fieldSetting({ minItems: 1, deploymentName: 'key', hidden: true })).toEqual({
+      setting: 'key',
+      tab: 'Configuration',
+    });
+  });
+});

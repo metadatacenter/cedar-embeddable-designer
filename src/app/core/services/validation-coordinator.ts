@@ -424,8 +424,8 @@ export class ValidationCoordinator {
   }
   submit(id: number, changes: Partial<Field>, setting: string, tab: string): string | null {
     if (this.readOnly()) return this.t('fieldElement.readOnly');
-    if (!this.session.access.canChange(id, Object.keys(changes))) return this.t('errors.publishedReadOnly');
     if (!parentOf(this.session.document(), id)) return this.t('errors.elementMissing');
+    if (!this.session.access.canChange(id, Object.keys(changes))) return this.t('errors.publishedReadOnly');
     this.intents.set(id, Symbol());
     // A new editing intent supersedes checks of the previous field, even if
     // this edit is held as a draft instead of changing the accepted document.
