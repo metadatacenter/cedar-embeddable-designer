@@ -1,5 +1,5 @@
 import { ContainerDraft } from './container-draft';
-import { deploymentKeys, keyedChild } from './child-key-policy';
+import { childKeys, keyedChild } from './child-key-policy';
 
 /** Keep view identity by deployment path when adopting the artifact returned after a save.
  * Reusable artifact IRIs are not occurrence identities: two placements can share one.
@@ -7,8 +7,8 @@ import { deploymentKeys, keyedChild } from './child-key-policy';
  */
 export function retainSessionIds(previous: ContainerDraft, incoming: ContainerDraft): ContainerDraft {
   if (previous.kind !== incoming.kind) return incoming;
-  const oldKeys = deploymentKeys(previous.children.map(keyedChild), previous.kind);
-  const newKeys = deploymentKeys(incoming.children.map(keyedChild), incoming.kind);
+  const oldKeys = childKeys(previous.children.map(keyedChild), previous.kind);
+  const newKeys = childKeys(incoming.children.map(keyedChild), incoming.kind);
   const oldChildren = new Map(oldKeys.map((key, index) => [key, previous.children[index]]));
   return {
     ...incoming,

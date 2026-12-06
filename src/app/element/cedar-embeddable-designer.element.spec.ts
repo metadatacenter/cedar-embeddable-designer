@@ -469,5 +469,21 @@ describe('CedarEmbeddableDesignerElementComponent', () => {
       expect(template['@type']).toBe('https://schema.metadatacenter.org/core/Template');
       expect(template['schema:schemaVersion']).toBe('1.6.0');
     });
+
+    it('coerces HTML boolean read-only attributes and isolates libraries between elements', () => {
+      const first = create();
+      const second = create();
+
+      first.componentRef.setInput('readOnly', '');
+      expect(first.componentInstance.readOnly).toBe(true);
+      first.componentRef.setInput('readOnly', 'false');
+      expect(first.componentInstance.readOnly).toBe(false);
+
+      first.componentInstance.service.libraries.set([
+        { id: 1, name: 'First Only', description: 'desc', icon: 'folder' },
+      ]);
+      expect(first.componentInstance.service.libraries().map((lib) => lib.name)).toEqual(['First Only']);
+      expect(second.componentInstance.service.libraries()).toEqual([]);
+    });
   });
 });

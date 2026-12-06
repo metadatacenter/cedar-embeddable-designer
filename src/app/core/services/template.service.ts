@@ -39,7 +39,7 @@ import {
 import { FieldLibraryService } from './field-library.service';
 import { forkedChild, importedChild, replacedChild } from '../model/child-identity';
 import { versionState } from '../model/version-state';
-import { deploymentKeys, keyedChild } from '../model/child-key-policy';
+import { childKeys, deploymentKeys, keyedChild } from '../model/child-key-policy';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { countKey, LocalizedError, message } from '../../i18n/messages';
@@ -47,6 +47,7 @@ import { Injectable, signal, computed, inject, effect, DestroyRef } from '@angul
 import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
+  newElementIdentifier,
   newFieldIdentity,
   newTemplateIdentifier,
   readContainer,
@@ -500,6 +501,8 @@ export class TemplateService {
    * Re-minted by `resetTemplate`, which is where a new template begins.
    */
   private readonly mintedIdentifier = signal<string>(newTemplateIdentifier());
+  /** Monotonic counter bumped whenever an artifact is loaded, reset, or restored. */
+  readonly loadRevision = signal(0);
 
   readonly document = computed(() => ({
     ...this.session.document(),
@@ -940,7 +943,7 @@ export class TemplateService {
   childKey(id: number): string {
     const parent = parentOf(this.session.document(), id);
     const siblings = parent?.children ?? [];
-    const keys = deploymentKeys(siblings.map(keyedChild), parent?.kind ?? 'template');
+    const keys = childKeys(siblings.map(keyedChild), parent?.kind ?? 'template');
     return keys[siblings.findIndex((node) => node.id === id)] ?? '';
   }
 
@@ -1022,6 +1025,7 @@ export class TemplateService {
 
   resetTemplate(kind: 'template' | 'element' = 'template', withStarterFields = true) {
     this.loadError.set(null);
+    this.loadRevision.update((rev) => rev + 1);
     const document = newContainer(kind);
     // Keep a stable export identity without treating a new root element as already stored.
     this.mintedIdentifier.set(document.identifier);
@@ -1113,6 +1117,7 @@ export class TemplateService {
     this.linkedDescriptions.clear();
     for (const id of linkedDescriptions) this.linkedDescriptions.add(id);
     this.loadError.set(null);
+    this.loadRevision.update((rev) => rev + 1);
     this.hostReport.set(null);
     this.nameFocusRequest.set(null);
     this.childPicker.set(null);
@@ -1148,6 +1153,8 @@ export class TemplateService {
     const retainView = preserveView && previous.kind === state.kind;
     if (retainView) state = retainSessionIds(previous, state);
     this.loadError.set(null);
+    this.mintedIdentifier.set(state.kind === 'element' ? newElementIdentifier() : newTemplateIdentifier());
+    this.loadRevision.update((rev) => rev + 1);
 
     // A name the template arrived with is the author's, not a blank the designer has just
     // put in front of them, so a missing one is stated at once. Held back like a new
@@ -1305,7 +1312,9 @@ export class TemplateService {
    * child that can no longer be replaced, leaves the document as it was.
    */
   replaceChildren(replacements: readonly { id: number; type: 'field' | 'element'; artifact: CedJsonObject }[]): void {
-    this.replaceNodes(this.replacementNodes(replacements));
+    const nodes = this.replacementNodes(replacements);
+    this.validation.clearNodes(new Set(nodes.keys()));
+    this.replaceNodes(nodes);
   }
 
   /** Serialize the exact proposed replacement without changing the editing session. */
@@ -1313,7 +1322,7 @@ export class TemplateService {
     replacements: readonly { id: number; type: 'field' | 'element'; artifact: CedJsonObject }[],
   ): CedJsonObject {
     return templateToJson(
-      buildContainer(this.withReplacements(this.session.document(), this.replacementNodes(replacements, false))),
+      buildContainer(this.withReplacements(this.document(), this.replacementNodes(replacements, false))),
     ) as CedJsonObject;
   }
 

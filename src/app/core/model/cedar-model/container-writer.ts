@@ -28,6 +28,7 @@ import {
   artifactMetadataOf,
   derivedDescription,
   derivedTitle,
+  newElementIdentifier,
   newTemplateIdentifier,
 } from './metadata';
 import { deploymentKeys, keyedChild } from '../child-key-policy';
@@ -47,7 +48,7 @@ function buildContainerArtifact(
   children?: ChildNode[],
 ): Template | TemplateElement {
   const builder = (kind === 'template' ? CedarBuilders.templateBuilder() : CedarBuilders.templateElementBuilder())
-    .withAtId(state.identifier || newTemplateIdentifier())
+    .withAtId(state.identifier || (kind === 'element' ? newElementIdentifier() : newTemplateIdentifier()))
     .withTitle(derivedTitle(state.name, kind))
     .withDescription(derivedDescription(state.name, kind))
     .withSchemaName(builderName(state.name))
@@ -142,10 +143,8 @@ function buildContainerArtifact(
     template.language = Language.forValue(metadata.language);
     template.instanceTypeSpecifications =
       metadata.instanceTypes ?? (metadata.instanceType ? [metadata.instanceType] : []);
-    if (template instanceof Template) {
-      template.header = metadata.header;
-      template.footer = metadata.footer;
-    }
+    template.header = metadata.header;
+    template.footer = metadata.footer;
     if (metadata.annotations) {
       const error = annotationError(metadata.annotations);
       if (error) throw new LocalizedError(error);

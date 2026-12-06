@@ -2,6 +2,7 @@ import { JsonSourcePolicy } from '../core/model/cedar-template';
 import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  booleanAttribute,
   Component,
   DestroyRef,
   EnvironmentInjector,
@@ -12,6 +13,7 @@ import {
   effect,
   inject,
 } from '@angular/core';
+import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
@@ -54,6 +56,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   providers: [
     ...provideCedTranslations(),
     CedLanguageService,
+    FieldLibraryService,
     TemplateService,
     ChildVersionService,
     TerminologyService,
@@ -97,9 +100,9 @@ export class CedarEmbeddableDesignerElementComponent {
    * points at none of the document's problems, since a reader can fix none of them. The validation
    * report still names them all. The field designer takes the same property.
    */
-  @Input()
+  @Input({ transform: booleanAttribute })
   set readOnly(value: boolean) {
-    this.service.validation.setReadOnly(!!value);
+    this.service.validation.setReadOnly(value);
   }
   get readOnly(): boolean {
     return this.service.access.readOnly();

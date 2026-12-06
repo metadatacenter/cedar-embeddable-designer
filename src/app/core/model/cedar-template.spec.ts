@@ -29,10 +29,13 @@ import {
   allowsMultiple,
   allowsOptions,
   allowsStatus,
+  buildContainer,
   buildTemplate,
   contentKindOf,
   descriptorOf,
   fieldToJson,
+  newContainer,
+  readContainer,
   readField,
   newFieldIdentity,
   readTemplate,
@@ -1322,4 +1325,41 @@ it('builds a field whose name is only whitespace with the empty name', () => {
   for (const name of [' ', ' \t\n ']) {
     expect(fieldToJson(field({ name }))['schema:name']).toBe('');
   }
+});
+
+it('preserves schema extensions, element header/footer, and /template-elements/ prefix for @id-less elements', () => {
+  const baseElement = buildContainer({
+    ...newContainer('element'),
+    name: 'Group',
+    identifier: '',
+    children: [],
+  });
+  const elementJson = templateToJson(baseElement) as Record<string, unknown>;
+  expect(elementJson['@id']).toContain('/template-elements/');
+
+  const withExtension = {
+    ...elementJson,
+    '@context': { ...(elementJson['@context'] as Record<string, unknown>), ex: 'https://example.org/ns#' },
+    _ui: { ...(elementJson['_ui'] as Record<string, unknown>), header: 'Element header', footer: 'Element footer' },
+    'ex:tag': 'retained',
+  };
+  const parsed = readContainer(withExtension);
+  expect(parsed.metadata?.header).toBe('Element header');
+  expect(parsed.metadata?.footer).toBe('Element footer');
+  expect(parsed.metadata?.artifact.extensions).toEqual({
+    prefixes: { ex: 'https://example.org/ns#' },
+    properties: { 'ex:tag': 'retained' },
+  });
+  const written = templateToJson(buildContainer(parsed)) as Record<string, unknown>;
+  expect((written['@context'] as Record<string, unknown>)['ex']).toBe('https://example.org/ns#');
+  expect(written['ex:tag']).toBe('retained');
+  expect((written['_ui'] as Record<string, unknown>)['header']).toBe('Element header');
+  expect((written['_ui'] as Record<string, unknown>)['footer']).toBe('Element footer');
+});
+
+it('does not corrupt blank template names when read through readContainer', () => {
+  const raw = templateToJson(buildTemplate(templateOf(field({ name: 'F1' })))) as Record<string, unknown>;
+  raw['schema:name'] = '';
+  const draft = readContainer(raw);
+  expect(draft.name).toBe('');
 });

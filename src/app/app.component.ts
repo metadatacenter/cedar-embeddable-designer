@@ -417,7 +417,8 @@ export class AppComponent {
      * took, shadow tree included.
      */
     const path = event.composedPath();
-    const within = (selector: string) => path.some((node) => node instanceof Element && node.matches(selector));
+    const within = (selector: string) =>
+      path.some((node) => node instanceof Element && this.host.nativeElement.contains(node) && node.matches(selector));
 
     if (this.service.showUserMenu() && !within('.user-menu-container')) {
       this.service.showUserMenu.set(false);

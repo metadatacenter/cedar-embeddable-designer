@@ -38,4 +38,10 @@ describe('FieldLibraryService', () => {
     TestBed.tick();
     expect(localStorage.getItem(STORAGE_KEY)).toBe('{not json');
   });
+
+  it('does not write localStorage until the library actually changes', () => {
+    TestBed.inject(FieldLibraryService);
+    TestBed.tick();
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
 });

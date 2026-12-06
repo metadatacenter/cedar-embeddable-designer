@@ -241,3 +241,13 @@ for (const type of ['text', 'number', 'date', 'controlledTerms'] as CedFieldType
     expect(editor.currentArtifact).toEqual(loaded);
   });
 }
+
+it('coerces HTML boolean read-only attributes and avoids touching localStorage on mount', () => {
+  localStorage.clear();
+  const { fixture, editor } = create('text');
+  fixture.componentRef.setInput('readOnly', '');
+  expect(editor.readOnly).toBe(true);
+  fixture.componentRef.setInput('readOnly', 'false');
+  expect(editor.readOnly).toBe(false);
+  expect(localStorage.getItem('ced-field-library-v1')).toBeNull();
+});

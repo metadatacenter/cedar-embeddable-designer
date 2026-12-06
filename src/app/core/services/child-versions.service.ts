@@ -7,7 +7,7 @@
  * while the document is still the snapshot it assessed, and replacing the child source or the
  * document abandons every lookup, so a late answer never authorizes a changed document.
  */
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import type { CedArtifactReference, CedArtifactVersion, CedChildSource, CedJsonObject } from '../../ced-public-api';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { LocalizedError, message } from '../../i18n/messages';
@@ -92,9 +92,14 @@ export class ChildVersionService {
   private readonly documentId = computed(() => this.service.session.document().id);
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      for (const controller of this.controllers.values()) controller.abort();
+      this.controllers.clear();
+    });
     effect(() => {
       this.service.childSource();
       this.documentId();
+      this.service.loadRevision();
       untracked(() => this.reset());
     });
   }
@@ -269,7 +274,7 @@ export class ChildVersionService {
       const result = await source.compatibility(childArtifact(node), JsonSourcePolicy.clone(artifact), {
         type: node.kind,
         signal,
-        document: JsonSourcePolicy.clone(templateToJson(buildContainer(document))) as CedJsonObject,
+        document: JsonSourcePolicy.clone(templateToJson(buildContainer(this.service.document()))) as CedJsonObject,
         replacement: this.service.replacementPreview([{ id, type: node.kind, artifact }]),
       });
       if (current()) this.set(id, document, signature, found(verdictOf(result)), artifact);
@@ -341,15 +346,25 @@ export class ChildVersionService {
     );
   }
 
+  /** Whether the child has no blocking validation errors and no pending async checks. */
+  canSave(id: number): boolean {
+    const report = this.service.validationReport();
+    return (
+      !report.pendingValidation &&
+      !report.issues.some((issue) => issue.severity === 'error' && (issue.nodeId === id || issue.path.includes(id)))
+    );
+  }
+
   /** Store the child as a reusable artifact and put the stored artifact in its place. */
   async save(id: number, publish: boolean): Promise<void> {
     const node = this.node(id);
     const source = this.service.childSource();
-    if (!node || !source?.save || this.busy().has(id) || this.service.placementLocked(id)) return;
+    if (!node || !source?.save || this.busy().has(id) || this.service.placementLocked(id) || !this.canSave(id)) return;
     const document = this.service.session.document();
     await this.attempt([id], async (signal) => {
       const stored: unknown = await source.save!(childArtifact(node), { type: node.kind, publish, signal });
-      if (!isJsonObject(stored)) throw new LocalizedError(message('version.hostArtifact'));
+      if (!isJsonObject(stored) || (publish && stored['bibo:status'] !== 'bibo:published'))
+        throw new LocalizedError(message('version.hostArtifact'));
       if (
         signal.aborted ||
         this.service.childSource() !== source ||

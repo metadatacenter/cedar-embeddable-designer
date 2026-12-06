@@ -177,6 +177,7 @@ export class VersionPanelComponent {
     ];
   });
   readonly busy = computed(() => this.versions.busy().has(this.nodeId()));
+  readonly canSave = computed(() => this.versions.canSave(this.nodeId()));
   readonly failure = computed(() => this.versions.failures().get(this.nodeId()) ?? null);
 
   /** The sentences under the version and status, in reading order. */

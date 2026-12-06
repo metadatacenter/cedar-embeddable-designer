@@ -1112,4 +1112,29 @@ describe('the view around the document', () => {
     expect(service.selectedField()).toBeNull();
     expect(service.collapsedElements().size).toBe(0);
   });
+
+  it('does not throw in childKey or preserveView reload when siblings temporarily share a key', () => {
+    service.resetTemplate('template', true);
+    const [first, second] = service.fields();
+    const valid = service.templateJson();
+    service.updateFieldSettings(second.id, { deploymentName: first.deploymentName });
+    expect(() => service.childKey(first.id)).not.toThrow();
+    expect(() => service.childKey(second.id)).not.toThrow();
+    expect(() => service.loadTemplate(valid, true)).not.toThrow();
+  });
+
+  it('clears held draft errors on a child when replaceChildren replaces it', () => {
+    service.resetTemplate('template', true);
+    const first = service.fields()[0];
+    const replacement = {
+      ...(fieldToJson(first) as CedJsonObject),
+      '@id': 'https://repo.metadatacenter.org/template-fields/replaced',
+      'bibo:status': 'bibo:published',
+      'pav:version': '2.0.0',
+    };
+    service.setSettingsError(first.id, 'regex', 'Bad regex');
+    expect(service.validationReport().issues.some((i) => i.nodeId === first.id && i.setting === 'regex')).toBe(true);
+    service.replaceChildren([{ id: first.id, type: 'field', artifact: replacement }]);
+    expect(service.validationReport().issues.some((i) => i.nodeId === first.id && i.setting === 'regex')).toBe(false);
+  });
 });

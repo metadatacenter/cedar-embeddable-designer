@@ -251,6 +251,18 @@ export class ValidationCoordinator {
     this.quietOptions.set(new Set());
   }
 
+  /** Discard any held edits, input errors, and checks owned by replaced child nodes. */
+  clearNodes(ids: ReadonlySet<number>): void {
+    const keep = (key: string) => !ids.has(Number(key.slice(0, key.indexOf(':'))));
+    const edits = Object.fromEntries(Object.entries(this.edits()).filter(([key]) => keep(key)));
+    const inputs = Object.fromEntries(Object.entries(this.inputErrors()).filter(([key]) => keep(key)));
+    const checks = Object.fromEntries(Object.entries(this.checks()).filter(([, check]) => !ids.has(check.id)));
+    if (!same(this.edits(), edits)) this.edits.set(edits);
+    if (!same(this.inputErrors(), inputs)) this.inputErrors.set(inputs);
+    if (Object.keys(this.checks()).length !== Object.keys(checks).length) this.replaceChecks(checks);
+    for (const id of ids) this.intents.delete(id);
+  }
+
   captureRecovery(): ValidationRecovery {
     // Requests cannot survive a reload. Retain their save gate until the author retries the control.
     const inputs = { ...this.inputErrors() };

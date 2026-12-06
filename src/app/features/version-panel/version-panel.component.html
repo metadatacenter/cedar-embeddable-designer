@@ -51,7 +51,11 @@
             </button>
           }
           @default {
-            <button type="button" [disabled]="busy()" (click)="run(action)">
+            <button
+              type="button"
+              [disabled]="busy() || ((action === 'saveDraft' || action === 'publish') && !canSave())"
+              (click)="run(action)"
+            >
               {{ 'version.action.' + action | translate }}
             </button>
           }

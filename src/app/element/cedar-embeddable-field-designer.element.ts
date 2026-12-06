@@ -4,6 +4,7 @@ import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-pu
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  booleanAttribute,
   Component,
   ElementRef,
   DestroyRef,
@@ -19,6 +20,7 @@ import {
   viewChild,
   afterRenderEffect,
 } from '@angular/core';
+import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
@@ -58,6 +60,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   providers: [
     ...provideCedTranslations(),
     CedLanguageService,
+    FieldLibraryService,
     TemplateService,
     ChildVersionService,
     TerminologyService,
@@ -153,7 +156,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   get language(): CedLanguage {
     return this.i18n.language();
   }
-  @Input() set readOnly(value: boolean) {
+  @Input({ transform: booleanAttribute }) set readOnly(value: boolean) {
     this.service.validation.setReadOnly(value);
   }
   get readOnly(): boolean {
