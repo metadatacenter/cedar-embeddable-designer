@@ -166,6 +166,10 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   childSource: CedChildSource | null;
   /** A template or element document. The legacy property name remains supported. */
   template: CedJsonObject | string | null;
+  /**
+   * Assign a CEDAR template or element as JSON or YAML. Unreadable input is logged to the console
+   * rather than thrown, preserving the open document (use `loadArtifact` when failures must throw).
+   */
   artifact: CedJsonObject | string | null;
   /** Load a document synchronously; throws if it cannot be read. */
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
@@ -446,6 +450,10 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   /** The language of the field designer's own text, as on `CedarEmbeddableDesignerElement`. */
   get language(): CedLanguage;
   set language(value: CedLanguage | string | null);
+  /**
+   * Assign a CEDAR field as JSON or YAML. Unreadable input is logged to the console rather than
+   * thrown, preserving the open document (use `loadArtifact` when failures must throw).
+   */
   artifact: CedJsonObject | string | null;
   /** Host read-only mode; published definitions are always read only. */
   readOnly: boolean;

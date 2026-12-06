@@ -162,8 +162,19 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   get readOnly(): boolean {
     return this.service.access.readOnly();
   }
+  /**
+   * A field for the designer to open, as CEDAR JSON or CEDAR YAML.
+   *
+   * Matches `<cedar-embeddable-designer>`: an unreadable assignment is logged to the console
+   * rather than thrown from a property setter, while `loadArtifact()` throws explicitly.
+   */
   @Input() set artifact(source: object | string | null) {
-    if (source !== null) this.loadArtifact(source);
+    if (!source) return;
+    try {
+      this.loadArtifact(source);
+    } catch (error: unknown) {
+      console.error('<cedar-embeddable-field-designer> could not read the field it was given', error);
+    }
   }
   @Input() readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void => {
     // Parse before replacing anything: a failed load must preserve the author's work.
@@ -231,7 +242,12 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     this.service.revealValidationFinding(location);
   @Input() get validationReport(): CedValidationReport {
     const report = JsonSourcePolicy.clone(this.service.validationReport());
-    return { ...report, canSave: !!this.field() && !this.readOnly && report.canSave };
+    const hasField = !!this.field();
+    return {
+      ...report,
+      valid: hasField && report.valid,
+      canSave: hasField && !this.readOnly && report.canSave,
+    };
   }
   @Input() get canSave(): boolean {
     return !!this.field() && !this.readOnly && this.service.validationReport().canSave;
@@ -264,8 +280,15 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       () => this.validationChange.emit(this.validationReport),
       () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
-        if (this.field() && this.service.validationReport().canSave) {
-          this.artifactChange.emit(this.currentArtifact!);
+        // Valid read-only or published fields still publish their snapshot, matching CED.
+        if (this.field() && this.service.validationReport().valid) {
+          let artifact: object | null;
+          try {
+            artifact = this.currentArtifact;
+          } catch {
+            return;
+          }
+          if (artifact && this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
         }
       },
     ]) {
