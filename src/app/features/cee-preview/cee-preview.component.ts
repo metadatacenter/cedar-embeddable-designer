@@ -14,6 +14,7 @@ import {
 
 import { TemplateService } from '../../core/services/template.service';
 import {
+  CEE_PREVIEW_TAG,
   CeePreviewElement,
   CeeTemplateObject,
   ceePreviewAvailable,
@@ -51,15 +52,10 @@ export class CeePreviewComponent {
   private editorReadOnly = true;
   private readonly language = inject(CedLanguageService).language;
   private editorLanguage = '';
+  private editorEndpointsKey = '';
 
-  /**
-   * Whether CEE can be offered.
-   *
-   * Read once, when the panel is built. A host loads CEE's script before or
-   * alongside the designer's; one that has not is not going to have done so by
-   * the time an author presses Preview.
-   */
-  readonly editorAvailable = ceePreviewAvailable();
+  /** Whether CEE is registered (reacting if the host defines the element after mount). */
+  readonly editorAvailable = signal(ceePreviewAvailable());
 
   private readonly mount = viewChild<ElementRef<HTMLDivElement>>('mount');
 
@@ -73,12 +69,17 @@ export class CeePreviewComponent {
       this.service.selectedField();
       this.revealSelection();
     });
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.revealTimer));
+    const destroyRef = inject(DestroyRef);
+    void customElements.whenDefined(CEE_PREVIEW_TAG).then(() => {
+      if (!destroyRef.destroyed) this.editorAvailable.set(true);
+    });
+    destroyRef.onDestroy(() => clearTimeout(this.revealTimer));
     effect((onCleanup) => {
       const host = this.mount()?.nativeElement;
       const state = this.service.previewState();
       const readOnly = this.service.access.readOnly() || this.readOnly();
       const language = this.language();
+      const endpoints = this.service.fieldEditorConfig();
       if (host === undefined) {
         return;
       }
@@ -93,10 +94,10 @@ export class CeePreviewComponent {
       // Permission changes replace an editable sibling immediately; do not leave a
       // writable form alive during the document-edit debounce window.
       if (this.editor && this.editorReadOnly !== readOnly) {
-        this.show(host, template, readOnly, language);
+        this.show(host, template, readOnly, language, endpoints);
         return;
       }
-      const timer = setTimeout(() => this.show(host, template, readOnly, language), REBUILD_QUIET_MS);
+      const timer = setTimeout(() => this.show(host, template, readOnly, language, endpoints), REBUILD_QUIET_MS);
       onCleanup(() => clearTimeout(timer));
     });
   }
@@ -113,12 +114,25 @@ export class CeePreviewComponent {
    * The first template is assigned after the element is in the document, which is
    * the order CEE's own hosts use.
    */
-  private show(host: HTMLDivElement, template: CeeTemplateObject, readOnly: boolean, language: string): void {
-    if (this.editor === null || this.editorReadOnly !== readOnly || this.editorLanguage !== language) {
-      // CEE accepts configuration once; changing mode or language requires a fresh instance.
-      this.editor = createCeePreview(document, readOnly, language);
+  private show(
+    host: HTMLDivElement,
+    template: CeeTemplateObject,
+    readOnly: boolean,
+    language: string,
+    endpoints: { terminologyBaseUrl?: string; bridgeBaseUrl?: string },
+  ): void {
+    const endpointsKey = JSON.stringify(endpoints);
+    if (
+      this.editor === null ||
+      this.editorReadOnly !== readOnly ||
+      this.editorLanguage !== language ||
+      this.editorEndpointsKey !== endpointsKey
+    ) {
+      // CEE accepts configuration once; changing mode, language or endpoints requires a fresh instance.
+      this.editor = createCeePreview(document, readOnly, language, endpoints);
       this.editorReadOnly = readOnly;
       this.editorLanguage = language;
+      this.editorEndpointsKey = endpointsKey;
       host.replaceChildren(this.editor);
     }
     this.editor.templateObject = template;

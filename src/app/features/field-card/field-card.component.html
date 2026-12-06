@@ -92,7 +92,8 @@
       [field]="field"
       [hasValues]="allowsOptions(field.type) || allowsControlledTerms(field.type) || !!contentLabel(field.type)"
     >
-      <fieldset field-values [disabled]="service.definitionLocked(field.id)" class="field-edit-scope">
+      <ng-template #fieldValues>
+        <fieldset [disabled]="service.definitionLocked(field.id)" class="field-edit-scope">
         <!-- Field Preview / Options Editing Inside Card -->
         <!-- Option Editing for Multiple Choice / Checkboxes -->
         @if (allowsOptions(field.type)) {
@@ -200,6 +201,7 @@
           </div>
         }
       </fieldset>
+      </ng-template>
       <!--
         Pointer-only, so hidden from assistive technology. The Overview's handles reorder from the keyboard.
         It sits beside the settings chevron, under the delete button.
@@ -219,7 +221,7 @@
     </app-field-settings>
   </div>
 
-  @if (!service.definitionLocked(field.id) && choiceDefaultConflict(field); as conflict) {
+  @if (!service.definitionLocked(field.id) && defaultConflict(field); as conflict) {
     <div class="field-content">
       <p role="alert" class="ced-field-error">{{ conflict }}</p>
       <button type="button" class="ced-text-action" (click)="service.updateDefaultValue(field.id, { kind: 'none' })">

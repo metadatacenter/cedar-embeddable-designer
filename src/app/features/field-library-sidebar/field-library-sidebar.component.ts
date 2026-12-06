@@ -5,6 +5,7 @@ import { PALETTE_FIELD_TYPES } from '../../core/models/types';
 import {
   ChangeDetectorRef,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -176,10 +177,16 @@ export class FieldLibrarySidebarComponent {
 
   /** The last press on the divider, until the click that ends it. */
   private resizePress: DividerPress | null = null;
+  private stopResize: (() => void) | null = null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopResize?.());
+  }
 
   onResizeStart(e: MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    this.stopResize?.();
     this.isResizing.set(true);
     const press: DividerPress = { share: this.fieldListHeight(), moved: false };
     this.resizePress = press;
@@ -188,17 +195,20 @@ export class FieldLibrarySidebarComponent {
     const onMouseMove = (moveEvent: MouseEvent) => {
       if (Math.abs(moveEvent.clientY - e.clientY) > CLICK_SLOP) press.moved = true;
       const height = this.sidebar().nativeElement.getBoundingClientRect().height;
+      if (height <= 0) return;
       this.setFieldListHeight(press.share + ((moveEvent.clientY - e.clientY) / height) * 100);
     };
 
-    const onMouseUp = () => {
+    const cleanup = () => {
       this.isResizing.set(false);
       document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('mouseup', cleanup);
+      if (this.stopResize === cleanup) this.stopResize = null;
     };
 
+    this.stopResize = cleanup;
     document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('mouseup', cleanup);
   }
 
   /**

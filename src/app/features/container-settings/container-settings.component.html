@@ -1,4 +1,5 @@
 <div [hidden]="!expanded" [id]="'container-settings-' + container().id">
+  @if (settingsCreated) {
   <div
     class="tabs"
     role="tablist"
@@ -118,6 +119,10 @@
   >
     <app-version-panel [nodeId]="container().id" [active]="expanded && selected() === 'Version'" />
   </section>
+  @if (error(); as message) {
+    <p role="alert">{{ message }}</p>
+  }
+  }
 </div>
 <button
   type="button"

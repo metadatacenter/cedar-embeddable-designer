@@ -80,3 +80,16 @@ it('numbers each option box, and renumbers the boxes when an option is removed',
     ['2', 'Option 2'],
   ]);
 });
+
+it('defers mounting controlled-term configuration until settings are expanded', () => {
+  localStorage.clear();
+  const service = TestBed.inject(TemplateService);
+  service.addField('controlledTerms', 0);
+  const fixture = TestBed.createComponent(FieldCardComponent);
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('app-controlled-term-config')).toBeNull();
+  fixture.nativeElement.querySelector('.settings-toggle').click();
+  fixture.detectChanges();
+  expect(fixture.nativeElement.querySelector('app-controlled-term-config')).not.toBeNull();
+});

@@ -1,9 +1,9 @@
 <div class="constraint-summary" role="group" [attr.aria-label]="'controlledTerms.constraints' | translate">
   @if (!field.controlledTermConstraints?.constraints?.length) {
     <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
-  } @else if (summaryAvailable && summaryArtifact) {
-    <!-- CEF applies its configuration once, so a new language needs a new element. -->
-    @for (config of [summaryConfig()]; track config.defaultLanguage) {
+  } @else if (summaryAvailable() && summaryArtifact) {
+    <!-- CEF applies its configuration once, so a new language or endpoint config needs a new element. -->
+    @for (config of [summaryConfig()]; track summaryConfigKey()) {
       <cedar-embeddable-field
         [config]="config"
         [fieldObject]="summaryArtifact"
@@ -13,7 +13,7 @@
   } @else {
     <span role="status">{{ 'controlledTerms.previewUnavailable' | translate }}</span>
   }
-  @if (pickerAvailable && terminologyBaseUrl()) {
+  @if (pickerAvailable() && terminologyBaseUrl()) {
     <button
       #editButton
       class="ced-text-action"
@@ -26,12 +26,15 @@
     </button>
   }
 </div>
-@if (!pickerAvailable || !terminologyBaseUrl()) {
+@if (!pickerAvailable() || !terminologyBaseUrl()) {
   <p role="status" class="picker-unavailable">
     {{ 'controlledTerms.editingUnavailable.before' | translate }} <code>&lt;cedar-embeddable-term-picker&gt;</code>
     {{ 'controlledTerms.editingUnavailable.middle' | translate }}
     <code>terminologyBaseUrl</code>{{ 'controlledTerms.editingUnavailable.after' | translate }}
   </p>
+}
+@if (error() && !pickerOpen()) {
+  <p role="alert" class="ced-field-error">{{ error() }}</p>
 }
 @if (pickerOpen()) {
   <div class="picker-backdrop">

@@ -275,11 +275,35 @@ export class TemplateService {
     this.validation.readOnly() ? [] : this.validationReport().issues.filter((issue) => issue.severity === 'error'),
   );
   readonly visibleIssues = computed(() => this.displayedIssues().filter((issue) => issue.shown));
+  private readonly visibleIssuesByNode = computed(() => {
+    const map = new Map<number, CedValidationIssue[]>();
+    for (const issue of this.visibleIssues()) {
+      for (const id of issue.path) {
+        const list = map.get(id);
+        if (list) list.push(issue);
+        else map.set(id, [issue]);
+      }
+    }
+    return map;
+  });
+  private readonly tabErrorsByNode = computed(() => {
+    const map = new Map<number, Set<string>>();
+    for (const issue of this.visibleIssues()) {
+      if (issue.setting === 'name') continue;
+      let tabs = map.get(issue.nodeId);
+      if (!tabs) {
+        tabs = new Set();
+        map.set(issue.nodeId, tabs);
+      }
+      tabs.add(issue.tab);
+    }
+    return map;
+  });
   visibleIssuesFor(id: number): CedValidationIssue[] {
-    return this.visibleIssues().filter((issue) => issue.path.includes(id));
+    return this.visibleIssuesByNode().get(id) ?? [];
   }
   tabHasErrors(id: number, tab: string): boolean {
-    return this.visibleIssues().some((issue) => issue.nodeId === id && issue.setting !== 'name' && issue.tab === tab);
+    return this.tabErrorsByNode().get(id)?.has(tab) ?? false;
   }
   readonly validationTarget = signal<CedValidationIssue | null>(null);
   setSettingsError(id: number, setting: string, message: string | null, tab = 'Constraints'): void {

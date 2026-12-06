@@ -5,6 +5,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
+  DestroyRef,
   ElementRef,
   Injector,
   afterNextRender,
@@ -53,7 +54,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       </div>
       <!-- The buttons move together, beneath the list, when they do not fit beside it. -->
       <div class="type-actions">
-        @if (available && baseUrl()) {
+        @if (available() && baseUrl()) {
           <button
             #trigger
             type="button"
@@ -78,7 +79,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
         (cancelled)="closeManual()"
       />
     }
-    @if (!available || !baseUrl()) {
+    @if (!available() || !baseUrl()) {
       <p role="status" class="unavailable">{{ 'manualIri.searchUnavailable' | translate }}</p>
     }
     @if (opened()) {
@@ -212,7 +213,7 @@ export class TypesPickerComponent {
   private readonly i18n = inject(CedLanguageService);
   /** The designer's language, which the term picker renders in. */
   readonly language = this.i18n.language;
-  readonly available = termPickerAvailable();
+  readonly available = signal(termPickerAvailable());
   readonly opened = signal(false);
   readonly manualOpened = signal(false);
   private readonly manualTrigger = viewChild<ElementRef<HTMLButtonElement>>('manualTrigger');
@@ -228,6 +229,10 @@ export class TypesPickerComponent {
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    void customElements.whenDefined('cedar-embeddable-term-picker').then(() => {
+      if (!destroyRef.destroyed) this.available.set(true);
+    });
     effect(() => this.dialog()?.nativeElement.focus());
     effect(() => {
       if (this.locked()) {
@@ -247,7 +252,7 @@ export class TypesPickerComponent {
     this.trigger()?.nativeElement.focus();
   }
   keydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
       event.preventDefault();
       event.stopPropagation();
       this.close();

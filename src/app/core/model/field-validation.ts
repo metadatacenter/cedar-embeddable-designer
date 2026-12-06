@@ -19,12 +19,11 @@ const groups: SettingGroup[] = [
   { setting: 'language', tab: SETTINGS_TABS.display, keys: ['language'] },
 ];
 
-/** Independent probes prevent one imported defect from concealing another setting. */
-export function fieldValidationIssues(
-  field: Field,
-  t: Translate,
-): { setting: string; tab: string; message: string; rule: ValidationRule }[] {
-  const issues: ReturnType<typeof fieldValidationIssues> = [];
+type FieldIssue = { setting: string; tab: string; message: string; rule: ValidationRule };
+const probeCache = new WeakMap<object, WeakMap<Translate, Map<string, readonly FieldIssue[]>>>();
+
+function computeNonRegexIssues(field: Field, t: Translate): readonly FieldIssue[] {
+  const issues: FieldIssue[] = [];
   const base: Field = {
     ...field,
     publishedDefinition: undefined,
@@ -87,6 +86,29 @@ export function fieldValidationIssues(
             terms: defaults.controlledTermConstraints,
           }),
     });
+  return issues;
+}
+
+/** Independent probes prevent one imported defect from concealing another setting. */
+export function fieldValidationIssues(field: Field, t: Translate, cacheKey: object = field): FieldIssue[] {
+  // Reading a localized string registers the language signal and partitions cached messages by language.
+  const langKey = t('common.anUnnamedField');
+  let byTranslator = probeCache.get(cacheKey);
+  if (!byTranslator) {
+    byTranslator = new WeakMap();
+    probeCache.set(cacheKey, byTranslator);
+  }
+  let byLang = byTranslator.get(t);
+  if (!byLang) {
+    byLang = new Map();
+    byTranslator.set(t, byLang);
+  }
+  let cached = byLang.get(langKey);
+  if (!cached) {
+    cached = computeNonRegexIssues(field, t);
+    byLang.set(langKey, cached);
+  }
+  const issues: FieldIssue[] = [...cached];
   const pattern = field.textConstraints?.regex;
   if (accepts(field.type, 'textPattern') && pattern) {
     const value = field.defaultValue.kind === 'literal' ? field.defaultValue.value : null;

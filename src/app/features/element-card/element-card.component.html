@@ -1,6 +1,7 @@
 <section [attr.aria-label]="'elementCard.settings' | translate">
   <div [id]="'element-settings-' + node().id" [hidden]="!expanded">
-    <div class="tabs" role="tablist" [attr.aria-label]="'elementCard.settings' | translate">
+    @if (settingsCreated) {
+      <div class="tabs" role="tablist" [attr.aria-label]="'elementCard.settings' | translate">
       @for (tab of tabs; track tab; let index = $index) {
         <button
           type="button"
@@ -208,6 +209,7 @@
     }
     @if (error() && activeTab !== 'Element metadata') {
       <p role="alert">{{ error() }}</p>
+    }
     }
   </div>
   <button

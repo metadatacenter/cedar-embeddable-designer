@@ -55,7 +55,9 @@ export class ElementCardComponent {
             issue.nodeId === this.node().id &&
             issue.tab === this.activeTab &&
             issue.setting !== 'name' &&
-            issue.setting !== 'key',
+            issue.setting !== 'key' &&
+            issue.setting !== 'annotations' &&
+            issue.setting !== 'language',
         )?.message ?? null
     );
   }
@@ -65,7 +67,15 @@ export class ElementCardComponent {
       this.service.displayedIssues().find((issue) => issue.nodeId === this.node().id && issue.setting === 'key')
         ?.message ?? null,
   );
-  expanded = false;
+  private isExpanded = false;
+  settingsCreated = false;
+  get expanded(): boolean {
+    return this.isExpanded;
+  }
+  set expanded(value: boolean) {
+    this.isExpanded = value;
+    if (value) this.settingsCreated = true;
+  }
   activeTab: string = SETTINGS_TABS.configuration;
   readonly tabs: string[] = [
     SETTINGS_TABS.configuration,

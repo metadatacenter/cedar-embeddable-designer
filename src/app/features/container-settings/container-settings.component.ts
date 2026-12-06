@@ -53,8 +53,30 @@ export class ContainerSettingsComponent {
       }
     });
   }
-  expanded = false;
+  private isExpanded = false;
+  settingsCreated = false;
+  get expanded(): boolean {
+    return this.isExpanded;
+  }
+  set expanded(value: boolean) {
+    this.isExpanded = value;
+    if (value) this.settingsCreated = true;
+  }
   activeTab = 'Display';
+  error(): string | null {
+    return (
+      this.service
+        .displayedIssues()
+        .find(
+          (issue) =>
+            issue.nodeId === this.container().id &&
+            issue.tab === this.selected() &&
+            issue.setting !== 'name' &&
+            issue.setting !== 'annotations' &&
+            issue.setting !== 'language',
+        )?.message ?? null
+    );
+  }
   readonly metadataTab = computed<string>(() =>
     this.container().kind === 'template' ? SETTINGS_TABS.templateMetadata : SETTINGS_TABS.elementMetadata,
   );

@@ -43,18 +43,28 @@ export class ControlledTermConfigComponent implements OnChanges {
   /** The designer's language, which the term picker and the summary render in. */
   readonly language = this.i18n.language;
   readonly terminologyBaseUrl = this.terminology.baseUrl;
-  readonly pickerAvailable = termPickerAvailable();
+  readonly pickerAvailable = signal(termPickerAvailable());
   readonly pickerOpen = signal(false);
-  readonly checking = computed(() => this.service.validation.isChecking(this.field?.id, 'controlledTerms'));
+  private readonly fieldSignal = signal<Field | undefined>(undefined);
+  readonly checking = computed(() => {
+    const id = this.fieldSignal()?.id;
+    return id !== undefined && this.service.validation.isChecking(id, 'controlledTerms');
+  });
   readonly error = computed(() => {
-    const id = this.field?.id;
-    return this.service.settingError(id, 'controlledTerms');
+    const id = this.fieldSignal()?.id;
+    return id === undefined ? null : this.service.settingError(id, 'controlledTerms');
   });
   readonly invalidDefault = signal(false);
   private pending: TerminologyEdit | null = null;
   /** The set the pending Apply would commit, which "Clear default and apply" announces. */
   private pendingSet: ControlledTermSet | null = null;
-  @Input() field!: Field;
+  @Input()
+  set field(value: Field) {
+    this.fieldSignal.set(value);
+  }
+  get field(): Field {
+    return this.fieldSignal()!;
+  }
   pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
 
   private orderedConstraints(set: ControlledTermSet): ControlledTermSet {
@@ -82,17 +92,25 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    void customElements.whenDefined('cedar-embeddable-term-picker').then(() => {
+      if (!destroyRef.destroyed) this.pickerAvailable.set(true);
+    });
+    void customElements.whenDefined('cedar-embeddable-field').then(() => {
+      if (!destroyRef.destroyed) this.summaryAvailable.set(true);
+    });
     // Runs when the dialog appears, which is after the click that opened it: the
     // view child resolves only once the overlay has rendered.
     effect(() => this.dialog()?.nativeElement.focus());
     effect(() => {
-      if (this.service.definitionLocked(this.field.id)) {
+      const id = this.fieldSignal()?.id;
+      if (id !== undefined && this.service.definitionLocked(id)) {
         this.pending?.cancel();
         this.pending = null;
         this.pickerOpen.set(false);
       }
     });
-    inject(DestroyRef).onDestroy(() => this.pending?.cancel());
+    destroyRef.onDestroy(() => this.pending?.cancel());
   }
 
   /**
@@ -110,15 +128,15 @@ export class ControlledTermConfigComponent implements OnChanges {
     if (dialog) trapTab(dialog, event);
   }
 
-  readonly summaryAvailable = customElements.get('cedar-embeddable-field') !== undefined;
-  private readonly editorConfig = this.service.fieldEditorConfig();
+  readonly summaryAvailable = signal(customElements.get('cedar-embeddable-field') !== undefined);
   readonly summaryConfig = computed(() => ({
-    ...this.editorConfig,
+    ...this.service.fieldEditorConfig(),
     readOnlyMode: true,
     previewMode: true,
     defaultLanguage: this.language(),
     fallbackLanguage: 'en',
   }));
+  readonly summaryConfigKey = computed(() => JSON.stringify(this.summaryConfig()));
   readonly summaryValue = { kind: 'none' };
   summaryArtifact: ReturnType<typeof fieldToJson> | null = null;
 

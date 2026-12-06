@@ -206,7 +206,7 @@ export class CedarEmbeddableDesignerElementComponent {
     return JsonSourcePolicy.clone(this.service.validationReport());
   }
   @Input() get canSave(): boolean {
-    return this.validationReport.canSave;
+    return this.service.validationReport().canSave;
   }
   @Input() readonly validate = (): CedValidationReport => JsonSourcePolicy.clone(this.service.validate());
   /**
@@ -257,15 +257,15 @@ export class CedarEmbeddableDesignerElementComponent {
       () => {
         // A loaded document can be editable before it is serializable. The
         // validation report communicates that state; never publish an old artifact.
-        let artifact: object;
+        let json: object;
         try {
-          artifact = this.cedarTemplate();
+          json = this.service.templateJson();
         } catch {
           return;
         }
         // Each public channel owns its snapshot, including synchronous subscribers.
-        this.templateChange.emit(JsonSourcePolicy.clone(artifact));
-        this.artifactChange.emit(artifact);
+        if (this.templateChange.observed) this.templateChange.emit(JsonSourcePolicy.clone(json));
+        if (this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(json));
       },
       {
         injector: inject(EnvironmentInjector),

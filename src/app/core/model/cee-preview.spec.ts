@@ -80,4 +80,15 @@ describe('the editor the preview builds', () => {
 
     expect(editor.templateObject).toBeUndefined();
   });
+
+  it('forwards configured terminology and bridge base URLs into preview config', () => {
+    const editor = createCeePreview(factory, false, 'en', {
+      terminologyBaseUrl: 'https://terminology.example.org/',
+      bridgeBaseUrl: 'https://bridge.example.org/',
+    });
+    expect(editor.config).toMatchObject({
+      terminologyBaseUrl: 'https://terminology.example.org/',
+      bridgeBaseUrl: 'https://bridge.example.org/',
+    });
+  });
 });

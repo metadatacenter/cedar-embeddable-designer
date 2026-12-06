@@ -169,7 +169,9 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     // Parse before replacing anything: a failed load must preserve the author's work.
     const field = readField(typeof source === 'string' ? source : JsonSourcePolicy.stringify(source));
     const current = this.field();
-    this.replace(options?.preserveView && current?.type === field.type ? { ...field, id: current.id } : field);
+    const next = options?.preserveView && current?.type === field.type ? { ...field, id: current.id } : field;
+    this.replace(next);
+    this.service.touchName(next.id);
     this.service.recordLoaded(source, () => this.currentArtifact);
   };
   /** No argument opens the type chooser. A type starts a new, unnamed definition. */
@@ -204,7 +206,8 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   @Input() get isDirty(): boolean {
     return (
       JsonSourcePolicy.stringify(this.field() ?? null) !== this.baseline() ||
-      this.validationReport.issues.some((issue) => issue.source === 'draft')
+      this.service.validation.hasPendingEdits() ||
+      this.service.validationReport().issues.some((issue) => issue.source === 'draft')
     );
   }
   @Input() readonly captureDraft = (): CedRecoveryDraft => {
@@ -231,7 +234,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     return { ...report, canSave: !!this.field() && !this.readOnly && report.canSave };
   }
   @Input() get canSave(): boolean {
-    return this.validationReport.canSave;
+    return !!this.field() && !this.readOnly && this.service.validationReport().canSave;
   }
   @Input() readonly validate = (): CedValidationReport => {
     this.service.validate();
