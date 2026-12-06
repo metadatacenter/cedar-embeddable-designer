@@ -118,9 +118,11 @@ export class FieldDefaultValueComponent {
     // Choice conflicts already have an always-visible repair action on the card.
     if (allowsOptions(field.type)) return null;
     if (
-      !this.service.validation
-        .modelReport()
-        .issues.some((issue) => issue.nodeId === field.id && issue.setting === 'defaultValue')
+      !this.service
+        .validationReport()
+        .issues.some(
+          (issue) => issue.nodeId === field.id && issue.setting === 'defaultValue' && issue.severity === 'error',
+        )
     )
       return null;
     const value = field.defaultValue;

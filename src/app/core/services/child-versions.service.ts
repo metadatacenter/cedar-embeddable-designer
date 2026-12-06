@@ -81,7 +81,7 @@ export class ChildVersionService {
   private readonly language = inject(CedLanguageService);
   private readonly entries = signal<ReadonlyMap<number, ChildEntry>>(new Map());
   private readonly documentEntry = signal<Entry | null>(null);
-  private readonly controllers = new Map<number, AbortController>();
+  private readonly controllers = new Map<string, AbortController>();
   /** The children with a save or replacement in progress. */
   readonly busy = signal<ReadonlySet<number>>(new Set());
   /** The last failed save or replacement, by child, as the message to show. */
@@ -153,8 +153,8 @@ export class ChildVersionService {
     const node = this.node(id);
     const state = versionState(document, id);
     if (!node || !state || (state.kind !== 'linked' && state.kind !== 'forked')) return;
-    this.controllers.get(id)?.abort();
-    this.controllers.delete(id);
+    this.controllers.get(`lookup:${id}`)?.abort();
+    this.controllers.delete(`lookup:${id}`);
     const signature = versionSignature(node);
     const source = this.service.childSource();
     if (!source?.versions) {
@@ -162,7 +162,7 @@ export class ChildVersionService {
       return;
     }
     const controller = new AbortController();
-    this.controllers.set(id, controller);
+    this.controllers.set(`lookup:${id}`, controller);
     const previous = this.entries().get(id);
     this.set(
       id,
@@ -204,8 +204,8 @@ export class ChildVersionService {
 
   /** Look up the versions of the document itself. */
   refreshDocument(): void {
-    this.controllers.get(0)?.abort();
-    this.controllers.delete(0);
+    this.controllers.get('doc')?.abort();
+    this.controllers.delete('doc');
     const current = this.documentReference();
     const source = this.service.childSource();
     if (!current) return;
@@ -215,7 +215,7 @@ export class ChildVersionService {
       return;
     }
     const controller = new AbortController();
-    this.controllers.set(0, controller);
+    this.controllers.set('doc', controller);
     const previous = this.documentEntry();
     this.documentEntry.set({
       signature,
@@ -383,7 +383,7 @@ export class ChildVersionService {
   private async attempt(ids: readonly number[], work: (signal: AbortSignal) => Promise<void>): Promise<void> {
     const controller = new AbortController();
     const document = this.service.session.document().id;
-    for (const id of ids) this.controllers.set(-id, controller);
+    for (const id of ids) this.controllers.set(`op:${id}`, controller);
     this.busy.update((busy) => new Set([...busy, ...ids]));
     this.failures.update((failures) => {
       const next = new Map(failures);
@@ -402,7 +402,7 @@ export class ChildVersionService {
       });
     } finally {
       if (!controller.signal.aborted) {
-        for (const id of ids) this.controllers.delete(-id);
+        for (const id of ids) this.controllers.delete(`op:${id}`);
         this.busy.update((busy) => new Set([...busy].filter((id) => !ids.includes(id))));
       }
     }

@@ -688,6 +688,7 @@ export class TemplateService {
     const definition = JsonSourcePolicy.clone(customField.definition);
     const newField: Field = {
       ...definition,
+      ...newFieldIdentity(),
       ...copiedPlacement(definition.name, definition.helpText ?? ''),
       deploymentName: undefined,
       id: newNodeId(),
@@ -708,6 +709,9 @@ export class TemplateService {
   deleteField(id: number): boolean {
     if (!this.validation.canPlace(id)) return false;
     this.fieldsFor(id).update((prev) => prev.filter((f) => f.id !== id));
+    this.automaticKeys.delete(id);
+    this.linkedNames.delete(id);
+    this.linkedDescriptions.delete(id);
     this.pruneCollapsed();
     if (this.selectedField() === id) {
       this.selectedField.set(null);
@@ -754,7 +758,7 @@ export class TemplateService {
    */
   private renameField(field: Field, name: string): void {
     this.updateFieldName(field.id, name, {
-      ...(field.displayLabel === undefined ? {} : { displayLabel: name }),
+      ...(field.displayLabel === undefined ? {} : { displayLabel: isBlank(name) ? undefined : name }),
       ...(field.preferredLabel !== undefined && field.preferredLabel === field.name ? { preferredLabel: name } : {}),
     });
   }
@@ -1018,6 +1022,14 @@ export class TemplateService {
   moveField(dragIndex: number, hoverIndex: number) {
     if (this.definitionLocked(this.session.active().id)) return;
     this.fields.update((prev) => {
+      if (
+        dragIndex < 0 ||
+        dragIndex >= prev.length ||
+        hoverIndex < 0 ||
+        hoverIndex >= prev.length ||
+        dragIndex === hoverIndex
+      )
+        return prev;
       const updated = [...prev];
       const dragField = updated[dragIndex];
       updated.splice(dragIndex, 1);
@@ -1059,6 +1071,10 @@ export class TemplateService {
     }
     this.validation.reset();
     this.validation.recordSuperseded([]);
+    this.automaticKeys.clear();
+    this.linkedNames.clear();
+    this.linkedDescriptions.clear();
+    this.hostReport.set(null);
     this.nameFocusRequest.set(null);
     this.childPicker.set(null);
     this.selectedField.set(null);
@@ -1082,6 +1098,7 @@ export class TemplateService {
         automaticKeys: [...this.automaticKeys].filter((id) => !!parentOf(this.document(), id)),
         linkedNames: [...this.linkedNames].filter((id) => !!parentOf(this.document(), id)),
         linkedDescriptions: [...this.linkedDescriptions].filter((id) => !!parentOf(this.document(), id)),
+        superseded: this.validation.supersededShapes(),
       }),
     };
   }
@@ -1100,6 +1117,7 @@ export class TemplateService {
       automaticKeys: unknown;
       linkedNames?: unknown;
       linkedDescriptions?: unknown;
+      superseded?: unknown;
       validation: Parameters<ValidationCoordinator['restoreRecovery']>[0];
     };
     const { document, maximumId } = recoveryDocument(parsed.document);
@@ -1117,7 +1135,14 @@ export class TemplateService {
     // A draft written before names and descriptions were linked lists neither, and restores with none linked.
     const linkedNames = parsed.linkedNames ?? [];
     const linkedDescriptions = parsed.linkedDescriptions ?? [];
-    if (!childIds(parsed.automaticKeys) || !childIds(linkedNames) || !childIds(linkedDescriptions)) throw new Error();
+    const superseded = parsed.superseded ?? [];
+    if (
+      !childIds(parsed.automaticKeys) ||
+      !childIds(linkedNames) ||
+      !childIds(linkedDescriptions) ||
+      !Array.isArray(superseded)
+    )
+      throw new Error();
     // Validate in a detached session. Invalid author input is allowed; malformed state is not.
     const candidate = new EditorSession(document);
     candidate.access.fieldDocument.set(this.fieldDocumentMode());
@@ -1132,6 +1157,9 @@ export class TemplateService {
     this.validation.reset();
     this.session.replace(document);
     this.validation.restoreRecovery(parsed.validation);
+    this.validation.recordSuperseded(
+      JsonSourcePolicy.clone(superseded) as ReturnType<ValidationCoordinator['supersededShapes']>,
+    );
     this.savedState.set(parsed.baseline);
     this.mintedIdentifier.set(parsed.identifier);
     this.automaticKeys.clear();
@@ -1184,6 +1212,10 @@ export class TemplateService {
     // put in front of them, so a missing one is stated at once. Held back like a new
     // field's, it refused Save with nothing on screen to say why.
     this.validation.reset(namedIds(state));
+    this.automaticKeys.clear();
+    this.linkedNames.clear();
+    this.linkedDescriptions.clear();
+    this.hostReport.set(null);
     this.nameFocusRequest.set(null);
     this.childPicker.set(null);
     this.validationTarget.set(null);
@@ -1422,12 +1454,22 @@ export class TemplateService {
   deleteChild(id: number): boolean {
     const parent = parentOf(this.session.document(), id);
     if (!parent || !this.validation.canPlace(id)) return false;
+    const removed = parent.children.find((node) => node.id === id);
+    const removedIds = new Set<number>(
+      removed ? (removed.kind === 'element' ? namedIds(removed.definition) : [removed.id]) : [id],
+    );
     this.session.document.update((root) =>
       updateContainer(root, parent.id, (container) => ({
         ...container,
         children: container.children.filter((node) => node.id !== id),
       })),
     );
+    for (const gone of removedIds) {
+      this.automaticKeys.delete(gone);
+      this.linkedNames.delete(gone);
+      this.linkedDescriptions.delete(gone);
+    }
+    if (this.selectedField() !== null && removedIds.has(this.selectedField()!)) this.selectedField.set(null);
     this.pruneCollapsed();
     if (!this.containerChoices().some((choice) => choice.id === this.session.activeId())) this.openContainer(parent.id);
     return true;

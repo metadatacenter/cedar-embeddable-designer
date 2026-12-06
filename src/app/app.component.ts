@@ -290,13 +290,23 @@ export class AppComponent {
     // it is the component that finds the card. `afterNextRender` is not enough on
     // its own here — the request outlives the render that satisfies it — so the
     // request is cleared once served.
+    let scrollFrame: number | undefined;
+    let revealFrame: number | undefined;
+    destroyRef.onDestroy(() => {
+      if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
+      if (revealFrame !== undefined) cancelAnimationFrame(revealFrame);
+    });
     effect(() => {
       const fieldId = this.service.scrollRequest();
       if (fieldId === null) {
         return;
       }
       this.service.scrollRequest.set(null);
-      requestAnimationFrame(() => this.scrollToCard(fieldId));
+      if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame);
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = undefined;
+        this.scrollToCard(fieldId);
+      });
     });
     effect(() => {
       const fieldId = this.service.revealRequest();
@@ -304,7 +314,11 @@ export class AppComponent {
         return;
       }
       this.service.revealRequest.set(null);
-      requestAnimationFrame(() => this.scrollToCard(fieldId, 'smooth', true));
+      if (revealFrame !== undefined) cancelAnimationFrame(revealFrame);
+      revealFrame = requestAnimationFrame(() => {
+        revealFrame = undefined;
+        this.scrollToCard(fieldId, 'smooth', true);
+      });
     });
   }
 
@@ -318,11 +332,13 @@ export class AppComponent {
   private scrollToCard(fieldId: number, behavior: ScrollBehavior = 'smooth', onlyIfHidden = false): void {
     const root = this.host.nativeElement.getRootNode() as Document | ShadowRoot;
     const card = root.querySelector(`#field-card-${fieldId}`);
-    const elementHeader = card?.querySelector(
-      ':scope > .field-drag-container > app-container-editor > .template-header-card',
-    );
+    const elementHeader: Element | null =
+      card?.querySelector(':scope > .field-drag-container > app-container-editor > .template-header-card') ??
+      (!card && fieldId === this.service.session.document().id
+        ? (this.host.nativeElement as HTMLElement).querySelector('.template-header-card')
+        : null);
     // A card already in view stays where it is, and no earlier anchor moves the canvas later.
-    if (onlyIfHidden && card && this.whollyInView(elementHeader ?? card)) {
+    if (onlyIfHidden && (card || elementHeader) && this.whollyInView((elementHeader ?? card)!)) {
       this.scrollAnchor = null;
       return;
     }

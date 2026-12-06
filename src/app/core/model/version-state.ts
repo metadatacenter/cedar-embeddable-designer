@@ -78,10 +78,12 @@ export function otherPlaces(root: ContainerDraft, id: number): ChildNode[] {
   const node = pathTo(root, id)?.at(-1);
   if (!node) return [];
   const origin = childDerivedFrom(node) ?? childIdentifier(node);
+  if (!origin) return [];
   return everyChild(root).filter(
     (other) =>
       other.id !== id &&
       other.kind === node.kind &&
+      versionState(root, other.id)?.kind !== 'contained' &&
       (childIdentifier(other) === origin || (childDerivedFrom(other) ?? childIdentifier(other)) === origin),
   );
 }
@@ -132,7 +134,11 @@ export function candidateVersion(
   current: string | null,
   versions: readonly CedArtifactVersion[],
 ): CedArtifactVersion | null {
-  const newest = versions.find((version) => version.publicationStatus === 'bibo:published');
+  let newest: CedArtifactVersion | undefined;
+  for (const version of versions) {
+    if (version.publicationStatus !== 'bibo:published') continue;
+    if (!newest || compareVersions(version.version, newest.version) > 0) newest = version;
+  }
   if (state.kind === 'linked') {
     return newest && newest.id !== state.identifier && compareVersions(newest.version, current) > 0 ? newest : null;
   }

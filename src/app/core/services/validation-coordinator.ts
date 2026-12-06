@@ -277,6 +277,9 @@ export class ValidationCoordinator {
   recordSuperseded(shapes: readonly CedSupersededShape[]): void {
     this.superseded.set(shapes);
   }
+  supersededShapes(): readonly CedSupersededShape[] {
+    return this.superseded();
+  }
   readonly report = computed((): CedValidationReport => {
     const report = this.evaluated().report;
     const superseded = this.superseded();
@@ -614,11 +617,16 @@ export class ValidationCoordinator {
       )
         return false;
       return !(
-        node.kind === 'field' &&
-        setting === 'occurrences' &&
-        !changes?.allowMultiple &&
-        !node.placement.allowMultiple &&
-        descriptorOf(node.definition.type).deployment !== 'alwaysMultiple'
+        (node.kind === 'field' &&
+          setting === 'occurrences' &&
+          !changes?.allowMultiple &&
+          !node.placement.allowMultiple &&
+          descriptorOf(node.definition.type).deployment !== 'alwaysMultiple') ||
+        (node.kind === 'element' &&
+          setting === 'placement' &&
+          !changes?.allowMultiple &&
+          !node.placement.allowMultiple &&
+          (changes === undefined || changes.minItems !== undefined || changes.maxItems !== undefined))
       );
     };
     for (const [key, edit] of Object.entries(edits))
