@@ -83,11 +83,19 @@ export default tseslint.config(
     },
   },
   {
-    files: ['**/*.js', '**/*.cjs', '**/*.mjs'],
+    files: ['**/*.js', '**/*.cjs'],
     extends: [js.configs.recommended, prettierRecommended],
     languageOptions: {
       globals: { ...globals.node },
       sourceType: 'script',
+    },
+  },
+  {
+    files: ['**/*.mjs'],
+    extends: [js.configs.recommended, prettierRecommended],
+    languageOptions: {
+      globals: { ...globals.node },
+      sourceType: 'module',
     },
   },
 );

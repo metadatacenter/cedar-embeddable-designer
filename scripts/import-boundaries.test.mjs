@@ -59,10 +59,7 @@ const importsOf = (file) => references(file).map(({ module }) => module);
  * against the package would be told to resolve a file they were never sent.
  */
 test('the published contract is written without imports', () => {
-  const contract = readFileSync(join(SRC, 'app/ced-public-api.ts'), 'utf8');
-
-  assert.doesNotMatch(contract, /^\s*import\s/m);
-  assert.doesNotMatch(contract, /\brequire\s*\(/);
+  assert.deepEqual(references(join(SRC, 'app/ced-public-api.ts')), []);
 });
 
 /*

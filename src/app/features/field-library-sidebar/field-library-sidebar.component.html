@@ -20,7 +20,13 @@
             {{ 'sidebar.fields' | translate: { count: service.children().length } }}
           </h3>
         </div>
-        <button (click)="setCollapsed(true)" class="btn-collapse" [title]="'sidebar.collapse' | translate">
+        <button
+          type="button"
+          (click)="setCollapsed(true)"
+          class="btn-collapse"
+          [title]="'sidebar.collapse' | translate"
+          [attr.aria-label]="'sidebar.collapse' | translate"
+        >
           <app-icon key="chevron-left" size="small" />
         </button>
       </div>
@@ -102,6 +108,7 @@
         <!-- Built-in Field Types -->
         <div class="library-group">
           <button
+            type="button"
             (click)="expandedBuiltIn.set(!expandedBuiltIn())"
             class="btn-library-toggle"
             [attr.aria-expanded]="expandedBuiltIn()"
@@ -112,7 +119,11 @@
           @if (expandedBuiltIn()) {
             <div class="library-content animate-fade-in">
               @for (item of visibleFieldTypesList(); track item.key) {
-                <button (click)="service.addField(item.key, service.children().length)" class="btn-add-item">
+                <button
+                  type="button"
+                  (click)="service.addField(item.key, service.children().length)"
+                  class="btn-add-item"
+                >
                   <span class="add-item-icon">
                     <app-icon [key]="item.key" size="default"></app-icon>
                   </span>
@@ -127,6 +138,7 @@
         @for (library of service.libraries(); track library) {
           <div class="library-group">
             <button
+              type="button"
               (click)="toggleLibrary(library.id)"
               class="btn-library-toggle"
               [attr.aria-expanded]="expandedLibraries().has(library.id)"
@@ -146,6 +158,7 @@
                 }
                 @for (field of getFieldsForLibrary(library.id); track field) {
                   <button
+                    type="button"
                     (click)="service.addCustomFieldToTemplate(field, service.children().length)"
                     class="btn-add-item"
                   >
@@ -171,7 +184,13 @@
     <div class="collapsed-view-container">
       <!-- Expand Button -->
       <div class="collapsed-header">
-        <button (click)="setCollapsed(false)" class="btn-expand" [title]="'sidebar.expand' | translate">
+        <button
+          type="button"
+          (click)="setCollapsed(false)"
+          class="btn-expand"
+          [title]="'sidebar.expand' | translate"
+          [attr.aria-label]="'sidebar.expand' | translate"
+        >
           <app-icon key="chevron-right" size="small" />
         </button>
       </div>

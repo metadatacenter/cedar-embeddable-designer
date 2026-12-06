@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { CedConfig } from '../../ced-public-api';
 import { TemplateService } from './template.service';
-import { TerminologyService } from './terminology.service';
+import { TerminologyService, normalizeEndpointUrl } from './terminology.service';
 
 /** One accepted configuration per component, shared by its lookups and embedded CEF. */
 @Injectable()
@@ -23,8 +23,9 @@ export class DesignerConfigService {
         if (typeof base !== 'string') {
           console.warn(`Designer configuration key "${key}" must be a string. Ignored.`);
         } else if (base.trim()) {
-          const normalized = base.trim();
-          accepted[key] = normalized.endsWith('/') ? normalized : `${normalized}/`;
+          const normalized = normalizeEndpointUrl(base);
+          if (normalized) accepted[key] = normalized;
+          else console.warn(`Designer configuration key "${key}" must be an http(s) or relative URL. Ignored.`);
         }
       }
     }

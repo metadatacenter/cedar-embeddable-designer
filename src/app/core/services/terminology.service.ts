@@ -6,6 +6,21 @@ import { ValidationPolicy } from '../model/cedar-model/value-policy';
 
 const LOOKUP_TIMEOUT_MS = 30_000;
 
+/** Accepts http(s) absolute URLs and root/dot-relative paths (rejecting javascript:, data:, //, etc.). */
+export function normalizeEndpointUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^(\/(?!\/)|\.\.?\/)/.test(trimmed)) return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  } catch {
+    return null;
+  }
+  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TerminologyService {
   /** Whether controlled-term search can run at all, for the panel to say so. */
@@ -15,8 +30,7 @@ export class TerminologyService {
   readonly baseUrl = signal<string | null>(null);
 
   configure(config: CedConfig): void {
-    const base = config.terminologyBaseUrl;
-    const normalized = base ? (base.endsWith('/') ? base : `${base}/`) : null;
+    const normalized = normalizeEndpointUrl(config.terminologyBaseUrl);
     this.baseUrl.set(normalized);
     this.configured.set(normalized !== null);
   }

@@ -64,5 +64,18 @@ for (const Component of [CedarEmbeddableDesignerElementComponent, CedarEmbeddabl
       expect(fixture.componentInstance.service.fieldEditorConfig()).toEqual({});
       expect(fixture.debugElement.injector.get(TerminologyService).configured()).toBe(false);
     });
+    it('rejects unsafe URL schemes while accepting http(s) and root-relative paths', () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      for (const bad of ['javascript:alert(1)', 'data:text/html,hi', '//evil.example/api', 'file:///etc/passwd']) {
+        const fixture = TestBed.createComponent<
+          CedarEmbeddableDesignerElementComponent | CedarEmbeddableFieldDesignerElementComponent
+        >(Component);
+        fixture.componentRef.setInput('config', { terminologyBaseUrl: bad, bridgeBaseUrl: '/api/bridge' });
+        expect(fixture.debugElement.injector.get(TerminologyService).baseUrl()).toBeNull();
+        expect(fixture.componentInstance.service.fieldEditorConfig()).toEqual({ bridgeBaseUrl: '/api/bridge/' });
+      }
+      expect(warn).toHaveBeenCalled();
+      warn.mockRestore();
+    });
   });
 }

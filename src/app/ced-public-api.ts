@@ -215,6 +215,7 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
 declare global {
   interface HTMLElementTagNameMap {
     'cedar-embeddable-designer': CedarEmbeddableDesignerElement;
+    'cedar-embeddable-field-designer': CedarEmbeddableFieldDesignerElement;
   }
 }
 
