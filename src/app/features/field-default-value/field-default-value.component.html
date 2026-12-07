@@ -46,7 +46,9 @@
           readonly
           [attr.aria-label]="'defaultValue.label' | translate"
           [attr.aria-invalid]="!!error()"
-          [attr.aria-describedby]="error() && !pickerOpen() && !editorReportsError() ? 'default-value-error-' + field().id : null"
+          [attr.aria-describedby]="
+            error() && !pickerOpen() && !editorReportsError() ? 'default-value-error-' + field().id : null
+          "
           [value]="controlledDefaultLabel()"
         />
       } @else {

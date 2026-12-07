@@ -95,115 +95,115 @@
     >
       <ng-template #fieldValues>
         <fieldset [disabled]="service.definitionLocked(field.id)" class="field-edit-scope">
-        <!-- Field Preview / Options Editing Inside Card -->
-        <!-- Option Editing for Multiple Choice / Checkboxes -->
-        @if (allowsOptions(field.type)) {
-          <div class="choice-options">
-            @for (option of field.options; track $index; let optIdx = $index) {
-              <div class="choice-option-row">
-                <app-icon
-                  [key]="
-                    field.type === 'singleChoiceList' || field.type === 'multipleChoice'
-                      ? 'multipleChoice'
-                      : 'checkboxes'
-                  "
-                  size="default"
-                  class="choice-option-icon"
-                ></app-icon>
-                <!-- The number labels the box once it holds text, when the placeholder that numbers it is gone. -->
-                <span class="choice-option-number">{{ optIdx + 1 }}</span>
-                <!-- An option is a value, so it carries the language the field declares for its values. -->
-                <input
-                  spellcheck="false"
-                  autocomplete="off"
-                  type="text"
-                  [ngModel]="option"
-                  [attr.aria-invalid]="!option.trim() && service.optionErrorVisible(field.id, optIdx)"
-                  [attr.aria-describedby]="
-                    !option.trim() && service.optionErrorVisible(field.id, optIdx)
-                      ? 'option-error-' + field.id + '-' + optIdx
-                      : null
-                  "
-                  (blur)="service.touchOption(field.id, optIdx)"
-                  (ngModelChange)="service.updateOption(field.id, optIdx, $event)"
-                  class="choice-option-input"
-                  [attr.lang]="valueLanguage(field)"
-                  (focus)="service.selectedField.set(field.id)"
-                  [placeholder]="'fieldCard.option' | translate: { number: optIdx + 1 }"
-                  [attr.aria-label]="'fieldCard.option' | translate: { number: optIdx + 1 }"
-                />
-                <!-- Delete option button -->
-                @if (field.options.length > 0) {
-                  <button
-                    type="button"
-                    (click)="service.deleteOption(field.id, optIdx)"
-                    class="field-icon-action"
-                    [title]="'fieldCard.deleteOption' | translate"
-                    [attr.aria-label]="'fieldCard.deleteOptionNumbered' | translate: { number: optIdx + 1 }"
-                  >
-                    <app-icon key="trash" size="small"></app-icon>
-                  </button>
+          <!-- Field Preview / Options Editing Inside Card -->
+          <!-- Option Editing for Multiple Choice / Checkboxes -->
+          @if (allowsOptions(field.type)) {
+            <div class="choice-options">
+              @for (option of field.options; track $index; let optIdx = $index) {
+                <div class="choice-option-row">
+                  <app-icon
+                    [key]="
+                      field.type === 'singleChoiceList' || field.type === 'multipleChoice'
+                        ? 'multipleChoice'
+                        : 'checkboxes'
+                    "
+                    size="default"
+                    class="choice-option-icon"
+                  ></app-icon>
+                  <!-- The number labels the box once it holds text, when the placeholder that numbers it is gone. -->
+                  <span class="choice-option-number">{{ optIdx + 1 }}</span>
+                  <!-- An option is a value, so it carries the language the field declares for its values. -->
+                  <input
+                    spellcheck="false"
+                    autocomplete="off"
+                    type="text"
+                    [ngModel]="option"
+                    [attr.aria-invalid]="!option.trim() && service.optionErrorVisible(field.id, optIdx)"
+                    [attr.aria-describedby]="
+                      !option.trim() && service.optionErrorVisible(field.id, optIdx)
+                        ? 'option-error-' + field.id + '-' + optIdx
+                        : null
+                    "
+                    (blur)="service.touchOption(field.id, optIdx)"
+                    (ngModelChange)="service.updateOption(field.id, optIdx, $event)"
+                    class="choice-option-input"
+                    [attr.lang]="valueLanguage(field)"
+                    (focus)="service.selectedField.set(field.id)"
+                    [placeholder]="'fieldCard.option' | translate: { number: optIdx + 1 }"
+                    [attr.aria-label]="'fieldCard.option' | translate: { number: optIdx + 1 }"
+                  />
+                  <!-- Delete option button -->
+                  @if (field.options.length > 0) {
+                    <button
+                      type="button"
+                      (click)="service.deleteOption(field.id, optIdx)"
+                      class="field-icon-action"
+                      [title]="'fieldCard.deleteOption' | translate"
+                      [attr.aria-label]="'fieldCard.deleteOptionNumbered' | translate: { number: optIdx + 1 }"
+                    >
+                      <app-icon key="trash" size="small"></app-icon>
+                    </button>
+                  }
+                </div>
+                @if (!option.trim() && service.optionErrorVisible(field.id, optIdx)) {
+                  <p class="ced-field-error" [id]="'option-error-' + field.id + '-' + optIdx" role="alert">
+                    {{ 'validation.optionName' | translate: { number: optIdx + 1 } }}
+                  </p>
                 }
-              </div>
-              @if (!option.trim() && service.optionErrorVisible(field.id, optIdx)) {
-                <p class="ced-field-error" [id]="'option-error-' + field.id + '-' + optIdx" role="alert">
-                  {{ 'validation.optionName' | translate: { number: optIdx + 1 } }}
-                </p>
               }
-            }
-            <!-- Add Option Button -->
-            <button
-              type="button"
-              (click)="service.addOption(field.id); service.selectedField.set(field.id)"
-              class="choice-add-action"
-            >
-              <app-icon key="add" size="default" /> {{ 'fieldCard.addOption' | translate }}
-            </button>
-          </div>
-        }
+              <!-- Add Option Button -->
+              <button
+                type="button"
+                (click)="service.addOption(field.id); service.selectedField.set(field.id)"
+                class="choice-add-action"
+              >
+                <app-icon key="add" size="default" /> {{ 'fieldCard.addOption' | translate }}
+              </button>
+            </div>
+          }
 
-        <!-- Controlled Vocabulary configuration -->
-        @if (allowsControlledTerms(field.type)) {
-          <div>
-            <app-controlled-term-config [field]="field"></app-controlled-term-config>
-          </div>
-        }
+          <!-- Controlled Vocabulary configuration -->
+          @if (allowsControlledTerms(field.type)) {
+            <div>
+              <app-controlled-term-config [field]="field"></app-controlled-term-config>
+            </div>
+          }
 
-        <!--
+          <!--
     The one value a static field carries: the markup of a rich text block, the
     address of an image, the id of a video. Editable, where the preview below is
     only a placeholder, because this is content the author writes rather than a
     hint about what a form-filler will type. Markup carries the field's language.
   -->
-        @if (contentLabel(field.type); as label) {
-          <div class="field-content">
-            <label [for]="'field-content-' + field.id" class="content-label">{{ label | translate }}</label>
-            @if (hasMarkupContent(field.type)) {
-              <textarea
-                spellcheck="false"
-                autocomplete="off"
-                [id]="'field-content-' + field.id"
-                rows="4"
-                [attr.lang]="valueLanguage(field)"
-                [ngModel]="field.content || ''"
-                (ngModelChange)="service.updateContent(field.id, $event)"
-                class="field-content-control"
-              ></textarea>
-            } @else {
-              <input
-                spellcheck="false"
-                autocomplete="off"
-                [id]="'field-content-' + field.id"
-                type="text"
-                [ngModel]="field.content || ''"
-                (ngModelChange)="service.updateContent(field.id, $event)"
-                [placeholder]="FIELD_TYPES_LIST[field.type]?.previewKey || '' | translate"
-                class="field-content-control"
-              />
-            }
-          </div>
-        }
-      </fieldset>
+          @if (contentLabel(field.type); as label) {
+            <div class="field-content">
+              <label [for]="'field-content-' + field.id" class="content-label">{{ label | translate }}</label>
+              @if (hasMarkupContent(field.type)) {
+                <textarea
+                  spellcheck="false"
+                  autocomplete="off"
+                  [id]="'field-content-' + field.id"
+                  rows="4"
+                  [attr.lang]="valueLanguage(field)"
+                  [ngModel]="field.content || ''"
+                  (ngModelChange)="service.updateContent(field.id, $event)"
+                  class="field-content-control"
+                ></textarea>
+              } @else {
+                <input
+                  spellcheck="false"
+                  autocomplete="off"
+                  [id]="'field-content-' + field.id"
+                  type="text"
+                  [ngModel]="field.content || ''"
+                  (ngModelChange)="service.updateContent(field.id, $event)"
+                  [placeholder]="FIELD_TYPES_LIST[field.type]?.previewKey || '' | translate"
+                  class="field-content-control"
+                />
+              }
+            </div>
+          }
+        </fieldset>
       </ng-template>
       <!--
         Pointer-only, so hidden from assistive technology. The Overview's handles reorder from the keyboard.
