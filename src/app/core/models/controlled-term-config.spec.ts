@@ -78,45 +78,62 @@ describe('the constraint union', () => {
    * here.
    */
   it('matches the contract the picker publishes', () => {
-    type PublishedConfig =
-      | {
-          sourceType: 'ontology';
-          ontologyId: string;
-          ontologyName?: string;
-          uri?: string;
-          sourceId?: string;
-          numTerms?: number | null;
-        }
-      | {
-          sourceType: 'ontology-branch';
-          branchRootId: string;
-          branchRootName?: string;
-          sourceId?: string;
-          source?: string;
-          ontologyName?: string;
-          searchDepth?: number;
-        }
-      | {
-          sourceType: 'ontology-term';
-          sourceId: string;
-          label?: string;
-          sourceName?: string;
-          ontologyId?: string;
-          ontologyName?: string;
-          source?: string;
-          termType?: 'OntologyClass' | 'Value';
-        }
-      | {
-          sourceType: 'value-set';
-          sourceId: string;
-          sourceName?: string;
-          ontologyId?: string;
-          ontologyName?: string;
-          numTerms?: number | null;
-        };
+    // What every kind records about its source and the release it pins.
+    type PublishedCommon = {
+      links?: { readonly landingPage?: string; readonly icon?: string };
+      iri?: string;
+      sourceSystem?: string;
+      version?: { id: string; effectiveDate?: string; declaredVersion?: string };
+    };
+    type PublishedConfig = PublishedCommon &
+      (
+        | {
+            sourceType: 'ontology';
+            ontologyId: string;
+            ontologyName?: string;
+            uri?: string;
+            sourceId?: string;
+            numTerms?: number | null;
+          }
+        | {
+            sourceType: 'ontology-branch';
+            branchRootId: string;
+            branchRootName?: string;
+            sourceId?: string;
+            source?: string;
+            ontologyName?: string;
+            searchDepth?: number;
+          }
+        | {
+            sourceType: 'ontology-term';
+            sourceId: string;
+            label?: string;
+            sourceName?: string;
+            ontologyId?: string;
+            ontologyName?: string;
+            source?: string;
+            termType?: 'OntologyClass' | 'Value';
+          }
+        | {
+            sourceType: 'value-set';
+            sourceId: string;
+            sourceName?: string;
+            ontologyId?: string;
+            ontologyName?: string;
+            numTerms?: number | null;
+          }
+      );
 
     const ours: ControlledTermConfig[] = [
-      { sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' },
+      {
+        sourceType: 'ontology',
+        ontologyId: 'DOID',
+        ontologyName: 'Human Disease Ontology',
+        iri: 'http://purl.obolibrary.org/obo/doid',
+        sourceSystem: 'bioportal',
+        links: { landingPage: 'https://example.org/doid' },
+        version: { id: 'hash', effectiveDate: '2026-11-01', declaredVersion: '2026-11-01' },
+      },
       { sourceType: 'ontology-branch', branchRootId: 'urn:disease', sourceId: 'DOID', searchDepth: 2 },
       { sourceType: 'ontology-term', sourceId: 'urn:melanoma', label: 'melanoma' },
       { sourceType: 'value-set', sourceId: 'urn:list', sourceName: 'A list' },
@@ -146,9 +163,11 @@ describe('the constraint union', () => {
       iri: 'urn:doid',
       sourceSystem: 'bioportal',
       version: { id: 'hash' },
+      links: { landingPage: 'https://example.org/disease' },
     };
     const published = new Set([
       'sourceType',
+      'links',
       'uri',
       'iri',
       'sourceSystem',

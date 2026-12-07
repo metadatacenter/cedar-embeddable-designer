@@ -7,6 +7,25 @@ import type { TemplateService } from './template.service';
 import type { TerminologyService } from './terminology.service';
 
 type Outcome = 'applied' | 'rejected' | 'stale' | 'needs-clear';
+
+/** The kinds of constraint in the order the dialog lists them. */
+const KINDS: readonly string[] = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
+
+/**
+ * Whether a set holds the same constraints and actions as the field's.
+ *
+ * Constraints of different kinds are stored apart, so their order across kinds says nothing. The
+ * reader lists a field's ontologies first and the dialog lists its branches first, so compared as
+ * written, a Done that changed nothing read as a change and checked the field's default against
+ * the terminology server again. Within a kind the order is the author's and is compared.
+ */
+function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | undefined): boolean {
+  if (current === undefined) return false;
+  const rank = (kind: string) => (KINDS.includes(kind) ? KINDS.indexOf(kind) : KINDS.length);
+  const grouped = (of: ControlledTermSet) =>
+    JSON.stringify([[...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)), of.actions]);
+  return grouped(set) === grouped(current);
+}
 export interface TerminologyEdit {
   readonly result: Promise<Outcome>;
   cancel(): void;
@@ -40,10 +59,7 @@ export class TerminologyEditCommands {
     const set = JsonSourcePolicy.clone(constraints);
     return this.run(id, 'controlledTerms', async (field, signal) => {
       const artifact = fieldToJson({ ...field, controlledTermConstraints: set, defaultValue: { kind: 'none' } });
-      if (
-        field.defaultValue.kind === 'iri' &&
-        JSON.stringify(set) !== JSON.stringify(field.controlledTermConstraints)
-      ) {
+      if (field.defaultValue.kind === 'iri' && !sameConstraints(set, field.controlledTermConstraints)) {
         const allowed =
           set.constraints.length > 0 &&
           (await this.terminology.allowsDefault(
