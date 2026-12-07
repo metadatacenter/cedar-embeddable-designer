@@ -24,8 +24,13 @@ export class DesignerConfigService {
           console.warn(`Designer configuration key "${key}" must be a string. Ignored.`);
         } else if (base.trim()) {
           const normalized = normalizeEndpointUrl(base);
-          if (normalized) accepted[key] = normalized;
-          else console.warn(`Designer configuration key "${key}" must be an http(s) or relative URL. Ignored.`);
+          if (normalized) {
+            accepted[key] = normalized;
+          } else {
+            console.warn(
+              `Designer configuration key "${key}" must be an http(s) or relative URL, without credentials, a query or a fragment. Ignored.`,
+            );
+          }
         }
       }
     }

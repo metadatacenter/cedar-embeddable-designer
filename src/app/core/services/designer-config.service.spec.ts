@@ -66,7 +66,15 @@ for (const Component of [CedarEmbeddableDesignerElementComponent, CedarEmbeddabl
     });
     it('rejects unsafe URL schemes while accepting http(s) and root-relative paths', () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      for (const bad of ['javascript:alert(1)', 'data:text/html,hi', '//evil.example/api', 'file:///etc/passwd']) {
+      for (const bad of [
+        'javascript:alert(1)',
+        'data:text/html,hi',
+        '//evil.example/api',
+        'file:///etc/passwd',
+        'https://user:secret@terminology.example.org/',
+        'https://terminology.example.org/?apikey=1',
+        'https://terminology.example.org/#top',
+      ]) {
         const fixture = TestBed.createComponent<
           CedarEmbeddableDesignerElementComponent | CedarEmbeddableFieldDesignerElementComponent
         >(Component);

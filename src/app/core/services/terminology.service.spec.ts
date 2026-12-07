@@ -1,5 +1,39 @@
 import { TestBed } from '@angular/core/testing';
-import { TerminologyService } from './terminology.service';
+import { TerminologyService, normalizeEndpointUrl } from './terminology.service';
+
+describe('normalizeEndpointUrl', () => {
+  it('ends an absolute or relative base in exactly one slash', () => {
+    expect(normalizeEndpointUrl('https://terminology.example.org')).toBe('https://terminology.example.org/');
+    expect(normalizeEndpointUrl(' https://terminology.example.org/api// ')).toBe(
+      'https://terminology.example.org/api/',
+    );
+    expect(normalizeEndpointUrl('/api/terminology')).toBe('/api/terminology/');
+    expect(normalizeEndpointUrl('./terminology/')).toBe('./terminology/');
+    expect(normalizeEndpointUrl('../terminology')).toBe('../terminology/');
+    expect(normalizeEndpointUrl('/')).toBe('/');
+  });
+
+  it('refuses a base the requests built on it could not address', () => {
+    for (const bad of [
+      undefined,
+      '',
+      '   ',
+      'terminology',
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'file:///etc/passwd',
+      '//terminology.example.org/',
+      'https://user:secret@terminology.example.org/',
+      'https://user@terminology.example.org/',
+      'https://terminology.example.org/?apikey=1',
+      'https://terminology.example.org/#top',
+      '/api/terminology?x=1',
+      './terminology#top',
+    ]) {
+      expect(normalizeEndpointUrl(bad)).toBeNull();
+    }
+  });
+});
 
 describe('TerminologyService', () => {
   let service: TerminologyService;

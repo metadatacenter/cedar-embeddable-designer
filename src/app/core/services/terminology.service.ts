@@ -6,19 +6,30 @@ import { ValidationPolicy } from '../model/cedar-model/value-policy';
 
 const LOOKUP_TIMEOUT_MS = 30_000;
 
-/** Accepts http(s) absolute URLs and root/dot-relative paths (rejecting javascript:, data:, //, etc.). */
+/**
+ * A host's endpoint base, in the one form the requests built on it hang their paths off.
+ *
+ * Accepts an absolute `http:` or `https:` URL, or a path from the root or from the page (`/…`, `./…`,
+ * `../…`), and ends it in exactly one slash. Anything else is `null`, including another scheme such
+ * as `javascript:` or `data:`, a protocol-relative `//host`, a URL that carries credentials, which
+ * `fetch` refuses, and a query or fragment, which the appended paths would land inside. The Term
+ * Picker applies the same rules to the terminology base CED passes on.
+ */
 export function normalizeEndpointUrl(raw: string | undefined): string | null {
   if (!raw) return null;
   const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (/^(\/(?!\/)|\.\.?\/)/.test(trimmed)) return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+  if (!trimmed || /[?#]/.test(trimmed)) return null;
+  const slashed = `${trimmed.replace(/\/+$/, '')}/`;
+  if (/^(\/(?!\/)|\.\.?\/)/.test(trimmed)) return slashed;
+  let parsed: URL;
   try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    parsed = new URL(trimmed);
   } catch {
     return null;
   }
-  return trimmed.endsWith('/') ? trimmed : `${trimmed}/`;
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+  if (parsed.username !== '' || parsed.password !== '') return null;
+  return slashed;
 }
 
 @Injectable({ providedIn: 'root' })
