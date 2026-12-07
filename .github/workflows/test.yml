@@ -148,12 +148,12 @@ jobs:
   performance:
     name: Standalone performance
     needs: test
-    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@d8cb951aa33c57a09f6a88b0355ccb980e4a0059
+    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@eb521110419a138e5f2bbf7efcbe37cabcd724ef
     with:
       component: ced
       baseline-ref: ${{ github.event.pull_request.base.sha || github.event.before }}
       candidate-artifact: ced-performance-bundle
-      harness-ref: 43de591e2d07acbba2ee0445addb900759d180b3
+      harness-ref: eb521110419a138e5f2bbf7efcbe37cabcd724ef
 
   cef-bundles:
     name: Fetch the released CEE, CEF and CETP integration bundles
