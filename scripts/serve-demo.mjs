@@ -19,7 +19,8 @@ async function token() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
           grant_type: 'password',
-          client_id: 'cedar-angular-app',
+          // The development realm's test client. CEDAR's web client refuses password grants.
+          client_id: 'cedar-e2e',
           username: 'test1@test.com',
           password: 'test1',
         }),
