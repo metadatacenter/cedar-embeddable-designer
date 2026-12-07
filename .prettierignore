@@ -9,3 +9,9 @@ src/app/core/model/fixtures/corpus/
 
 # Byte-checked copies of the central surface validator.
 **/surface-contracts.generated.*
+
+# What the local reactor writes into its build copy of the repository: the task cache's configuration,
+# the stage results it has yet to publish, and the marker for a run whose results it must not keep.
+.cedar-task-cache.json
+.cedar-task-cache-pending/
+.cedar-cache-unstable
