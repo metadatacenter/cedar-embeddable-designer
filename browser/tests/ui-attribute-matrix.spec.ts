@@ -287,7 +287,7 @@ for (const width of WIDTHS) {
               // An empty choice list starts with Add option, not a row.
               const first = [
                 ...panel.querySelectorAll<HTMLElement>(
-                  'label, dt, input[name="deploymentName"], .default-label, app-controlled-term-config, .choice-option-row, [field-values] input, [field-values] textarea, [field-values] button',
+                  'label, dt, input[name="deploymentName"], .default-label, app-controlled-term-config, .choice-option-row, .field-edit-scope input, .field-edit-scope textarea, .field-edit-scope button',
                 ),
               ]
                 .filter((node) => node.getClientRects().length > 0)
