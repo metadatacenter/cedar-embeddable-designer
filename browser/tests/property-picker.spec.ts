@@ -88,7 +88,13 @@ test('real CETP selects a property for field metadata', { tag: NEEDS_PICKER }, a
   );
   await page.route('**/properties/hierarchy?*', (route) =>
     route.fulfill({
-      json: { selected: { sourceAcronym: 'RO', versionId: 'ro-v1', property }, ancestors: [], children: [], offset: 0 },
+      json: {
+        selected: { sourceAcronym: 'RO', versionId: 'ro-v1', property },
+        ancestors: [],
+        children: [],
+        currentOffset: 0,
+        offset: 0,
+      },
     }),
   );
   const metadata = await openSettings(designer.locator('app-field-card').first(), 'Configuration');

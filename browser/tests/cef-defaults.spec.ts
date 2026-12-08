@@ -439,9 +439,11 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   let searchedWithin = false;
   await page.route('**/fake-terminology/bioportal/integrated-search', async (route) => {
     const request = route.request().postDataJSON();
-    expect(request.parameterObject.inputText).toBe('cancer');
+    // Current sources send flat inputText/valueConstraints; pinned released bundles send parameterObject.
+    const params = request.parameterObject ?? request;
+    expect(params.inputText).toBe('cancer');
     // The field repeats one pin; it is searched once, and the second release stays a release of its own.
-    expect(request.parameterObject.valueConstraints).toEqual({
+    expect(params.valueConstraints).toEqual({
       ontologies: [
         {
           acronym: 'DOID',
@@ -499,7 +501,9 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
         termIri: iri,
         termLabel: 'cancer',
         children: [],
+        totalCount: 0,
         childCount: 0,
+        currentOffset: 0,
         descendantCount: 0,
       },
     });
