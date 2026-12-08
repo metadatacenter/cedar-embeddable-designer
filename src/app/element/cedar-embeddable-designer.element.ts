@@ -176,23 +176,23 @@ export class CedarEmbeddableDesignerElementComponent {
   }
 
   /** The template as it now stands, for a host that would rather read than listen. */
-  @Input() get currentTemplate(): object {
+  get currentTemplate(): object {
     return this.cedarTemplate();
   }
 
   @Input() set artifact(data: unknown) {
     this.template = data;
   }
-  @Input() get currentArtifact(): object {
+  get currentArtifact(): object {
     return this.cedarTemplate();
   }
   /** Explicit host loading reports failures instead of retaining a different document silently. */
-  @Input() readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
+  readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
     this.service.loadTemplate(source, options?.preserveView);
-  @Input() readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
-  @Input() readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
-  @Input() readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
-  @Input() get isDirty(): boolean {
+  readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
+  readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
+  readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
+  get isDirty(): boolean {
     return this.service.isDirty() || this.service.validationReport().issues.some((issue) => issue.source === 'draft');
   }
   @Output() dirtyChange = new EventEmitter<boolean>();
@@ -200,20 +200,19 @@ export class CedarEmbeddableDesignerElementComponent {
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }
-  @Input() readonly revealValidationFinding = (location: string): boolean =>
-    this.service.revealValidationFinding(location);
-  @Input() get validationReport(): CedValidationReport {
+  readonly revealValidationFinding = (location: string): boolean => this.service.revealValidationFinding(location);
+  get validationReport(): CedValidationReport {
     return JsonSourcePolicy.clone(this.service.validationReport());
   }
-  @Input() get canSave(): boolean {
+  get canSave(): boolean {
     return this.service.validationReport().canSave;
   }
-  @Input() readonly validate = (): CedValidationReport => JsonSourcePolicy.clone(this.service.validate());
+  readonly validate = (): CedValidationReport => JsonSourcePolicy.clone(this.service.validate());
   /**
    * The CEDAR meta-schema's verdict on any schema artifact, not only the open one. A host checks with
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
-  @Input() readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
+  readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
     JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
   @Output() validationChange = new EventEmitter<CedValidationReport>();
   @Output() artifactChange = new EventEmitter<object>();

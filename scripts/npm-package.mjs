@@ -42,6 +42,19 @@ export function packageMetadata(rootPackage = readJson(join(ROOT, 'package.json'
     // entry that makes `document.querySelector('cedar-embeddable-designer')` typed.
     main: 'cedar-embeddable-designer.js',
     types: 'cedar-embeddable-designer.d.ts',
+    sideEffects: ['./cedar-embeddable-designer.js', './cedar-embeddable-designer.host-fonts.js'],
+    exports: {
+      '.': {
+        types: './cedar-embeddable-designer.d.ts',
+        default: './cedar-embeddable-designer.js',
+      },
+      './cedar-embeddable-designer.js': './cedar-embeddable-designer.js',
+      './host-fonts': './cedar-embeddable-designer.host-fonts.js',
+      './cedar-embeddable-designer.host-fonts.js': './cedar-embeddable-designer.host-fonts.js',
+      './integration': './integration.mjs',
+      './integration.mjs': './integration.mjs',
+      './package.json': './package.json',
+    },
     files: [
       'integration.mjs',
       'integration-manifest.json',

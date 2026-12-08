@@ -53,7 +53,8 @@ for (const Component of [CedarEmbeddableDesignerElementComponent, CedarEmbeddabl
       expect(fixture.componentInstance.service.fieldEditorConfig()).toEqual({
         terminologyBaseUrl: 'https://terms.example/',
       });
-      expect(warn).toHaveBeenCalledTimes(2);
+      expect(warn).toHaveBeenCalledTimes(3);
+      expect(warn).toHaveBeenLastCalledWith(expect.stringContaining('already configured'));
       warn.mockRestore();
     });
     it('accepts empty config without inventing production endpoints', () => {

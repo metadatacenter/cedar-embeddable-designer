@@ -176,7 +176,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       console.error('<cedar-embeddable-field-designer> could not read the field it was given', error);
     }
   }
-  @Input() readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void => {
+  readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void => {
     // Parse before replacing anything: a failed load must preserve the author's work.
     const field = readField(typeof source === 'string' ? source : JsonSourcePolicy.stringify(source));
     const current = this.field();
@@ -186,7 +186,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     this.service.recordLoaded(source, () => this.currentArtifact);
   };
   /** No argument opens the type chooser. A type starts a new, unnamed definition. */
-  @Input() readonly newArtifact = (type?: CedFieldType): void => {
+  readonly newArtifact = (type?: CedFieldType): void => {
     if (type !== undefined && !Object.hasOwn(FIELD_TYPES, type)) throw new Error(`Unsupported field type: ${type}`);
     this.reset();
     this.choosingType.set(!type);
@@ -210,27 +210,32 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     }
     this.baseline.set(JsonSourcePolicy.stringify(this.field() ?? null));
   };
-  @Input() get currentArtifact(): object | null {
+  get currentArtifact(): object | null {
     const field = this.field();
     return field ? fieldToJson(field) : null;
   }
-  @Input() get isDirty(): boolean {
+  get isDirty(): boolean {
     return (
       JsonSourcePolicy.stringify(this.field() ?? null) !== this.baseline() ||
       this.service.validation.hasPendingEdits() ||
       this.service.validationReport().issues.some((issue) => issue.source === 'draft')
     );
   }
-  @Input() readonly captureDraft = (): CedRecoveryDraft => {
+  readonly captureDraft = (): CedRecoveryDraft => {
     const draft = this.service.captureDraft();
     return {
       ...draft,
       state: JsonSourcePolicy.stringify({ ...JsonSourcePolicy.parse(draft.state), fieldBaseline: this.baseline() }),
     };
   };
-  @Input() readonly restoreDraft = (draft: CedRecoveryDraft): void => {
+  readonly restoreDraft = (draft: CedRecoveryDraft): void => {
+    if (!draft || typeof draft.state !== 'string') {
+      throw new Error('CEDAR field designer recovery draft is missing state.');
+    }
     const { fieldBaseline } = JsonSourcePolicy.parse(draft.state);
-    if (typeof fieldBaseline !== 'string') throw new Error();
+    if (typeof fieldBaseline !== 'string') {
+      throw new Error('CEDAR field designer recovery draft is missing field baseline.');
+    }
     this.service.restoreDraft(draft);
     this.baseline.set(fieldBaseline);
     this.choosingType.set(false);
@@ -238,9 +243,8 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }
-  @Input() readonly revealValidationFinding = (location: string): boolean =>
-    this.service.revealValidationFinding(location);
-  @Input() get validationReport(): CedValidationReport {
+  readonly revealValidationFinding = (location: string): boolean => this.service.revealValidationFinding(location);
+  get validationReport(): CedValidationReport {
     const report = JsonSourcePolicy.clone(this.service.validationReport());
     const hasField = !!this.field();
     return {
@@ -249,10 +253,10 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       canSave: hasField && !this.readOnly && report.canSave,
     };
   }
-  @Input() get canSave(): boolean {
+  get canSave(): boolean {
     return !!this.field() && !this.readOnly && this.service.validationReport().canSave;
   }
-  @Input() readonly validate = (): CedValidationReport => {
+  readonly validate = (): CedValidationReport => {
     this.service.validate();
     return this.validationReport;
   };
@@ -260,7 +264,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
    * The CEDAR meta-schema's verdict on any schema artifact, not only the open one. A host checks with
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
-  @Input() readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
+  readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
     JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
   @Output() artifactChange = new EventEmitter<object>();
   @Output() dirtyChange = new EventEmitter<boolean>();

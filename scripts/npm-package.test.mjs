@@ -35,6 +35,23 @@ test('the declaration is what a host imports types from', () => {
   const metadata = packageMetadata({ version: '0.1.0', description: 'd' });
 
   assert.equal(metadata.types, 'cedar-embeddable-designer.d.ts');
+  assert.deepEqual(metadata.sideEffects, [
+    './cedar-embeddable-designer.js',
+    './cedar-embeddable-designer.host-fonts.js',
+  ]);
+  assert.deepEqual(metadata.exports['.'], {
+    types: './cedar-embeddable-designer.d.ts',
+    default: './cedar-embeddable-designer.js',
+  });
+  assert.equal(metadata.exports['./cedar-embeddable-designer.js'], './cedar-embeddable-designer.js');
+  assert.equal(metadata.exports['./host-fonts'], './cedar-embeddable-designer.host-fonts.js');
+  assert.equal(
+    metadata.exports['./cedar-embeddable-designer.host-fonts.js'],
+    './cedar-embeddable-designer.host-fonts.js',
+  );
+  assert.equal(metadata.exports['./integration'], './integration.mjs');
+  assert.equal(metadata.exports['./integration.mjs'], './integration.mjs');
+  assert.equal(metadata.exports['./package.json'], './package.json');
   assert.ok(metadata.files.includes('cedar-embeddable-designer.d.ts'));
   assert.ok(metadata.files.includes('license.txt'));
 });

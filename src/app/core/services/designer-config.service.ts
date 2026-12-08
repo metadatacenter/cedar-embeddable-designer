@@ -10,7 +10,13 @@ export class DesignerConfigService {
   private readonly template = inject(TemplateService);
   private readonly terminology = inject(TerminologyService);
   apply(value: unknown): void {
-    if (value == null || this.configured) return;
+    if (value == null) return;
+    if (this.configured) {
+      console.warn(
+        'CEDAR designer config ignored, because the designer is already configured. Create a new element to configure it differently.',
+      );
+      return;
+    }
     if (typeof value !== 'object' || Array.isArray(value)) {
       console.warn('CEDAR designer config must be an object. Ignored.');
       return;
