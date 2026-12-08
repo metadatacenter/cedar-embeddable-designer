@@ -102,7 +102,9 @@ describe('CED custom element bootstrap and public members', () => {
     expect(designer.validationReport).toEqual({ valid: false, canSave: false, issues: [] });
     expect(designer.revealValidationFinding('/properties/x')).toBe(false);
     expect(() => designer.loadArtifact({})).toThrow(/Connect <cedar-embeddable-designer>/);
-    expect(designer.validateArtifact({} as CedJsonObject, 'template').canSave).toBe(false);
+    const verdict = designer.validateArtifact({} as CedJsonObject, 'template');
+    expect(verdict.canSave).toBe(false);
+    expect(verdict.valid).toBe(verdict.isValid);
 
     expect(field.currentArtifact).toBeNull();
     expect(field.isDirty).toBe(false);

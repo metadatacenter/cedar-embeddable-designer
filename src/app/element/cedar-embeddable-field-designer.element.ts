@@ -34,7 +34,7 @@ import {
   CedLanguage,
   CedValidationReport,
 } from '../ced-public-api';
-import { SchemaArtifactValidator } from '../core/model/cedar-model/value-policy';
+import { validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
 import { newNodeId } from '../core/model/container-draft';
 import { Field, FIELD_TYPES } from '../core/models/types';
@@ -265,7 +265,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
   readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
-    JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
+    validateSchemaArtifact(artifact, kind);
   @Output() artifactChange = new EventEmitter<object>();
   @Output() dirtyChange = new EventEmitter<boolean>();
   @Output() validationChange = new EventEmitter<CedValidationReport>();

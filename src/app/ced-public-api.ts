@@ -341,6 +341,8 @@ export interface CedArtifactVerdict {
   findings: CedArtifactFinding[];
   structurallyValid: boolean;
   canSave: boolean;
+  valid: boolean;
+  /** Compatibility alias of `valid`. */
   isValid: boolean;
 }
 

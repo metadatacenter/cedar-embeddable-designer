@@ -29,7 +29,7 @@ import {
   CedPreferencesInput,
   CedValidationReport,
 } from '../ced-public-api';
-import { SchemaArtifactValidator } from '../core/model/cedar-model/value-policy';
+import { validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
 import { CedLanguageService } from '../i18n/ced-language.service';
@@ -213,7 +213,7 @@ export class CedarEmbeddableDesignerElementComponent {
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
   readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
-    JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
+    validateSchemaArtifact(artifact, kind);
   @Output() validationChange = new EventEmitter<CedValidationReport>();
   @Output() artifactChange = new EventEmitter<object>();
   @Output() templateChange = new EventEmitter<object>();

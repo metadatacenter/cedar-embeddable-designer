@@ -1,5 +1,5 @@
 import type { NgElement, NgElementConstructor } from '@angular/elements';
-import type { CedArtifactKind, CedJsonObject, CedValidationReport } from './ced-public-api';
+import type { CedArtifactKind, CedArtifactVerdict, CedJsonObject, CedValidationReport } from './ced-public-api';
 import { JsonSourcePolicy } from './core/model/cedar-template';
 import { SchemaArtifactValidator } from './core/model/cedar-model/value-policy';
 
@@ -98,8 +98,13 @@ const requireConnected = (tag: string, method: string): never => {
   throw new Error(`Connect <${tag}> to the document before calling ${method}().`);
 };
 
-const staticValidateArtifact = (artifact: unknown, kind?: unknown) =>
-  JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact as CedJsonObject, kind as CedArtifactKind));
+export function validateSchemaArtifact(artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict {
+  const verdict = JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
+  return { ...verdict, valid: verdict.isValid };
+}
+
+const staticValidateArtifact = (artifact: unknown, kind?: unknown): CedArtifactVerdict =>
+  validateSchemaArtifact(artifact as CedJsonObject, kind as CedArtifactKind);
 
 export function createDesignerCustomElement<T>(base: NgElementConstructor<T>): CustomElementConstructor {
   return withPublicMembers(
