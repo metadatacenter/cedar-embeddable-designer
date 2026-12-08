@@ -14,7 +14,7 @@ import {
   defineCustomElementOnce,
   resolveCspNonce,
 } from './app/custom-element';
-import pkg from '../package.json';
+import { version } from '../package.json';
 
 const scriptNonce =
   typeof document !== 'undefined' && document.currentScript instanceof HTMLScriptElement
@@ -31,7 +31,7 @@ const scriptNonce =
 bootstrapCedarDesignerOnce(
   window as Window & CedarDesignerBootstrapState,
   () => {
-    (window as Window & CedarDesignerBootstrapState).cedarEmbeddableDesignerVersion = pkg.version;
+    (window as Window & CedarDesignerBootstrapState).cedarEmbeddableDesignerVersion = version;
     const nonce = resolveCspNonce(typeof document === 'undefined' ? undefined : document, scriptNonce);
     const config = nonce
       ? { ...appConfig, providers: [...appConfig.providers, { provide: CSP_NONCE, useValue: nonce }] }
