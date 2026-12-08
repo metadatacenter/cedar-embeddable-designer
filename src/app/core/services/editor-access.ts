@@ -1,5 +1,5 @@
 import { computed, signal, Signal } from '@angular/core';
-import { childLocks } from '../model/child-locks';
+import { allChildLocks, childLocks } from '../model/child-locks';
 import { ContainerDraft, isPlacementKey, parentOf } from '../model/container-draft';
 
 /**
@@ -16,6 +16,7 @@ export class EditorAccess {
   readonly hostReadOnly = this.requestedReadOnly.asReadonly();
   readonly fieldDocument = signal(false);
   readonly readOnly = computed(() => this.documentReadOnly(this.document()));
+  private readonly lockIndex = computed(() => allChildLocks(this.document()));
 
   constructor(private readonly document: Signal<ContainerDraft>) {}
 
@@ -36,11 +37,22 @@ export class EditorAccess {
   }
 
   canEditDefinition(id: number, document = this.document()): boolean {
+    if (document === this.document()) {
+      if (this.readOnly()) return false;
+      if (document.id === id) return true;
+      const locks = this.lockIndex().get(id);
+      return locks !== undefined && !locks.definition;
+    }
     const exists = document.id === id || !!parentOf(document, id);
     return exists && !this.documentReadOnly(document) && !childLocks(document, id).definition;
   }
 
   canEditPlacement(id: number, document = this.document()): boolean {
+    if (document === this.document()) {
+      if (this.fieldDocument() || this.readOnly()) return false;
+      const locks = this.lockIndex().get(id);
+      return locks !== undefined && !locks.placement;
+    }
     return (
       !this.fieldDocument() &&
       !!parentOf(document, id) &&

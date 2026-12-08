@@ -21,6 +21,7 @@ const stages = [
   // Unit tests run with coverage, and angular.json holds the floor they must clear.
   { name: 'unit', script: 'test:unit:ci', weight: Math.max(1, budget - 3) },
   { name: 'lint', script: 'lint' },
+  { name: 'format', script: 'format:check' },
   { name: 'types', script: 'typecheck' },
   { name: 'boundaries', script: 'test:boundaries' },
   { name: 'packaging', script: 'test:packaging' },
@@ -29,7 +30,7 @@ const stages = [
     name: 'dist',
     script: 'dist',
     weight: budget,
-    after: ['unit', 'lint', 'types', 'boundaries', 'packaging', 'conformance'],
+    after: ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'],
   },
   { name: 'visual', script: 'test:visual', weight: visualWeight, after: ['dist'] },
   {

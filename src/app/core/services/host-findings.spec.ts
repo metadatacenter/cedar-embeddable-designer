@@ -304,4 +304,32 @@ describe('host finding locations', () => {
     expect(element).toMatchObject({ label: 'Part', path: [root(), 9], severity: 'error' });
     expect(template).toMatchObject({ label: 'Study', path: [root()] });
   });
+
+  it('maps @context property IRIs, repeated elements without /items, and standalone alwaysMultiple fields', () => {
+    expect(land('/properties/@context/properties/Title/enum')).toEqual({
+      nodeId: 1,
+      setting: 'propertyIri',
+      tab: 'Configuration',
+      unmapped: false,
+    });
+    const repeatedElement = fixture();
+    expect(
+      hostFindings(repeatedElement, [finding('/properties/A~1B~0C/properties/Title/_valueConstraints/regex')])[0],
+    ).toMatchObject({
+      nodeId: 3,
+      setting: 'regex',
+      tab: 'Constraints',
+      unmapped: false,
+    });
+    const standaloneBoxes: ContainerDraft = {
+      ...document(),
+      children: [typed(6, 'Boxes', { type: 'checkboxes', options: ['A'] })],
+    };
+    expect(hostFindings(standaloneBoxes, [finding('/items/_valueConstraints/literals/0')], true)[0]).toMatchObject({
+      nodeId: 6,
+      setting: 'option-0',
+      tab: 'Constraints',
+      unmapped: false,
+    });
+  });
 });

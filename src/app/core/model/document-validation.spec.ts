@@ -334,4 +334,30 @@ describe('field setting probes', () => {
     expect(await pattern('^a$', 'a')).toEqual([]);
     expect(await pattern('^a$')).toEqual([]);
   });
+
+  it('validates a 100-field template incrementally without quadratic blowup', () => {
+    const children = Array.from({ length: 100 }, (_, i) =>
+      fieldNode(
+        field({
+          id: i + 1,
+          name: `Field ${i + 1}`,
+          type: i % 3 === 0 ? 'text' : i % 3 === 1 ? 'number' : 'multipleChoice',
+          options: i % 3 === 2 ? ['A', 'B'] : [],
+        }),
+      ),
+    );
+    const doc = documentOf(children);
+    expect(validateDocument(doc, {}, english).valid).toBe(true);
+
+    const edited = {
+      ...doc,
+      children: doc.children.map((node, i) => (i === 49 ? fieldNode(field({ id: 50, name: '' })) : node)),
+    };
+    const start = performance.now();
+    const report = validateDocument(edited, {}, english);
+    const elapsed = performance.now() - start;
+    expect(report.valid).toBe(false);
+    expect(report.issues.map((issue) => issue.nodeId)).toEqual([50]);
+    expect(elapsed).toBeLessThan(1000);
+  });
 });

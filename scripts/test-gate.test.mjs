@@ -76,7 +76,7 @@ for (const budget of [1, 2, 8])
         active += Number(event.workers);
         peak = Math.max(peak, active);
         assert.ok(active <= budget);
-        if (event.script === 'dist') assert.equal(finished.size, 6);
+        if (event.script === 'dist') assert.equal(finished.size, 7);
         if (event.script === 'test:browser:prebuilt') {
           assert.ok(finished.has('dist'));
           assert.ok(finished.has('test:visual'));
@@ -92,7 +92,7 @@ for (const budget of [1, 2, 8])
       }
     }
     assert.equal(peak, budget);
-    assert.equal(finished.size, 9);
+    assert.equal(finished.size, 10);
   });
 
 test('failure fails the gate without running downstream stages', () => {
@@ -160,7 +160,7 @@ test("stages stay within the build's shared pool and return every worker", () =>
       active += (event.event === 'start' ? 1 : -1) * Number(event.workers);
       assert.ok(active <= 3, `${active} workers from a pool of 3`);
     }
-    assert.equal(new Set(events.map((event) => event.script)).size, 9);
+    assert.equal(new Set(events.map((event) => event.script)).size, 10);
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -180,7 +180,7 @@ test('a stage waits for workers held elsewhere and takes them back once their ho
     const { result, events } = gate(2, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(Date.now() - began >= 500, 'the gate did not wait for the workers held elsewhere');
-    assert.equal(new Set(events.map((event) => event.script)).size, 9);
+    assert.equal(new Set(events.map((event) => event.script)).size, 10);
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -202,7 +202,7 @@ test('a stage waits behind an older request from a process that is still running
     const { result, events } = gate(2, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(Date.now() - began >= 500, 'the gate overtook the older request');
-    assert.equal(new Set(events.map((event) => event.script)).size, 9);
+    assert.equal(new Set(events.map((event) => event.script)).size, 10);
     assert.deepEqual(readdirSync(path.join(pool, 'queue')), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -219,7 +219,7 @@ test('workers and requests left from an earlier boot are taken back though their
     writeFileSync(path.join(pool, 'queue', `${arrived}-${process.pid}-${boot() - 86400}-earlier`), '');
     const { result, events } = gate(1, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(new Set(events.map((event) => event.script)).size, 9);
+    assert.equal(new Set(events.map((event) => event.script)).size, 10);
     assert.deepEqual(slots(pool), []);
     assert.deepEqual(readdirSync(path.join(pool, 'queue')), []);
   } finally {
@@ -236,7 +236,7 @@ test('gates in concurrent builds stay within the pool they share', () => {
       active += (event.event === 'start' ? 1 : -1) * Number(event.workers);
       assert.ok(active <= 3, `${active} workers from a pool of 3`);
     }
-    assert.equal(events.filter((event) => event.event === 'end').length, 18, 'both gates ran every stage');
+    assert.equal(events.filter((event) => event.event === 'end').length, 20, 'both gates ran every stage');
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -259,7 +259,16 @@ test('train preparation runs every non-browser check and builds without publishi
       .filter((e) => e.event === 'end')
       .map((e) => e.script)
       .sort(),
-    ['test:unit:ci', 'lint', 'typecheck', 'test:boundaries', 'test:packaging', 'test:conformance', 'dist'].sort(),
+    [
+      'test:unit:ci',
+      'lint',
+      'format:check',
+      'typecheck',
+      'test:boundaries',
+      'test:packaging',
+      'test:conformance',
+      'dist',
+    ].sort(),
   );
 });
 

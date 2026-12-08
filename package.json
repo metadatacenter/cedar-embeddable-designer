@@ -2,7 +2,7 @@
   "name": "cedar-embeddable-designer",
   "description": "A reusable Web Component for designing CEDAR metadata templates.",
   "license": "BSD-2-Clause",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "engines": {
     "node": "^24.15.0"
   },
@@ -60,7 +60,7 @@
     "@angular/forms": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
     "@ngx-translate/core": "~18.1.0",
-    "cedar-model-typescript-library": "1.0.33",
+    "cedar-model-typescript-library": "1.0.34",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.16.3"
@@ -70,11 +70,12 @@
     "@angular/cli": "22.3.0",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@org.metadatacenter/cedar-design-tokens": "0.1.0-dev.20261202.65915855",
+    "@org.metadatacenter/cedar-design-tokens": "0.1.0-dev.20261207.3582026c",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.13.3",
     "@vitest/coverage-v8": "^5.1.2",
     "angular-eslint": "^22.8.0",
+    "chokidar": "^6.0.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
@@ -95,6 +96,6 @@
     "msgpackr-extract@3.0.6": true
   },
   "overrides": {
-    "minimatch@>=7 <11.0.9": "11.0.9"
+    "minimatch@>=7 <11.0.10": "11.0.10"
   }
 }

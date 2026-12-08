@@ -1,7 +1,7 @@
 <div class="cee-preview">
   <div class="cee-preview__bar">
     <span class="cee-preview__title">{{ 'ceePreview.title' | translate }}</span>
-    @if (editorAvailable && !service.access.readOnly()) {
+    @if (editorAvailable() && !service.access.readOnly()) {
       <span class="cee-preview__mode">
         <select
           [attr.aria-label]="'ceePreview.mode' | translate"
@@ -16,7 +16,7 @@
     }
   </div>
 
-  @if (editorAvailable) {
+  @if (editorAvailable()) {
     @if (!readOnly() && !service.access.readOnly()) {
       <p class="cee-preview__notice">
         {{ 'ceePreview.editableNotice' | translate }}

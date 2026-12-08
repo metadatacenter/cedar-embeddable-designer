@@ -281,8 +281,8 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
       language: template.language.getValue(),
       instanceType: template.instanceTypeSpecification,
       instanceTypes: [...template.instanceTypeSpecifications],
-      header: template instanceof Template ? template.header : null,
-      footer: template instanceof Template ? template.footer : null,
+      header: template.header,
+      footer: template.footer,
       annotations: template.annotations?.getAnnotationNames().map((name) => {
         const annotation = template.annotations!.get(name)!;
         return annotation instanceof AnnotationAtId
@@ -392,15 +392,18 @@ export function readContainer(source: string | object): ContainerDraft {
       type !== 'https://schema.metadatacenter.org/core/TemplateElement'
     )
       throw new LocalizedError(message('errors.open.notContainer'));
-    const model =
-      type === 'https://schema.metadatacenter.org/core/TemplateElement'
-        ? CedarReaders.json()
-            .getStrict()
-            .getTemplateElementReader()
-            .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element
-        : readTemplate(json);
-    restoreDeclaredDefaults(model, json);
-    restoreStatedNames(model, json);
+    let model: Template | TemplateElement;
+    if (type === 'https://schema.metadatacenter.org/core/TemplateElement') {
+      model = CedarReaders.json()
+        .getStrict()
+        .getTemplateElementReader()
+        .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element;
+      restoreDeclaredDefaults(model, json);
+      restoreStatedNames(model, json);
+    } else {
+      // `readTemplate` already runs `restoreDeclaredDefaults` and `restoreStatedNames`.
+      model = readTemplate(json);
+    }
     return toContainerDraft(model);
   }
   if (isCompactYaml(text)) throw new LocalizedError(message('errors.yaml.compactReopen'));

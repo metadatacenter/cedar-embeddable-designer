@@ -1,123 +1,130 @@
 <div [hidden]="!expanded" [id]="'container-settings-' + container().id">
-  <div
-    class="tabs"
-    role="tablist"
-    [attr.aria-label]="'containerSettings.' + container().kind + '.settings' | translate"
-  >
-    @for (tab of tabs(); track tab; let index = $index) {
-      <button
-        type="button"
-        role="tab"
-        [class.has-errors]="service.tabHasErrors(container().id, tab)"
-        [attr.aria-description]="
-          service.tabHasErrors(container().id, tab) ? ('settings.containsErrors' | translate) : null
-        "
-        [id]="tabId(tab)"
-        [attr.aria-selected]="selected() === tab"
-        [attr.aria-controls]="tabId(tab) + '-panel'"
-        [tabIndex]="selected() === tab ? 0 : -1"
-        (click)="activeTab = tab"
-        (keydown)="keydown($event, index)"
-      >
-        @if (service.tabHasErrors(container().id, tab)) {
-          <app-icon key="warning" size="small" />
-        }
-        {{ tabKey(tab) | translate }}
-      </button>
-    }
-  </div>
-  <section
-    role="tabpanel"
-    [hidden]="selected() !== 'Annotations'"
-    [id]="tabId('Annotations') + '-panel'"
-    [attr.aria-labelledby]="tabId('Annotations')"
-    class="settings"
-  >
-    <app-annotations-editor [container]="container()" />
-  </section>
-  <section
-    class="settings"
-    role="tabpanel"
-    [hidden]="selected() !== 'Display'"
-    [id]="tabId('Display') + '-panel'"
-    [attr.aria-labelledby]="tabId('Display')"
-  >
-    @if (container().kind === 'template') {
-      <div class="settings-fields display-fields">
-        <label
-          >{{ 'containerSettings.header' | translate }}
-          <textarea
+  @if (settingsCreated) {
+    <div
+      class="tabs"
+      role="tablist"
+      [attr.aria-label]="'containerSettings.' + container().kind + '.settings' | translate"
+    >
+      @for (tab of tabs(); track tab; let index = $index) {
+        <button
+          type="button"
+          role="tab"
+          [class.has-errors]="service.tabHasErrors(container().id, tab)"
+          [attr.aria-description]="
+            service.tabHasErrors(container().id, tab) ? ('settings.containsErrors' | translate) : null
+          "
+          [id]="tabId(tab)"
+          [attr.aria-selected]="selected() === tab"
+          [attr.aria-controls]="tabId(tab) + '-panel'"
+          [tabIndex]="selected() === tab ? 0 : -1"
+          (click)="activeTab = tab"
+          (keydown)="keydown($event, index)"
+        >
+          @if (service.tabHasErrors(container().id, tab)) {
+            <app-icon key="warning" size="small" />
+          }
+          {{ tabKey(tab) | translate }}
+        </button>
+      }
+    </div>
+    <section
+      role="tabpanel"
+      [hidden]="selected() !== 'Annotations'"
+      [id]="tabId('Annotations') + '-panel'"
+      [attr.aria-labelledby]="tabId('Annotations')"
+      class="settings"
+    >
+      <app-annotations-editor [container]="container()" />
+    </section>
+    <section
+      class="settings"
+      role="tabpanel"
+      [hidden]="selected() !== 'Display'"
+      [id]="tabId('Display') + '-panel'"
+      [attr.aria-labelledby]="tabId('Display')"
+    >
+      @if (container().kind === 'template') {
+        <div class="settings-fields display-fields">
+          <label
+            >{{ 'containerSettings.header' | translate }}
+            <textarea
+              spellcheck="false"
+              autocomplete="off"
+              rows="1"
+              [disabled]="service.definitionLocked(container().id)"
+              [ngModel]="container().metadata?.header ?? ''"
+              (ngModelChange)="update('header', $event)"
+            ></textarea>
+          </label>
+          <label
+            >{{ 'containerSettings.footer' | translate }}
+            <textarea
+              spellcheck="false"
+              autocomplete="off"
+              rows="1"
+              [disabled]="service.definitionLocked(container().id)"
+              [ngModel]="container().metadata?.footer ?? ''"
+              (ngModelChange)="update('footer', $event)"
+            ></textarea>
+          </label>
+        </div>
+      }
+      <app-language-selector [container]="container()" />
+      @if (container().kind === 'element') {
+        <app-element-labels [container]="container()" />
+      }
+    </section>
+    <section
+      class="settings"
+      role="tabpanel"
+      [hidden]="selected() !== metadataTab()"
+      [id]="tabId(metadataTab()) + '-panel'"
+      [attr.aria-labelledby]="tabId(metadataTab())"
+    >
+      <dl class="identity">
+        <dt>
+          {{
+            (container().kind === 'template' ? 'containerSettings.templateIri' : 'elementCard.elementIri') | translate
+          }}
+        </dt>
+        <dd>{{ container().identifier || ('settings.notYetAssigned' | translate) }}</dd>
+        <dt>{{ 'settings.modelVersion' | translate }}</dt>
+        <dd>{{ artifact().schemaVersion }}</dd>
+        <dt>{{ 'settings.created' | translate }}</dt>
+        <dd>{{ artifact().createdOn || ('settings.notYetRecorded' | translate) }}</dd>
+        <dt>{{ 'settings.modified' | translate }}</dt>
+        <dd>{{ artifact().modifiedOn || ('settings.notYetRecorded' | translate) }}</dd>
+        <dt class="editable">
+          <label [for]="'container-identifier-' + container().id">{{ 'containerEditor.identifier' | translate }}</label>
+        </dt>
+        <dd>
+          <input
             spellcheck="false"
             autocomplete="off"
-            rows="1"
+            [id]="'container-identifier-' + container().id"
+            name="schemaIdentifier"
             [disabled]="service.definitionLocked(container().id)"
-            [ngModel]="container().metadata?.header ?? ''"
-            (ngModelChange)="update('header', $event)"
-          ></textarea>
-        </label>
-        <label
-          >{{ 'containerSettings.footer' | translate }}
-          <textarea
-            spellcheck="false"
-            autocomplete="off"
-            rows="1"
-            [disabled]="service.definitionLocked(container().id)"
-            [ngModel]="container().metadata?.footer ?? ''"
-            (ngModelChange)="update('footer', $event)"
-          ></textarea>
-        </label>
-      </div>
+            [ngModel]="container().schemaIdentifier"
+            (ngModelChange)="service.updateContainerDefinition(container().id, { schemaIdentifier: $event })"
+          />
+        </dd>
+        <dt class="editable">{{ 'settings.types' | translate }}</dt>
+        <dd><app-types-picker [container]="container()" /></dd>
+      </dl>
+    </section>
+    <section
+      class="settings"
+      role="tabpanel"
+      [hidden]="selected() !== 'Version'"
+      [id]="tabId('Version') + '-panel'"
+      [attr.aria-labelledby]="tabId('Version')"
+    >
+      <app-version-panel [nodeId]="container().id" [active]="expanded && selected() === 'Version'" />
+    </section>
+    @if (error(); as message) {
+      <p role="alert">{{ message }}</p>
     }
-    <app-language-selector [container]="container()" />
-    @if (container().kind === 'element') {
-      <app-element-labels [container]="container()" />
-    }
-  </section>
-  <section
-    class="settings"
-    role="tabpanel"
-    [hidden]="selected() !== metadataTab()"
-    [id]="tabId(metadataTab()) + '-panel'"
-    [attr.aria-labelledby]="tabId(metadataTab())"
-  >
-    <dl class="identity">
-      <dt>
-        {{ (container().kind === 'template' ? 'containerSettings.templateIri' : 'elementCard.elementIri') | translate }}
-      </dt>
-      <dd>{{ container().identifier || ('settings.notYetAssigned' | translate) }}</dd>
-      <dt>{{ 'settings.modelVersion' | translate }}</dt>
-      <dd>{{ artifact().schemaVersion }}</dd>
-      <dt>{{ 'settings.created' | translate }}</dt>
-      <dd>{{ artifact().createdOn || ('settings.notYetRecorded' | translate) }}</dd>
-      <dt>{{ 'settings.modified' | translate }}</dt>
-      <dd>{{ artifact().modifiedOn || ('settings.notYetRecorded' | translate) }}</dd>
-      <dt class="editable">
-        <label [for]="'container-identifier-' + container().id">{{ 'containerEditor.identifier' | translate }}</label>
-      </dt>
-      <dd>
-        <input
-          spellcheck="false"
-          autocomplete="off"
-          [id]="'container-identifier-' + container().id"
-          name="schemaIdentifier"
-          [disabled]="service.definitionLocked(container().id)"
-          [ngModel]="container().schemaIdentifier"
-          (ngModelChange)="service.updateContainerDefinition(container().id, { schemaIdentifier: $event })"
-        />
-      </dd>
-      <dt class="editable">{{ 'settings.types' | translate }}</dt>
-      <dd><app-types-picker [container]="container()" /></dd>
-    </dl>
-  </section>
-  <section
-    class="settings"
-    role="tabpanel"
-    [hidden]="selected() !== 'Version'"
-    [id]="tabId('Version') + '-panel'"
-    [attr.aria-labelledby]="tabId('Version')"
-  >
-    <app-version-panel [nodeId]="container().id" [active]="expanded && selected() === 'Version'" />
-  </section>
+  }
 </div>
 <button
   type="button"

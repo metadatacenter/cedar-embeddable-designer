@@ -5,6 +5,8 @@ import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
+let nextManualIriId = 0;
+
 @Component({
   selector: 'app-manual-iri',
   imports: [FormsModule, TranslatePipe],
@@ -22,7 +24,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
           [ngModel]="value()"
           (ngModelChange)="value.set($event); error.set(null)"
           [attr.aria-invalid]="!!message()"
-          [attr.aria-describedby]="message() ? 'manual-iri-error' : null"
+          [attr.aria-describedby]="message() ? errorId : null"
           (keydown.enter)="submit(); $event.preventDefault()"
           [placeholder]="example()"
         />
@@ -33,7 +35,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       <button type="button" (click)="cancelled.emit()">{{ 'common.cancel' | translate }}</button>
     </div>
     @if (message(); as message) {
-      <p id="manual-iri-error" role="alert">{{ message }}</p>
+      <p [id]="errorId" role="alert">{{ message }}</p>
     }
   `,
   styles: `
@@ -82,6 +84,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
   `,
 })
 export class ManualIriComponent {
+  readonly errorId = `manual-iri-error-${++nextManualIriId}`;
   /** The translation key of the submit button's label. */
   readonly action = input('manualIri.addType');
   private readonly i18n = inject(CedLanguageService);

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TemplateService } from './template.service';
 import { TerminologyService } from './terminology.service';
-import type { ControlledTermSet } from '../models/types';
+import type { BranchConstraint, ControlledTermSet, OntologyConstraint } from '../models/types';
 
 it('owns constraint recovery without a view and commits the cleared default and new constraints together', async () => {
   const service = TestBed.inject(TemplateService);
@@ -35,4 +35,38 @@ it('owns constraint recovery without a view and commits the cleared default and 
   });
   expect(service.validationReport().canSave).toBe(true);
   expect(edit.clearDefaultAndApply()).toBe(false);
+});
+
+it("checks no default again when Done lists the same constraints in the dialog's order", async () => {
+  const service = TestBed.inject(TemplateService);
+  service.templateName.set('Study');
+  const ontology: OntologyConstraint = { sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' };
+  const branch: BranchConstraint = {
+    sourceType: 'ontology-branch',
+    sourceId: 'NCIT',
+    source: 'NCIT',
+    ontologyName: 'NCI Thesaurus',
+    branchRootId: 'http://ncit/Root',
+    branchRootName: 'Root',
+    searchDepth: 0,
+  };
+  service.fields.set([
+    {
+      id: 1,
+      type: 'controlledTerms',
+      name: 'Term',
+      options: [],
+      status: 'optional',
+      allowMultiple: false,
+      defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
+      controlledTermConstraints: { constraints: [ontology, branch], actions: [] },
+    },
+  ]);
+  const check = vi.spyOn(TestBed.inject(TerminologyService), 'allowsDefault').mockResolvedValue(true);
+  const reordered: ControlledTermSet = { constraints: [branch, ontology], actions: [] };
+  expect(await service.terminologyEdits.changeConstraints(1, reordered).result).toBe('applied');
+  expect(check).not.toHaveBeenCalled();
+  const deeper: ControlledTermSet = { constraints: [{ ...branch, searchDepth: 2 }, ontology], actions: [] };
+  expect(await service.terminologyEdits.changeConstraints(1, deeper).result).toBe('applied');
+  expect(check).toHaveBeenCalledOnce();
 });

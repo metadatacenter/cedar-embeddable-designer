@@ -5,11 +5,12 @@
  * measured and, in CI, the one the browser check loaded — staging a freshly built
  * copy instead would publish bytes nothing had exercised.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TARGET, assertSourceBundle, expectedFiles } from './npm-package.mjs';
 
 const { manifest, hosted } = assertSourceBundle();
+rmSync(TARGET, { recursive: true, force: true });
 mkdirSync(TARGET, { recursive: true });
 for (const [name, bytes] of Object.entries(expectedFiles())) {
   writeFileSync(join(TARGET, name), bytes);

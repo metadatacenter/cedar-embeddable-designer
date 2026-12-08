@@ -145,180 +145,192 @@ test('reopening passes the existing set and additions preserve it', async ({ pag
   expect(constraints.classes).toHaveLength(2);
 });
 
-test('the real picker preserves saved actions and explicitly clears an invalid default', { tag: NEEDS_PICKER }, async ({ page }) => {
-  const designer = await openDesigner(page);
-  await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
-  if (process.env.CEF_BUNDLE) await page.addScriptTag({ path: process.env.CEF_BUNDLE });
-  const { buildTemplate, templateToJson } = await import('../../src/app/core/model/cedar-template');
-  const template = templateToJson(
-    buildTemplate({
-      name: 'Constraints',
-      description: '',
-      identifier: 'urn:template',
-      version: '0.0.1',
-      fields: [
-        {
-          id: 1,
-          name: 'Disease',
-          type: 'controlledTerms',
-          options: [],
-          status: 'optional',
-          allowMultiple: false,
-          defaultValue: { kind: 'iri', iri: 'urn:cancer', label: 'Cancer' },
-          controlledTermConstraints: {
-            constraints: [
-              {
-                sourceType: 'ontology',
-                ontologyId: 'DOID',
-                ontologyName: 'Disease Ontology',
-                uri: 'urn:doid',
-                version: { id: 'original' },
-              },
-              {
-                sourceType: 'ontology',
-                ontologyId: 'NCIT',
-                ontologyName: 'Cancer Thesaurus',
-                uri: 'urn:ncit',
-                version: { id: 'other' },
-              },
-            ],
-            actions: [
-              { action: 'delete', termUri: 'urn:cancer', sourceUri: 'urn:doid', source: 'DOID', type: 'OntologyClass' },
-            ],
-          },
-        },
-      ],
-    }),
-  );
-  const summaryConstraints = child(template, 'Disease')['_valueConstraints'] as Record<string, unknown>;
-  const loadedConstraints = { ...summaryConstraints };
-  delete loadedConstraints['defaultValue'];
-  const loadedOntologies = loadedConstraints['ontologies'] as Array<{ version: { id: string } }>;
-  const editedConstraints = { ...loadedConstraints, ontologies: loadedOntologies.slice(1) };
-  let checkedLoaded = false;
-  let checkedEdited = false;
-  await page.route('**/fake-terminology/bioportal/validate-term', (route) => {
-    const request = route.request().postDataJSON();
-    const loaded = request.valueConstraints.ontologies.length === 2;
-    expect(route.request().method()).toBe('POST');
-    // CED checks the default separately, while CEF's summary retains the declared
-    // default as a specification fact. Both carry every membership constraint.
-    // Released CEF uses iri; current sources use termIri. Accept exactly one spelling,
-    // matching the server's compatibility contract while hosts migrate.
-    expect(
-      (loaded ? [loadedConstraints, summaryConstraints] : [editedConstraints]).flatMap((valueConstraints) =>
-        ['termIri', 'iri'].map((key) => ({ [key]: 'urn:cancer', valueConstraints })),
-      ),
-    ).toContainEqual(request);
-    if (loaded) checkedLoaded = true;
-    else checkedEdited = true;
-    return route.fulfill({
-      json: {
-        iri: 'urn:cancer',
-        status: loaded ? 'passed' : 'failed',
-        code: loaded ? 'controlledTermVerified' : 'controlledTermMembership',
-        message: loaded ? 'Within the stored scope.' : 'Outside the edited scope.',
-      },
-    });
-  });
-  await page.evaluate((value) => {
-    (document.querySelector('cedar-embeddable-designer') as unknown as { template: unknown }).template = value;
-  }, template);
-  await applyPreset(page, 'semantic');
-  await page.route('**/fake-terminology/search', (route) =>
-    route.fulfill({
-      json: {
-        query: 'Cancer',
-        sources: [
+test(
+  'the real picker preserves saved actions and explicitly clears an invalid default',
+  { tag: NEEDS_PICKER },
+  async ({ page }) => {
+    const designer = await openDesigner(page);
+    await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+    if (process.env.CEF_BUNDLE) await page.addScriptTag({ path: process.env.CEF_BUNDLE });
+    const { buildTemplate, templateToJson } = await import('../../src/app/core/model/cedar-template');
+    const template = templateToJson(
+      buildTemplate({
+        name: 'Constraints',
+        description: '',
+        identifier: 'urn:template',
+        version: '0.0.1',
+        fields: [
           {
-            sourceSystem: 'bioportal',
-            sourceAcronym: 'DOID',
-            sourceName: 'Disease Ontology',
-            served: 'local',
-            pinnable: true,
-            version: { id: 'original' },
+            id: 1,
+            name: 'Disease',
+            type: 'controlledTerms',
+            options: [],
+            status: 'optional',
+            allowMultiple: false,
+            defaultValue: { kind: 'iri', iri: 'urn:cancer', label: 'Cancer' },
+            controlledTermConstraints: {
+              constraints: [
+                {
+                  sourceType: 'ontology',
+                  ontologyId: 'DOID',
+                  ontologyName: 'Disease Ontology',
+                  uri: 'urn:doid',
+                  version: { id: 'original' },
+                },
+                {
+                  sourceType: 'ontology',
+                  ontologyId: 'NCIT',
+                  ontologyName: 'Cancer Thesaurus',
+                  uri: 'urn:ncit',
+                  version: { id: 'other' },
+                },
+              ],
+              actions: [
+                {
+                  action: 'delete',
+                  termUri: 'urn:cancer',
+                  sourceUri: 'urn:doid',
+                  source: 'DOID',
+                  type: 'OntologyClass',
+                },
+              ],
+            },
           },
         ],
-        results: {
-          class: {
-            totalCount: 1,
-            page: 1,
-            pageSize: 25,
-            countCapped: false,
-            collection: [
-              {
-                type: 'class',
-                sourceSystem: 'bioportal',
-                sourceAcronym: 'DOID',
-                termIri: 'urn:cancer',
-                termLabel: 'Cancer',
-                termType: 'class',
-                obsolete: false,
-                hasChildren: false,
-                descendantCount: 0,
-              },
-            ],
+      }),
+    );
+    const summaryConstraints = child(template, 'Disease')['_valueConstraints'] as Record<string, unknown>;
+    const loadedConstraints = { ...summaryConstraints };
+    delete loadedConstraints['defaultValue'];
+    const loadedOntologies = loadedConstraints['ontologies'] as Array<{ version: { id: string } }>;
+    const editedConstraints = { ...loadedConstraints, ontologies: loadedOntologies.slice(1) };
+    let checkedLoaded = false;
+    let checkedEdited = false;
+    await page.route('**/fake-terminology/bioportal/validate-term', (route) => {
+      const request = route.request().postDataJSON();
+      const loaded = request.valueConstraints.ontologies.length === 2;
+      expect(route.request().method()).toBe('POST');
+      // CED checks the default separately, while CEF's summary retains the declared
+      // default as a specification fact. Both carry every membership constraint.
+      // Released CEF uses iri; current sources use termIri. Accept exactly one spelling,
+      // matching the server's compatibility contract while hosts migrate.
+      expect(
+        (loaded ? [loadedConstraints, summaryConstraints] : [editedConstraints]).flatMap((valueConstraints) =>
+          ['termIri', 'iri'].map((key) => ({ [key]: 'urn:cancer', valueConstraints })),
+        ),
+      ).toContainEqual(request);
+      if (loaded) checkedLoaded = true;
+      else checkedEdited = true;
+      return route.fulfill({
+        json: {
+          iri: 'urn:cancer',
+          status: loaded ? 'passed' : 'failed',
+          code: loaded ? 'controlledTermVerified' : 'controlledTermMembership',
+          message: loaded ? 'Within the stored scope.' : 'Outside the edited scope.',
+        },
+      });
+    });
+    await page.evaluate((value) => {
+      (document.querySelector('cedar-embeddable-designer') as unknown as { template: unknown }).template = value;
+    }, template);
+    await applyPreset(page, 'semantic');
+    await page.route('**/fake-terminology/search', (route) =>
+      route.fulfill({
+        json: {
+          query: 'Cancer',
+          sources: [
+            {
+              sourceSystem: 'bioportal',
+              sourceAcronym: 'DOID',
+              sourceName: 'Disease Ontology',
+              served: 'local',
+              pinnable: true,
+              version: { id: 'original' },
+            },
+          ],
+          results: {
+            class: {
+              totalCount: 1,
+              page: 1,
+              pageSize: 25,
+              countCapped: false,
+              collection: [
+                {
+                  type: 'class',
+                  sourceSystem: 'bioportal',
+                  sourceAcronym: 'DOID',
+                  termIri: 'urn:cancer',
+                  termLabel: 'Cancer',
+                  termType: 'class',
+                  obsolete: false,
+                  hasChildren: false,
+                  descendantCount: 0,
+                },
+              ],
+            },
           },
         },
-      },
-    }),
-  );
-  await page.route('**/fake-terminology/search/hierarchy*', (route) =>
-    route.fulfill({
-      json: {
-        sourceAcronym: 'DOID',
-        termIri: 'urn:cancer',
-        termLabel: 'Cancer',
-        path: [],
-        children: [],
-        childCount: 0,
-        descendantCount: 0,
-      },
-    }),
-  );
-  await openSettings(
-    designer
-      .locator('app-field-card')
-      .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) }),
-  );
-  await expect(designer.locator('app-controlled-term-config')).toBeAttached();
-  const panel = designer.locator('app-controlled-term-config');
-  if (process.env.CEF_BUNDLE) {
-    const summary = panel.locator('cedar-embeddable-field');
-    await expect(summary.getByText(/Disease Ontology/)).toBeVisible();
-    await expect(summary.getByText(/Cancer Thesaurus/)).toBeVisible();
-    await expect(summary.locator('input')).toHaveCount(0);
-  }
-  await panel.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
-  const picker = panel.locator('cedar-embeddable-term-picker');
-  await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
-  await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
-  await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
-  await expect(picker).toHaveCount(0);
-  const cancelled = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as { ontologies: unknown[] };
-  expect(cancelled.ontologies).toHaveLength(2);
-  await panel.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
-  await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
+      }),
+    );
+    await page.route('**/fake-terminology/search/hierarchy*', (route) =>
+      route.fulfill({
+        json: {
+          sourceAcronym: 'DOID',
+          termIri: 'urn:cancer',
+          termLabel: 'Cancer',
+          path: [],
+          children: [],
+          totalCount: 0,
+          childCount: 0,
+          currentOffset: 0,
+          descendantCount: 0,
+        },
+      }),
+    );
+    await openSettings(
+      designer
+        .locator('app-field-card')
+        .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) }),
+    );
+    await expect(designer.locator('app-controlled-term-config')).toBeAttached();
+    const panel = designer.locator('app-controlled-term-config');
+    if (process.env.CEF_BUNDLE) {
+      const summary = panel.locator('cedar-embeddable-field');
+      await expect(summary.getByText(/Disease Ontology/)).toBeVisible();
+      await expect(summary.getByText(/Cancer Thesaurus/)).toBeVisible();
+      await expect(summary.locator('input')).toHaveCount(0);
+    }
+    await panel.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
+    const picker = panel.locator('cedar-embeddable-term-picker');
+    await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
+    await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
+    await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(picker).toHaveCount(0);
+    const cancelled = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as { ontologies: unknown[] };
+    expect(cancelled.ontologies).toHaveLength(2);
+    await panel.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
+    await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
 
-  await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
-  await picker.getByRole('button', { name: 'Done', exact: true }).click();
-  await expect(panel.getByRole('alert')).toContainText('existing default is not permitted');
-  expect(checkedLoaded).toBe(true);
-  expect(checkedEdited).toBe(true);
-  const before = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as Record<string, unknown>;
-  expect(before['defaultValue']).toEqual({ termUri: 'urn:cancer', 'rdfs:label': 'Cancer' });
-  await picker.locator('.constraint-set').evaluate((node) => {
-    node.scrollTop = 0;
-  });
-  await panel.getByRole('button', { name: 'Clear default and apply constraints' }).click();
-  await expect(picker).toHaveCount(0);
-  const saved = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as Record<string, unknown>;
-  expect(saved['defaultValue']).toBeUndefined();
-  expect(saved['actions']).toHaveLength(1);
-  const final = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as {
-    ontologies: Array<{ acronym: string; version: { id: string } }>;
-    actions: unknown[];
-  };
-  expect(final.ontologies.map((o) => [o.acronym, o.version.id])).toEqual([['NCIT', 'other']]);
-  expect(final.actions).toEqual(saved['actions']);
-});
+    await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
+    await picker.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(panel.getByRole('alert')).toContainText('existing default is not permitted');
+    expect(checkedLoaded).toBe(true);
+    expect(checkedEdited).toBe(true);
+    const before = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as Record<string, unknown>;
+    expect(before['defaultValue']).toEqual({ termUri: 'urn:cancer', 'rdfs:label': 'Cancer' });
+    await picker.locator('.constraint-set').evaluate((node) => {
+      node.scrollTop = 0;
+    });
+    await panel.getByRole('button', { name: 'Clear default and apply constraints' }).click();
+    await expect(picker).toHaveCount(0);
+    const saved = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as Record<string, unknown>;
+    expect(saved['defaultValue']).toBeUndefined();
+    expect(saved['actions']).toHaveLength(1);
+    const final = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as {
+      ontologies: Array<{ acronym: string; version: { id: string } }>;
+      actions: unknown[];
+    };
+    expect(final.ontologies.map((o) => [o.acronym, o.version.id])).toEqual([['NCIT', 'other']]);
+    expect(final.actions).toEqual(saved['actions']);
+  },
+);

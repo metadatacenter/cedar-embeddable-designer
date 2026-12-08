@@ -230,8 +230,14 @@ function buildStaticContent(builder: FieldBuilder, kind: 'markup' | 'url' | 'vid
 }
 
 function buildField(field: Field): TemplateField {
-  if (field.publishedDefinition)
-    return CedarReaders.json().getStrict().getTemplateFieldReader().readFromString(field.publishedDefinition).field;
+  if (field.publishedDefinition) {
+    try {
+      return CedarReaders.json().getStrict().getTemplateFieldReader().readFromString(field.publishedDefinition).field;
+    } catch {
+      // A published field loaded with a deferred invalid default or blank name cannot be
+      // re-read strictly; fall through so validation and projection can rebuild it cleanly.
+    }
+  }
   const descriptor = descriptorOf(field.type);
   const formatError = defaultFormatError(field, field.defaultValue, (key) => key);
   if (formatError) throw new LocalizedError(message(formatError));

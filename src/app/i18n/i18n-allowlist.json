@@ -53,5 +53,20 @@
     "file": "src/app/features/container-editor/container-editor.component.ts",
     "text": "(hover: none), (pointer: coarse), (pointer: none)",
     "reason": "A CSS media query for devices that cannot hover, matched in code as the stylesheet matches it."
+  },
+  {
+    "file": "src/app/custom-element.ts",
+    "text": "Connect < > to the document before calling ().",
+    "reason": "Thrown into the host's own code when calling an element method before DOM connection, so it is a developer diagnostic."
+  },
+  {
+    "file": "src/app/element/cedar-embeddable-field-designer.element.ts",
+    "text": "CEDAR field designer recovery draft is missing state.",
+    "reason": "Thrown into the host's own code for a malformed restoreDraft argument, so it is a developer diagnostic."
+  },
+  {
+    "file": "src/app/element/cedar-embeddable-field-designer.element.ts",
+    "text": "CEDAR field designer recovery draft is missing field baseline.",
+    "reason": "Thrown into the host's own code for a malformed restoreDraft argument, so it is a developer diagnostic."
   }
 ]

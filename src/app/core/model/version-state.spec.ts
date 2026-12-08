@@ -352,4 +352,21 @@ describe('version answers at their edges', () => {
   it('finds no other places for a child the document does not hold', () => {
     expect(otherPlaces(template(field('Title')), -1)).toEqual([]);
   });
+
+  it('ignores blank origins and contained descendants in otherPlaces, and picks the max published version regardless of order', () => {
+    const localA = fieldNode({ ...field('A').definition, atId: '' } as Field);
+    const localB = fieldNode({ ...field('B').definition, atId: '' } as Field);
+    expect(otherPlaces(template(localA, localB), localA.id)).toEqual([]);
+
+    const shared = 'https://repo.metadatacenter.org/template-fields/shared';
+    const top = field('Top', true, null, shared);
+    const insidePublished = field('Inside', true, null, shared);
+    const root = template(top, element('Locked', true, null, insidePublished));
+    expect(otherPlaces(root, top.id)).toEqual([]);
+
+    const linked: VersionState = { kind: 'linked', identifier: 'v110' };
+    expect(
+      candidateVersion(linked, '1.1.0', [version('v120', '1.2.0', true), version('v1100', '1.10.0', true)])?.id,
+    ).toBe('v1100');
+  });
 });

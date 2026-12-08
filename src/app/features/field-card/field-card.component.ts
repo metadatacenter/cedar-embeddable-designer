@@ -19,6 +19,7 @@ import {
   allowsStatus,
   contentKindOf,
 } from '../../core/model/cedar-template';
+import { CedLanguageService } from '../../i18n/ced-language.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ControlledTermConfigComponent } from '../controlled-term-config/controlled-term-config.component';
 
@@ -58,6 +59,7 @@ export class FieldCardComponent {
   @Input() standalone = false;
 
   readonly service = inject(TemplateService);
+  private readonly i18n = inject(CedLanguageService);
 
   readonly FIELD_TYPES_LIST = FIELD_TYPES;
 
@@ -100,7 +102,9 @@ export class FieldCardComponent {
    * lies: a page break has no required value, and a radio's cardinality is
    * decided by its type rather than by its author.
    */
-  choiceDefaultConflict = choiceDefaultConflict;
+  defaultConflict(field: Field): string | null {
+    return choiceDefaultConflict(field, this.i18n.t);
+  }
   allowsDefault = allowsDefault;
 
   allowsStatus(type: string): boolean {

@@ -8,7 +8,17 @@ import { AnnotationsEditorComponent } from '../annotations-editor/annotations-ed
 import { TypesPickerComponent } from '../types-picker/types-picker.component';
 import { PropertyPickerComponent } from '../property-picker/property-picker.component';
 import { VersionPanelComponent } from '../version-panel/version-panel.component';
-import { Component, input, inject, signal, effect, computed, ChangeDetectorRef, ElementRef } from '@angular/core';
+import {
+  afterRenderEffect,
+  Component,
+  input,
+  inject,
+  signal,
+  effect,
+  computed,
+  ChangeDetectorRef,
+  ElementRef,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CedLanguageService } from '../../i18n/ced-language.service';
@@ -55,7 +65,9 @@ export class ElementCardComponent {
             issue.nodeId === this.node().id &&
             issue.tab === this.activeTab &&
             issue.setting !== 'name' &&
-            issue.setting !== 'key',
+            issue.setting !== 'key' &&
+            issue.setting !== 'annotations' &&
+            issue.setting !== 'language',
         )?.message ?? null
     );
   }
@@ -65,7 +77,15 @@ export class ElementCardComponent {
       this.service.displayedIssues().find((issue) => issue.nodeId === this.node().id && issue.setting === 'key')
         ?.message ?? null,
   );
-  expanded = false;
+  private isExpanded = false;
+  settingsCreated = false;
+  get expanded(): boolean {
+    return this.isExpanded;
+  }
+  set expanded(value: boolean) {
+    this.isExpanded = value;
+    if (value) this.settingsCreated = true;
+  }
   activeTab: string = SETTINGS_TABS.configuration;
   readonly tabs: string[] = [
     SETTINGS_TABS.configuration,
@@ -100,6 +120,22 @@ export class ElementCardComponent {
   private loadedPlacement = '';
   private readonly changeDetector = inject(ChangeDetectorRef);
   constructor() {
+    let focused: unknown;
+    afterRenderEffect(() => {
+      const issue = this.service.validationTarget();
+      if (!issue || issue.setting === 'name' || issue === focused || issue.nodeId !== this.node().id) return;
+      focused = issue;
+      if (this.service.access.readOnly()) {
+        this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+        return;
+      }
+      const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
+      const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(issue.setting)}"]`) ?? panel;
+      const control = group?.matches('input, select, textarea, button')
+        ? group
+        : group?.querySelector<HTMLElement>('input, select, textarea, button');
+      control?.focus({ preventScroll: true });
+    });
     effect(() => {
       const issue = this.service.validationTarget();
       if (issue?.setting !== 'name' && issue?.nodeId === this.node().id) {

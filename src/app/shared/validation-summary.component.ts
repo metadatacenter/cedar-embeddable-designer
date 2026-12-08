@@ -31,7 +31,9 @@ export class ValidationSummaryComponent {
   readonly service = inject(TemplateService);
   private readonly i18n = inject(CedLanguageService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  readonly advisory = computed(() => this.issues().some((issue) => issue.severity === 'warning'));
+  readonly advisory = computed(
+    () => this.issues().length > 0 && this.issues().every((issue) => issue.severity === 'warning'),
+  );
   readonly issues = computed(() =>
     this.service.validationReport().issues.filter((issue) => this.service.access.readOnly() || issue.shown),
   );

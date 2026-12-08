@@ -79,7 +79,13 @@ export class DefaultSemanticChecks {
         let body: unknown = { iri: value.iri };
         if (controlled) {
           try {
-            const artifact = fieldToJson({ ...field, defaultValue: { kind: 'none' } });
+            const artifact = fieldToJson({
+              ...field,
+              defaultValue: { kind: 'none' },
+              annotations: undefined,
+              language: undefined,
+              publishedDefinition: undefined,
+            });
             body = { termIri: value.iri, valueConstraints: artifact['_valueConstraints'] ?? {} };
           } catch {
             continue;
@@ -122,7 +128,22 @@ export class DefaultSemanticChecks {
           }
         }
         pendingValidation ||= check.pending;
-        semanticChecks.push({ ...check.answer, nodeId: node.id, path: [...path, node.id] });
+        const localizedMessage = check.pending
+          ? t('controlledTerms.checkingConstraints')
+          : check.answer.status === 'failed'
+            ? t(controlled ? 'defaultValue.termNotPermitted' : 'defaultValue.invalid')
+            : check.answer.status === 'notChecked' && !url
+              ? t('terminology.notConfigured')
+              : check.answer.status === 'passed'
+                ? check.answer.message
+                : t('terminology.unverified');
+        semanticChecks.push({
+          ...check.answer,
+          message:
+            check.pending || (check.answer.status === 'notChecked' && !url) ? localizedMessage : check.answer.message,
+          nodeId: node.id,
+          path: [...path, node.id],
+        });
         if (check.answer.status !== 'passed')
           issues.push({
             nodeId: node.id,
@@ -131,15 +152,7 @@ export class DefaultSemanticChecks {
             setting: 'defaultValue',
             tab: 'Constraints',
             code: check.answer.code,
-            message: check.pending
-              ? t('controlledTerms.checkingConstraints')
-              : check.answer.status === 'failed'
-                ? t(controlled ? 'defaultValue.termNotPermitted' : 'defaultValue.invalid')
-                : t(
-                    check.answer.status === 'notChecked' && !url
-                      ? 'terminology.notConfigured'
-                      : 'terminology.unverified',
-                  ),
+            message: localizedMessage,
             severity: check.answer.status === 'failed' ? 'error' : 'warning',
             source: 'model',
             shown: true,

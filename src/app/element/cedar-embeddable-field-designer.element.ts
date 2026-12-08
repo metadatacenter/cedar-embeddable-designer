@@ -4,6 +4,7 @@ import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-pu
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  booleanAttribute,
   Component,
   ElementRef,
   DestroyRef,
@@ -19,6 +20,7 @@ import {
   viewChild,
   afterRenderEffect,
 } from '@angular/core';
+import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
@@ -32,7 +34,7 @@ import {
   CedLanguage,
   CedValidationReport,
 } from '../ced-public-api';
-import { SchemaArtifactValidator } from '../core/model/cedar-model/value-policy';
+import { validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
 import { newNodeId } from '../core/model/container-draft';
 import { Field, FIELD_TYPES } from '../core/models/types';
@@ -58,6 +60,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   providers: [
     ...provideCedTranslations(),
     CedLanguageService,
+    FieldLibraryService,
     TemplateService,
     ChildVersionService,
     TerminologyService,
@@ -153,24 +156,37 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   get language(): CedLanguage {
     return this.i18n.language();
   }
-  @Input() set readOnly(value: boolean) {
+  @Input({ transform: booleanAttribute }) set readOnly(value: boolean) {
     this.service.validation.setReadOnly(value);
   }
   get readOnly(): boolean {
     return this.service.access.readOnly();
   }
+  /**
+   * A field for the designer to open, as CEDAR JSON or CEDAR YAML.
+   *
+   * Matches `<cedar-embeddable-designer>`: an unreadable assignment is logged to the console
+   * rather than thrown from a property setter, while `loadArtifact()` throws explicitly.
+   */
   @Input() set artifact(source: object | string | null) {
-    if (source !== null) this.loadArtifact(source);
+    if (!source) return;
+    try {
+      this.loadArtifact(source);
+    } catch (error: unknown) {
+      console.error('<cedar-embeddable-field-designer> could not read the field it was given', error);
+    }
   }
-  @Input() readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void => {
+  readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void => {
     // Parse before replacing anything: a failed load must preserve the author's work.
     const field = readField(typeof source === 'string' ? source : JsonSourcePolicy.stringify(source));
     const current = this.field();
-    this.replace(options?.preserveView && current?.type === field.type ? { ...field, id: current.id } : field);
+    const next = options?.preserveView && current?.type === field.type ? { ...field, id: current.id } : field;
+    this.replace(next);
+    this.service.touchName(next.id);
     this.service.recordLoaded(source, () => this.currentArtifact);
   };
   /** No argument opens the type chooser. A type starts a new, unnamed definition. */
-  @Input() readonly newArtifact = (type?: CedFieldType): void => {
+  readonly newArtifact = (type?: CedFieldType): void => {
     if (type !== undefined && !Object.hasOwn(FIELD_TYPES, type)) throw new Error(`Unsupported field type: ${type}`);
     this.reset();
     this.choosingType.set(!type);
@@ -194,26 +210,32 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     }
     this.baseline.set(JsonSourcePolicy.stringify(this.field() ?? null));
   };
-  @Input() get currentArtifact(): object | null {
+  get currentArtifact(): object | null {
     const field = this.field();
     return field ? fieldToJson(field) : null;
   }
-  @Input() get isDirty(): boolean {
+  get isDirty(): boolean {
     return (
       JsonSourcePolicy.stringify(this.field() ?? null) !== this.baseline() ||
-      this.validationReport.issues.some((issue) => issue.source === 'draft')
+      this.service.validation.hasPendingEdits() ||
+      this.service.validationReport().issues.some((issue) => issue.source === 'draft')
     );
   }
-  @Input() readonly captureDraft = (): CedRecoveryDraft => {
+  readonly captureDraft = (): CedRecoveryDraft => {
     const draft = this.service.captureDraft();
     return {
       ...draft,
       state: JsonSourcePolicy.stringify({ ...JsonSourcePolicy.parse(draft.state), fieldBaseline: this.baseline() }),
     };
   };
-  @Input() readonly restoreDraft = (draft: CedRecoveryDraft): void => {
+  readonly restoreDraft = (draft: CedRecoveryDraft): void => {
+    if (!draft || typeof draft.state !== 'string') {
+      throw new Error('CEDAR field designer recovery draft is missing state.');
+    }
     const { fieldBaseline } = JsonSourcePolicy.parse(draft.state);
-    if (typeof fieldBaseline !== 'string') throw new Error();
+    if (typeof fieldBaseline !== 'string') {
+      throw new Error('CEDAR field designer recovery draft is missing field baseline.');
+    }
     this.service.restoreDraft(draft);
     this.baseline.set(fieldBaseline);
     this.choosingType.set(false);
@@ -221,16 +243,20 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }
-  @Input() readonly revealValidationFinding = (location: string): boolean =>
-    this.service.revealValidationFinding(location);
-  @Input() get validationReport(): CedValidationReport {
+  readonly revealValidationFinding = (location: string): boolean => this.service.revealValidationFinding(location);
+  get validationReport(): CedValidationReport {
     const report = JsonSourcePolicy.clone(this.service.validationReport());
-    return { ...report, canSave: !!this.field() && !this.readOnly && report.canSave };
+    const hasField = !!this.field();
+    return {
+      ...report,
+      valid: hasField && report.valid,
+      canSave: hasField && !this.readOnly && report.canSave,
+    };
   }
-  @Input() get canSave(): boolean {
-    return this.validationReport.canSave;
+  get canSave(): boolean {
+    return !!this.field() && !this.readOnly && this.service.validationReport().canSave;
   }
-  @Input() readonly validate = (): CedValidationReport => {
+  readonly validate = (): CedValidationReport => {
     this.service.validate();
     return this.validationReport;
   };
@@ -238,8 +264,8 @@ export class CedarEmbeddableFieldDesignerElementComponent {
    * The CEDAR meta-schema's verdict on any schema artifact, not only the open one. A host checks with
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
-  @Input() readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
-    JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
+  readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
+    validateSchemaArtifact(artifact, kind);
   @Output() artifactChange = new EventEmitter<object>();
   @Output() dirtyChange = new EventEmitter<boolean>();
   @Output() validationChange = new EventEmitter<CedValidationReport>();
@@ -258,8 +284,15 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       () => this.validationChange.emit(this.validationReport),
       () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
-        if (this.field() && this.service.validationReport().canSave) {
-          this.artifactChange.emit(this.currentArtifact!);
+        // Valid read-only or published fields still publish their snapshot, matching CED.
+        if (this.field() && this.service.validationReport().valid) {
+          let artifact: object | null;
+          try {
+            artifact = this.currentArtifact;
+          } catch {
+            return;
+          }
+          if (artifact && this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
         }
       },
     ]) {

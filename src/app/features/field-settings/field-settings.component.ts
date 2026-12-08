@@ -11,9 +11,11 @@ import { AnnotationsEditorComponent } from '../annotations-editor/annotations-ed
 import { PropertyPickerComponent } from '../property-picker/property-picker.component';
 import { FieldDefaultValueComponent } from '../field-default-value/field-default-value.component';
 import { VersionPanelComponent } from '../version-panel/version-panel.component';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  contentChild,
   Input,
   OnChanges,
   inject,
@@ -21,6 +23,7 @@ import {
   afterRenderEffect,
   ChangeDetectorRef,
   ElementRef,
+  TemplateRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -43,6 +46,7 @@ import { TemplateService } from '../../core/services/template.service';
 @Component({
   selector: 'app-field-settings',
   imports: [
+    NgTemplateOutlet,
     WrappingNameDirective,
     IconComponent,
     LanguageSelectorComponent,
@@ -66,6 +70,7 @@ export class FieldSettingsComponent implements OnChanges {
 
   @Input({ required: true }) field!: Field;
   @Input() hasValues = false;
+  readonly fieldValues = contentChild<TemplateRef<unknown>>('fieldValues');
   private readonly i18n = inject(CedLanguageService);
   readonly tabKey = settingsTabKey;
   private isExpanded = false;
@@ -76,7 +81,10 @@ export class FieldSettingsComponent implements OnChanges {
   }
   set expanded(value: boolean) {
     this.isExpanded = value;
-    if (value) this.settingsCreated = true;
+    if (value && !this.settingsCreated) {
+      this.settingsCreated = true;
+      if (this.field) this.syncFromField(true);
+    }
   }
   activeTab: string = SETTINGS_TABS.configuration;
   get valuesTab(): string {
@@ -235,6 +243,9 @@ export class FieldSettingsComponent implements OnChanges {
             issue.setting !== 'name' &&
             issue.setting !== 'key' &&
             issue.setting !== 'defaultValue' &&
+            issue.setting !== 'language' &&
+            issue.setting !== 'controlledTerms' &&
+            !issue.setting.startsWith('option-') &&
             issue.tab === this.selectedTab,
         )
         .map((issue) => issue.message)
@@ -277,9 +288,14 @@ export class FieldSettingsComponent implements OnChanges {
   ngOnChanges(): void {
     const first = this.loadedFieldId !== this.field.id;
     if (first) {
-      this.expanded = this.service.fieldDocumentMode();
       this.loadedFieldId = this.field.id;
+      this.expanded = this.service.fieldDocumentMode();
     }
+    if (!this.settingsCreated) return;
+    this.syncFromField(first);
+  }
+
+  private syncFromField(first: boolean): void {
     const editing = this.service.editingField(this.field);
     const groups: Record<string, string> = {
       text: 'textConstraints',

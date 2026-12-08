@@ -191,7 +191,9 @@
         [id]="'field-panel-' + field.id + '-' + valuesTab"
         [attr.aria-labelledby]="'field-tab-' + field.id + '-' + valuesTab"
       >
-        <ng-content select="[field-values]" />
+        @if (fieldValues(); as valuesTemplate) {
+          <ng-container [ngTemplateOutlet]="valuesTemplate" />
+        }
         @if (accepts('textLength')) {
           <div class="settings">
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
@@ -435,6 +437,17 @@
             @if (error) {
               <p role="alert">{{ error }}</p>
             }
+          </div>
+        }
+        @if (
+          error &&
+          !accepts('textLength') &&
+          !accepts('numericBounds') &&
+          !accepts('temporalPrecision') &&
+          !accepts('mediaDimensions')
+        ) {
+          <div class="settings">
+            <p role="alert">{{ error }}</p>
           </div>
         }
       </section>

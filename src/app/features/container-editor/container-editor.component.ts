@@ -143,11 +143,14 @@ export class ContainerEditorComponent {
     // Native dialog cancellation is the key's default action, after it bubbles. A hovered
     // insertion zone behind the modal must not consume Escape before the browser can close it.
     if (event.composedPath().some((node) => node instanceof HTMLDialogElement && node.matches(':modal'))) return;
+    const root = this.host.nativeElement.getRootNode();
+    const designer = root instanceof ShadowRoot ? root.host : this.host.nativeElement;
+    const insideDesigner = event.composedPath().includes(designer);
     const shown = this.container().children.find(
       (child) =>
         this.dismissedInsertion() !== child.id &&
         (this.insertZone(child.id)?.matches(':hover, :focus-within') ||
-          (this.cannotHover && this.service.selectedField() === child.id)),
+          (insideDesigner && this.cannotHover && this.service.selectedField() === child.id)),
     );
     if (!shown) return;
     event.preventDefault();

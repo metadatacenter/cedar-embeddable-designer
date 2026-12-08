@@ -22,8 +22,28 @@ export function hostFindings(
             .split('/')
             .map((part) => part.replaceAll('~1', '/').replaceAll('~0', '~'))
         : [];
+    let setting: string | undefined;
+    let tab = 'Display';
+    if (
+      fieldDocument &&
+      node?.kind === 'field' &&
+      parts[0] === 'items' &&
+      descriptorOf(fieldView(node).type).deployment === 'alwaysMultiple'
+    ) {
+      parts = parts.slice(1);
+    }
     while (!node && parts[0] === 'properties' && parts.length > 1) {
       const keys = childKeys(container.children.map(keyedChild), container.kind);
+      if (parts[1] === '@context' && parts[2] === 'properties' && parts[3]) {
+        const child = container.children[keys.indexOf(parts[3])];
+        if (!child) break;
+        node = child;
+        path.push(child.id);
+        setting = 'propertyIri';
+        tab = 'Configuration';
+        parts = [];
+        break;
+      }
       const child = container.children[keys.indexOf(parts[1])];
       if (!child) break;
       node = child;
@@ -38,7 +58,11 @@ export function hostFindings(
           break;
         }
         parts = parts.slice(1);
-      } else if (repeated && !['minItems', 'maxItems'].includes(parts[0])) {
+      } else if (
+        repeated &&
+        !['minItems', 'maxItems'].includes(parts[0]) &&
+        !(child.kind === 'element' && parts[0] === 'properties')
+      ) {
         parts = [];
         break;
       }
@@ -49,9 +73,9 @@ export function hostFindings(
     }
     const field = node?.kind === 'field';
     const key = parts.join('/');
-    let setting: string | undefined;
-    let tab = 'Display';
-    if (key === 'schema:name') {
+    if (setting) {
+      // Already mapped (e.g., container @context property IRI).
+    } else if (key === 'schema:name') {
       setting = node ? 'ownName' : 'name';
     } else if (key === 'schema:description') {
       setting = node?.kind === 'element' ? 'ownDescription' : 'description';

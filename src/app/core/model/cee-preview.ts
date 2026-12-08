@@ -44,6 +44,10 @@ export interface CeePreviewConfig {
   readonly defaultLanguage: string;
   /** The language CEE falls back to for a string its chosen map lacks. */
   readonly fallbackLanguage: 'en';
+  /** Optional terminology server base URL forwarded from the designer's configuration. */
+  readonly terminologyBaseUrl?: string;
+  /** Optional external-authority bridge base URL forwarded from the designer's configuration. */
+  readonly bridgeBaseUrl?: string;
 }
 
 export const CEE_PREVIEW_CONFIG: CeePreviewConfig = {
@@ -109,9 +113,10 @@ export function createCeePreview(
   factory: Pick<Document, 'createElement'> = document,
   readOnly = true,
   language = 'en',
+  endpoints: { terminologyBaseUrl?: string; bridgeBaseUrl?: string } = {},
 ): CeePreviewElement {
   const editor = factory.createElement(CEE_PREVIEW_TAG) as CeePreviewElement;
   editor.setAttribute('density', 'compact');
-  editor.config = { ...CEE_PREVIEW_CONFIG, readOnlyMode: readOnly, defaultLanguage: language };
+  editor.config = { ...CEE_PREVIEW_CONFIG, ...endpoints, readOnlyMode: readOnly, defaultLanguage: language };
   return editor;
 }

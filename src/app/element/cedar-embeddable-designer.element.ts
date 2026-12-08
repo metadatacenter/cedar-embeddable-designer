@@ -2,6 +2,7 @@ import { JsonSourcePolicy } from '../core/model/cedar-template';
 import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  booleanAttribute,
   Component,
   DestroyRef,
   EnvironmentInjector,
@@ -12,6 +13,7 @@ import {
   effect,
   inject,
 } from '@angular/core';
+import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
@@ -27,7 +29,7 @@ import {
   CedPreferencesInput,
   CedValidationReport,
 } from '../ced-public-api';
-import { SchemaArtifactValidator } from '../core/model/cedar-model/value-policy';
+import { validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
 import { CedLanguageService } from '../i18n/ced-language.service';
@@ -54,6 +56,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   providers: [
     ...provideCedTranslations(),
     CedLanguageService,
+    FieldLibraryService,
     TemplateService,
     ChildVersionService,
     TerminologyService,
@@ -97,9 +100,9 @@ export class CedarEmbeddableDesignerElementComponent {
    * points at none of the document's problems, since a reader can fix none of them. The validation
    * report still names them all. The field designer takes the same property.
    */
-  @Input()
+  @Input({ transform: booleanAttribute })
   set readOnly(value: boolean) {
-    this.service.validation.setReadOnly(!!value);
+    this.service.validation.setReadOnly(value);
   }
   get readOnly(): boolean {
     return this.service.access.readOnly();
@@ -173,23 +176,23 @@ export class CedarEmbeddableDesignerElementComponent {
   }
 
   /** The template as it now stands, for a host that would rather read than listen. */
-  @Input() get currentTemplate(): object {
+  get currentTemplate(): object {
     return this.cedarTemplate();
   }
 
   @Input() set artifact(data: unknown) {
     this.template = data;
   }
-  @Input() get currentArtifact(): object {
+  get currentArtifact(): object {
     return this.cedarTemplate();
   }
   /** Explicit host loading reports failures instead of retaining a different document silently. */
-  @Input() readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
+  readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
     this.service.loadTemplate(source, options?.preserveView);
-  @Input() readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
-  @Input() readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
-  @Input() readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
-  @Input() get isDirty(): boolean {
+  readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
+  readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
+  readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
+  get isDirty(): boolean {
     return this.service.isDirty() || this.service.validationReport().issues.some((issue) => issue.source === 'draft');
   }
   @Output() dirtyChange = new EventEmitter<boolean>();
@@ -197,21 +200,20 @@ export class CedarEmbeddableDesignerElementComponent {
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }
-  @Input() readonly revealValidationFinding = (location: string): boolean =>
-    this.service.revealValidationFinding(location);
-  @Input() get validationReport(): CedValidationReport {
+  readonly revealValidationFinding = (location: string): boolean => this.service.revealValidationFinding(location);
+  get validationReport(): CedValidationReport {
     return JsonSourcePolicy.clone(this.service.validationReport());
   }
-  @Input() get canSave(): boolean {
-    return this.validationReport.canSave;
+  get canSave(): boolean {
+    return this.service.validationReport().canSave;
   }
-  @Input() readonly validate = (): CedValidationReport => JsonSourcePolicy.clone(this.service.validate());
+  readonly validate = (): CedValidationReport => JsonSourcePolicy.clone(this.service.validate());
   /**
    * The CEDAR meta-schema's verdict on any schema artifact, not only the open one. A host checks with
    * it the exact payload it is about to store, which may hold content the designer never loaded.
    */
-  @Input() readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
-    JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
+  readonly validateArtifact = (artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict =>
+    validateSchemaArtifact(artifact, kind);
   @Output() validationChange = new EventEmitter<CedValidationReport>();
   @Output() artifactChange = new EventEmitter<object>();
   @Output() templateChange = new EventEmitter<object>();
@@ -254,15 +256,15 @@ export class CedarEmbeddableDesignerElementComponent {
       () => {
         // A loaded document can be editable before it is serializable. The
         // validation report communicates that state; never publish an old artifact.
-        let artifact: object;
+        let json: object;
         try {
-          artifact = this.cedarTemplate();
+          json = this.service.templateJson();
         } catch {
           return;
         }
         // Each public channel owns its snapshot, including synchronous subscribers.
-        this.templateChange.emit(JsonSourcePolicy.clone(artifact));
-        this.artifactChange.emit(artifact);
+        if (this.templateChange.observed) this.templateChange.emit(JsonSourcePolicy.clone(json));
+        if (this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(json));
       },
       {
         injector: inject(EnvironmentInjector),

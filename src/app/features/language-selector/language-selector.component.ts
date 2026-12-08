@@ -31,6 +31,7 @@ function languageOptions(locale: string, english: boolean): readonly { code: str
     <label
       >{{ 'languageSelector.label' | translate }}
       <select
+        data-setting="language"
         [attr.aria-label]="'languageSelector.label' | translate"
         [disabled]="locked()"
         [ngModel]="value()"
@@ -84,8 +85,8 @@ export class LanguageSelectorComponent {
     this.value() && !LANGUAGES.some((l) => l.code === this.value()) ? this.value() : '',
   );
   readonly error = computed(() => {
-    const field = this.field();
-    return field ? this.service.settingError(field.id, 'language') : null;
+    const id = this.field()?.id ?? this.container()?.id;
+    return id !== undefined ? this.service.settingError(id, 'language') : null;
   });
   private readonly service = inject(TemplateService);
   /** Whether the artifact's own definition is locked: it is published, or inside a published element. */

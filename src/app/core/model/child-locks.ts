@@ -44,3 +44,18 @@ export function childLocks(root: ContainerDraft, id: number): ChildLocks {
   const placement = path.slice(0, -1).some(publishedChild);
   return { placement, definition: placement || publishedChild(node) };
 }
+
+/** Precompute locks for every descendant node in one linear tree walk. */
+export function allChildLocks(root: ContainerDraft): ReadonlyMap<number, ChildLocks> {
+  const locks = new Map<number, ChildLocks>();
+  const visit = (container: ContainerDraft, ancestorPublished: boolean) => {
+    for (const child of container.children) {
+      const ownPublished = publishedChild(child);
+      const definition = ancestorPublished || ownPublished;
+      locks.set(child.id, { placement: ancestorPublished, definition });
+      if (child.kind === 'element') visit(child.definition, definition);
+    }
+  };
+  visit(root, false);
+  return locks;
+}

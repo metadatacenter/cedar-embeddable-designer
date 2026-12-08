@@ -159,13 +159,22 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
    */
   addEventListener(
     type: 'preferencesChange',
-    listener: (event: CustomEvent<CedPreferences>) => void,
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedPreferences>) => unknown) | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'preferencesChange',
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedPreferences>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
   ): void;
   /** Host-owned repository search and artifact retrieval. Replaceable between documents. */
   childSource: CedChildSource | null;
   /** A template or element document. The legacy property name remains supported. */
   template: CedJsonObject | string | null;
+  /**
+   * Assign a CEDAR template or element as JSON or YAML. Unreadable input is logged to the console
+   * rather than thrown, preserving the open document (use `loadArtifact` when failures must throw).
+   */
   artifact: CedJsonObject | string | null;
   /** Load a document synchronously; throws if it cannot be read. */
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
@@ -178,8 +187,13 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   readonly isDirty: boolean;
   addEventListener(
     type: 'dirtyChange',
-    listener: (event: CustomEvent<boolean>) => void,
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'dirtyChange',
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
   ): void;
   /** Findings for the current accepted artifact; replaced by assignment, cleared by an accepted edit or load. */
   set validationFindings(findings: CedHostFinding[]);
@@ -195,26 +209,61 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   validateArtifact(artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict;
   addEventListener(
     type: 'validationChange',
-    listener: (event: CustomEvent<CedValidationReport>) => void,
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedValidationReport>) => unknown) | null,
     options?: boolean | AddEventListenerOptions,
   ): void;
+  removeEventListener(
+    type: 'validationChange',
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedValidationReport>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  /** The complete open artifact. May throw for an invalid draft; check `canSave` first. */
   readonly currentArtifact: CedJsonObject;
+  /** Legacy alias of `currentArtifact`. May throw for an invalid draft; check `canSave` first. */
   readonly currentTemplate: CedTemplate;
   addEventListener(
     type: 'templateChange' | 'artifactChange',
-    listener: (event: CustomEvent<CedTemplate>) => void,
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedTemplate>) => unknown) | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'templateChange' | 'artifactChange',
+    listener: ((this: CedarEmbeddableDesignerElement, event: CustomEvent<CedTemplate>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
   addEventListener(
     type: string,
-    listener: EventListenerOrEventListenerObject,
+    listener: EventListenerOrEventListenerObject | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
   ): void;
 }
 
 declare global {
+  interface Window {
+    /** Promise for the page-wide CED Angular bootstrap that claimed registration. */
+    cedarEmbeddableDesignerBootstrap?: Promise<unknown>;
+    /** Version of the CED bundle that won the page-wide bootstrap slot. */
+    cedarEmbeddableDesignerVersion?: string;
+  }
+
   interface HTMLElementTagNameMap {
     'cedar-embeddable-designer': CedarEmbeddableDesignerElement;
+    'cedar-embeddable-field-designer': CedarEmbeddableFieldDesignerElement;
   }
 }
 
@@ -292,7 +341,19 @@ export interface CedArtifactVerdict {
   findings: CedArtifactFinding[];
   structurallyValid: boolean;
   canSave: boolean;
+  valid: boolean;
+  /** Compatibility alias of `valid`. */
   isValid: boolean;
+}
+
+/** One semantic membership or existence check outcome in a designer validation report. */
+export interface CedSemanticCheck {
+  nodeId: number;
+  path: number[];
+  iri: string;
+  code: string;
+  message: string;
+  status: 'passed' | 'failed' | 'notChecked' | 'unavailable';
 }
 
 export interface CedValidationReport {
@@ -302,14 +363,7 @@ export interface CedValidationReport {
    */
   superseded?: CedSupersededShape[];
   /** Semantic coverage is independent of local consistency and save permission. */
-  semanticChecks?: Array<{
-    nodeId: number;
-    path: number[];
-    iri: string;
-    code: string;
-    message: string;
-    status: 'passed' | 'failed' | 'notChecked' | 'unavailable';
-  }>;
+  semanticChecks?: CedSemanticCheck[];
   /** Save remains unavailable while bounded pattern checks are running. */
   pendingValidation?: boolean;
   valid: boolean;
@@ -445,6 +499,10 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   /** The language of the field designer's own text, as on `CedarEmbeddableDesignerElement`. */
   get language(): CedLanguage;
   set language(value: CedLanguage | string | null);
+  /**
+   * Assign a CEDAR field as JSON or YAML. Unreadable input is logged to the console rather than
+   * thrown, preserving the open document (use `loadArtifact` when failures must throw).
+   */
   artifact: CedJsonObject | string | null;
   /** Host read-only mode; published definitions are always read only. */
   readOnly: boolean;
@@ -467,22 +525,52 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   validateArtifact(artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict;
   addEventListener(
     type: 'artifactChange',
-    listener: (event: CustomEvent<CedJsonObject>) => void,
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<CedJsonObject>) => unknown) | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'artifactChange',
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<CedJsonObject>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
   ): void;
   addEventListener(
     type: 'dirtyChange',
-    listener: (event: CustomEvent<boolean>) => void,
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'dirtyChange',
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
   ): void;
   addEventListener(
     type: 'validationChange',
-    listener: (event: CustomEvent<CedValidationReport>) => void,
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<CedValidationReport>) => unknown) | null,
+    options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: 'validationChange',
+    listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<CedValidationReport>) => unknown) | null,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  addEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
     options?: boolean | AddEventListenerOptions,
   ): void;
   addEventListener(
     type: string,
     listener: EventListenerOrEventListenerObject | null,
     options?: boolean | AddEventListenerOptions,
+  ): void;
+  removeEventListener<K extends keyof HTMLElementEventMap>(
+    type: K,
+    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
+    options?: boolean | EventListenerOptions,
+  ): void;
+  removeEventListener(
+    type: string,
+    listener: EventListenerOrEventListenerObject | null,
+    options?: boolean | EventListenerOptions,
   ): void;
 }

@@ -25,9 +25,9 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (available() && artifact(); as definition) {
-      <!-- CEF applies its configuration once, so a new language needs a new element. -->
-      @for (language of [language()]; track language) {
-        <cedar-embeddable-field [config]="config()" [fieldObject]="definition" [value]="emptyValue" />
+      <!-- CEF applies its configuration once, so a new language or endpoint config needs a new element. -->
+      @for (config of [config()]; track configKey()) {
+        <cedar-embeddable-field [config]="config" [fieldObject]="definition" [value]="emptyValue" />
       }
     } @else {
       <input
@@ -77,6 +77,7 @@ export class FieldSummaryComponent {
     defaultLanguage: this.language(),
     fallbackLanguage: 'en',
   }));
+  readonly configKey = computed(() => JSON.stringify(this.config()));
   /** The translation key of the placeholder, or nothing for a type without a description. */
   readonly placeholder = computed(() =>
     this.field().temporal?.type === 'xsd:dateTime'

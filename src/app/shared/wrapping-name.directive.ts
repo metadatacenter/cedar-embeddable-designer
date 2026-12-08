@@ -43,7 +43,30 @@ export class WrappingNameDirective {
     element.addEventListener('keydown', keydown);
     const observer = nativeSizing || typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize);
     observer?.observe(element);
-    if (!nativeSizing) afterEveryRender(resize);
+    if (!nativeSizing) {
+      afterEveryRender({
+        earlyRead: () => {
+          const width = element.getBoundingClientRect().width;
+          if (!width) return null;
+          const key = `${width}:${element.value}`;
+          if (key === previous) return null;
+          return key;
+        },
+        write: (key) => {
+          if (!key) return false;
+          previous = key;
+          element.rows = 1;
+          return true;
+        },
+        mixedReadWrite: (reset) => {
+          if (!reset) return;
+          const style = getComputedStyle(element);
+          const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+          const line = parseFloat(style.lineHeight);
+          if (line > 0) element.rows = Math.max(1, Math.ceil((element.scrollHeight - padding) / line));
+        },
+      });
+    }
     inject(DestroyRef).onDestroy(() => {
       observer?.disconnect();
       element.removeEventListener('input', input, true);

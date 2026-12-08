@@ -4,7 +4,12 @@ import { CedarEmbeddableFieldDesignerElementComponent } from './app/element/ceda
 import { appConfig } from './app/app.config';
 import { DevHostComponent } from './app/app.component.dev';
 import { CedarEmbeddableDesignerElementComponent } from './app/element/cedar-embeddable-designer.element';
-import { defineCustomElementOnce } from './app/custom-element';
+import {
+  CEFD_CUSTOM_ELEMENT_NAME,
+  createDesignerCustomElement,
+  createFieldDesignerCustomElement,
+  defineCustomElementOnce,
+} from './app/custom-element';
 
 /**
  * The standalone application, for `ng serve`.
@@ -16,12 +21,17 @@ import { defineCustomElementOnce } from './app/custom-element';
 bootstrapApplication(DevHostComponent, appConfig)
   .then((application) => {
     defineCustomElementOnce(
-      () => createCustomElement(CedarEmbeddableFieldDesignerElementComponent, { injector: application.injector }),
+      () =>
+        createFieldDesignerCustomElement(
+          createCustomElement(CedarEmbeddableFieldDesignerElementComponent, { injector: application.injector }),
+        ),
       customElements,
-      'cedar-embeddable-field-designer',
+      CEFD_CUSTOM_ELEMENT_NAME,
     );
     defineCustomElementOnce(() =>
-      createCustomElement(CedarEmbeddableDesignerElementComponent, { injector: application.injector }),
+      createDesignerCustomElement(
+        createCustomElement(CedarEmbeddableDesignerElementComponent, { injector: application.injector }),
+      ),
     );
   })
   .catch((error: unknown) => console.error(error));

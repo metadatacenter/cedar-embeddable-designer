@@ -64,6 +64,7 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
 it('starts with a type chooser and rejects unknown types without losing edits', () => {
   const { editor } = create();
   expect(editor.currentArtifact).toBeNull();
+  expect(editor.validationReport.valid).toBe(false);
   expect(editor.canSave).toBe(false);
   editor.newArtifact('text');
   name(editor);
@@ -241,3 +242,38 @@ for (const type of ['text', 'number', 'date', 'controlledTerms'] as CedFieldType
     expect(editor.currentArtifact).toEqual(loaded);
   });
 }
+
+it('coerces HTML boolean read-only attributes and avoids touching localStorage on mount', () => {
+  localStorage.clear();
+  const { fixture, editor } = create('text');
+  fixture.componentRef.setInput('readOnly', '');
+  expect(editor.readOnly).toBe(true);
+  fixture.componentRef.setInput('readOnly', 'false');
+  expect(editor.readOnly).toBe(false);
+  expect(localStorage.getItem('ced-field-library-v1')).toBeNull();
+});
+
+it('matches CED contract: non-throwing artifact setter and artifactChange on read-only/published loads', () => {
+  const { fixture, editor } = create('text');
+  name(editor);
+  const valid = editor.currentArtifact as Record<string, unknown>;
+  const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(() => {
+    editor.artifact = 'not a field';
+  }).not.toThrow();
+  expect(errorSpy).toHaveBeenCalled();
+  expect(editor.currentArtifact).toEqual(valid);
+  errorSpy.mockRestore();
+
+  const received: object[] = [];
+  editor.artifactChange.subscribe((artifact) => received.push(artifact));
+  const published = { ...valid, 'bibo:status': 'bibo:published' };
+  editor.loadArtifact(published);
+  fixture.detectChanges();
+  TestBed.tick();
+  expect(editor.readOnly).toBe(true);
+  expect(editor.canSave).toBe(false);
+  expect(editor.validationReport.valid).toBe(true);
+  expect(received).toHaveLength(1);
+  expect(received[0]).toEqual(published);
+});

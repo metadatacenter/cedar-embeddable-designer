@@ -139,7 +139,12 @@ export class FieldTypePickerComponent {
     // retargeted at its host, so the dropdown would close on its own opening click.
     const insideDropdown = event
       .composedPath()
-      .some((node) => node instanceof Element && node.matches('.library-dropdown-container'));
+      .some(
+        (node) =>
+          node instanceof Element &&
+          this.host.nativeElement.contains(node) &&
+          node.matches('.library-dropdown-container'),
+      );
     if (!insideDropdown) {
       this.showDropdown.set(false);
       this.searchText = '';

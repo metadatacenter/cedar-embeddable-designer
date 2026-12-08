@@ -161,11 +161,13 @@ export function inspectDocument(
 
     // A blank or repeated key of a child's own is reported below, so the keys are read leniently.
     const keys = childKeys(container.children.map(keyedChild), container.kind);
-    for (const node of container.children) {
-      const key = keys[container.children.indexOf(node)];
+    const keyCounts = new Map<string, number>();
+    for (const key of keys) keyCounts.set(key, (keyCounts.get(key) ?? 0) + 1);
+    for (const [index, node] of container.children.entries()) {
+      const key = keys[index];
       const keyError =
         childKeyError(key, node.kind === 'field' && fieldView(node).type === 'attributeValue', t, container.kind) ??
-        (keys.filter((candidate) => candidate === key).length > 1 ? t('validation.key.duplicate') : null);
+        ((keyCounts.get(key) ?? 0) > 1 ? t('validation.key.duplicate') : null);
       if (keyError)
         add(
           node.id,
@@ -235,7 +237,7 @@ export function inspectDocument(
             );
         });
       }
-      for (const issue of fieldValidationIssues(field, t))
+      for (const issue of fieldValidationIssues(field, t, node.definition))
         add(
           node.id,
           issueLabel(node),
@@ -247,7 +249,11 @@ export function inspectDocument(
           field.name,
           issue.rule,
         );
-      if (descriptorOf(field.type).deployment !== 'static') {
+      const deployment = descriptorOf(field.type).deployment;
+      const checkOccurrences =
+        deployment !== 'static' &&
+        (field.allowMultiple || deployment === 'alwaysMultiple' || field.minItems != null || field.maxItems != null);
+      if (checkOccurrences) {
         try {
           buildTemplate({
             name: 'Validation',

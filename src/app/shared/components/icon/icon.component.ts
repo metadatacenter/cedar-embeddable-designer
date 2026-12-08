@@ -2,6 +2,8 @@ import { Component, Input, inject } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { getIcon, iconStyle } from '@org.metadatacenter/cedar-design-tokens/icons';
 
+const trustedIconCache = new WeakMap<DomSanitizer, Map<string, SafeHtml>>();
+
 @Component({
   selector: 'app-icon',
   standalone: true,
@@ -38,7 +40,18 @@ export class IconComponent {
     return getIcon(this.key);
   }
   get body(): SafeHtml {
-    // Only geometry from the shared, build-validated registry is trusted.
-    return this.sanitizer.bypassSecurityTrustHtml(this.definition.body);
+    const raw = this.definition.body;
+    let byBody = trustedIconCache.get(this.sanitizer);
+    if (!byBody) {
+      byBody = new Map();
+      trustedIconCache.set(this.sanitizer, byBody);
+    }
+    let trusted = byBody.get(raw);
+    if (!trusted) {
+      // Only geometry from the shared, build-validated registry is trusted.
+      trusted = this.sanitizer.bypassSecurityTrustHtml(raw);
+      byBody.set(raw, trusted);
+    }
+    return trusted;
   }
 }

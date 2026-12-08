@@ -1,9 +1,25 @@
+import { CSP_NONCE } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { createCustomElement } from '@angular/elements';
 import { CedarEmbeddableFieldDesignerElementComponent } from './app/element/cedar-embeddable-field-designer.element';
 import { appConfig } from './app/app.config';
 import { CedarEmbeddableDesignerElementComponent } from './app/element/cedar-embeddable-designer.element';
-import { CED_CUSTOM_ELEMENT_NAME, defineCustomElementOnce } from './app/custom-element';
+import {
+  CED_CUSTOM_ELEMENT_NAME,
+  CEFD_CUSTOM_ELEMENT_NAME,
+  CedarDesignerBootstrapState,
+  bootstrapCedarDesignerOnce,
+  createDesignerCustomElement,
+  createFieldDesignerCustomElement,
+  defineCustomElementOnce,
+  resolveCspNonce,
+} from './app/custom-element';
+import pkg from '../package.json';
+
+const scriptNonce =
+  typeof document !== 'undefined' && document.currentScript instanceof HTMLScriptElement
+    ? document.currentScript.nonce || document.currentScript.getAttribute('nonce')
+    : null;
 
 /**
  * Register the designer as a custom element, and do nothing else.
@@ -11,23 +27,41 @@ import { CED_CUSTOM_ELEMENT_NAME, defineCustomElementOnce } from './app/custom-e
  * `createApplication` rather than `bootstrapApplication`: nothing on the page is
  * bootstrapped by us. The host decides where and when a `<cedar-embeddable-designer>`
  * appears, and the application exists only to give the element an injector.
- *
- * This entry point used to bootstrap the standalone application and register the
- * element from the `.then` of that bootstrap, which made the element a side effect
- * of mounting an app the host never asked for. A page without `<app-root>` failed
- * the bootstrap outright, so the `.then` never ran and the element was never
- * defined — the demo page could not have worked. The standalone application now
- * has its own entry point in `main.dev.ts`.
  */
-createApplication(appConfig)
-  .then((application) => {
-    defineCustomElementOnce(
-      () => createCustomElement(CedarEmbeddableFieldDesignerElementComponent, { injector: application.injector }),
-      customElements,
-      'cedar-embeddable-field-designer',
-    );
-    defineCustomElementOnce(() =>
-      createCustomElement(CedarEmbeddableDesignerElementComponent, { injector: application.injector }),
-    );
-  })
-  .catch((error: unknown) => console.error(`<${CED_CUSTOM_ELEMENT_NAME}> failed to register`, error));
+bootstrapCedarDesignerOnce(
+  window as Window & CedarDesignerBootstrapState,
+  () => {
+    (window as Window & CedarDesignerBootstrapState).cedarEmbeddableDesignerVersion = pkg.version;
+    const nonce = resolveCspNonce(typeof document === 'undefined' ? undefined : document, scriptNonce);
+    const config = nonce
+      ? { ...appConfig, providers: [...appConfig.providers, { provide: CSP_NONCE, useValue: nonce }] }
+      : appConfig;
+    return createApplication(config).then((application) => {
+      const definedField = defineCustomElementOnce(
+        () =>
+          createFieldDesignerCustomElement(
+            createCustomElement(CedarEmbeddableFieldDesignerElementComponent, { injector: application.injector }),
+          ),
+        customElements,
+        CEFD_CUSTOM_ELEMENT_NAME,
+      );
+      const definedDesigner = defineCustomElementOnce(
+        () =>
+          createDesignerCustomElement(
+            createCustomElement(CedarEmbeddableDesignerElementComponent, { injector: application.injector }),
+          ),
+        customElements,
+        CED_CUSTOM_ELEMENT_NAME,
+      );
+      if (!definedField && !definedDesigner) {
+        application.destroy();
+      }
+      return application;
+    });
+  },
+  (error: unknown) => console.error(`<${CED_CUSTOM_ELEMENT_NAME}> failed to register`, error),
+  () =>
+    typeof customElements !== 'undefined' &&
+    Boolean(customElements.get(CED_CUSTOM_ELEMENT_NAME)) &&
+    Boolean(customElements.get(CEFD_CUSTOM_ELEMENT_NAME)),
+);

@@ -21,10 +21,13 @@ export class FieldLibraryService {
       // An unreadable library stays as stored. Saving would replace it with the empty one.
       return;
     }
+    let persisted = JsonSourcePolicy.stringify({ libraries: this.libraries(), fields: this.fields() });
     effect(() => {
-      const state = { libraries: this.libraries(), fields: this.fields() };
+      const serialized = JsonSourcePolicy.stringify({ libraries: this.libraries(), fields: this.fields() });
+      if (serialized === persisted) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JsonSourcePolicy.stringify(state));
+        localStorage.setItem(STORAGE_KEY, serialized);
+        persisted = serialized;
       } catch {
         // Storage is full or refused. The next change tries again.
       }

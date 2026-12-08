@@ -11,6 +11,7 @@
         [value]="draft()"
         [disabled]="locked()"
         [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="error() ? 'default-value-error-' + field().id : null"
         (input)="editNative(control.value)"
       ></textarea>
     } @else {
@@ -25,12 +26,13 @@
         [attr.inputmode]="field().type === 'number' ? 'decimal' : null"
         [disabled]="locked()"
         [attr.aria-invalid]="!!error()"
+        [attr.aria-describedby]="error() ? 'default-value-error-' + field().id : null"
         (input)="editNative(control.value)"
       />
     }
   </div>
   @if (error()) {
-    <p role="alert" class="ced-field-error">{{ error() }}</p>
+    <p [id]="'default-value-error-' + field().id" role="alert" class="ced-field-error">{{ error() }}</p>
   }
 } @else if (available() || allowsControlledTerms()) {
   <div class="default-value-row">
@@ -43,6 +45,10 @@
           type="text"
           readonly
           [attr.aria-label]="'defaultValue.label' | translate"
+          [attr.aria-invalid]="!!error()"
+          [attr.aria-describedby]="
+            error() && !pickerOpen() && !editorReportsError() ? 'default-value-error-' + field().id : null
+          "
           [value]="controlledDefaultLabel()"
         />
       } @else {
@@ -116,7 +122,7 @@
     <p role="status" class="default-help">{{ 'defaultValue.checkingTerm' | translate }}</p>
   }
   @if (error() && !pickerOpen() && !editorReportsError()) {
-    <p role="alert" class="ced-field-error">{{ error() }}</p>
+    <p [id]="'default-value-error-' + field().id" role="alert" class="ced-field-error">{{ error() }}</p>
   }
 } @else {
   <p role="status" class="default-help">{{ 'defaultValue.editorUnavailable' | translate }}</p>

@@ -1114,5 +1114,69 @@ describe('ChildVersionService', () => {
       expect(listing).toHaveBeenCalledWith({ id: iri('v120'), type: 'field' }, expect.anything());
       expect(versions.documentSignature()).toContain('1.2.0');
     });
+
+    it('refuses to save a child with validation errors and rejects an unpublished answer to publish', async () => {
+      const { source } = repository({ newestPublished: true, readable: true, lookupFails: false, verdict: 'none' });
+      const save = vi.fn(async (child: CedJsonObject) => ({
+        ...child,
+        '@id': 'https://repo.metadatacenter.org/template-fields/stored-draft',
+        'bibo:status': 'bibo:draft',
+      }));
+      service.childSource.set({ ...source, save });
+      TestBed.tick();
+
+      const id = service.fields()[0].id;
+      service.setSettingsError(id, 'regex', 'Bad regex');
+      expect(versions.canSave(id)).toBe(false);
+      await versions.save(id, false);
+      expect(save).not.toHaveBeenCalled();
+
+      service.setSettingsError(id, 'regex', null);
+      expect(versions.canSave(id)).toBe(true);
+      await versions.save(id, true);
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(versions.failures().get(id)).toBe('The host returned something other than an artifact.');
+    });
+
+    it('passes matching minted @id in document and replacement during compatibility assessment', async () => {
+      const { source } = repository({ newestPublished: true, readable: true, lookupFails: false, verdict: 'none' });
+      const seen: { docId: unknown; repId: unknown }[] = [];
+      const id = holding('linked', {
+        ...source,
+        compatibility: async (_current, _candidate, options) => {
+          seen.push({ docId: options.document['@id'], repId: options.replacement['@id'] });
+          return { compatible: true };
+        },
+      });
+      versions.refresh(id);
+      await settle();
+      expect(seen).toHaveLength(1);
+      expect(seen[0].docId).toBe(seen[0].repId);
+    });
+
+    it('resets lookups on preserveView reload and aborts in-flight lookups on destroy', async () => {
+      const { source } = repository({ newestPublished: true, readable: true, lookupFails: false, verdict: 'none' });
+      const signals: AbortSignal[] = [];
+      const id = holding('linked', {
+        ...source,
+        versions: (_ref, { signal }) => {
+          signals.push(signal);
+          return new Promise(() => undefined);
+        },
+      });
+      versions.refresh(id);
+      expect(signals).toHaveLength(1);
+      expect(signals[0].aborted).toBe(false);
+
+      const snapshot = service.templateJson();
+      service.loadTemplate(snapshot, true);
+      TestBed.tick();
+      expect(signals[0].aborted).toBe(true);
+
+      versions.refresh(id);
+      expect(signals).toHaveLength(2);
+      TestBed.resetTestingModule();
+      expect(signals[1].aborted).toBe(true);
+    });
   });
 });

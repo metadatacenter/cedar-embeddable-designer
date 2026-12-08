@@ -374,9 +374,19 @@ describe('TemplateService', () => {
     service.customFields.set([custom]);
     service.addCustomFieldToTemplate(custom, 0);
     const copy = service.fields()[0];
-    // A library copy takes its name and description as its display name and description, and its
-    // name as its key; Title is a sibling's already, so that key waits as a reported edit.
-    expect({ ...copy, id: definition.id, customFieldId: undefined, libraryId: undefined }).toEqual({
+    // A library copy takes its name and description as its display name and description, mints a
+    // fresh identity, and takes its name as its key; Title is a sibling's already, so that key waits
+    // as a reported edit.
+    expect(copy.atId).not.toBe(definition.atId);
+    expect(copy.propertyIri).not.toBe(definition.propertyIri);
+    expect({
+      ...copy,
+      id: definition.id,
+      atId: definition.atId,
+      propertyIri: definition.propertyIri,
+      customFieldId: undefined,
+      libraryId: undefined,
+    }).toEqual({
       ...definition,
       deploymentName: undefined,
       displayLabel: definition.name,
@@ -1111,5 +1121,65 @@ describe('the view around the document', () => {
     expect(service.session.activeId()).toBe(root().id);
     expect(service.selectedField()).toBeNull();
     expect(service.collapsedElements().size).toBe(0);
+  });
+
+  it('does not throw in childKey or preserveView reload when siblings temporarily share a key', () => {
+    service.resetTemplate('template', true);
+    const [first, second] = service.fields();
+    const valid = service.templateJson();
+    service.updateFieldSettings(second.id, { deploymentName: first.deploymentName });
+    expect(() => service.childKey(first.id)).not.toThrow();
+    expect(() => service.childKey(second.id)).not.toThrow();
+    expect(() => service.loadTemplate(valid, true)).not.toThrow();
+  });
+
+  it('clears held draft errors on a child when replaceChildren replaces it', () => {
+    service.resetTemplate('template', true);
+    const first = service.fields()[0];
+    const replacement = {
+      ...(fieldToJson(first) as CedJsonObject),
+      '@id': 'https://repo.metadatacenter.org/template-fields/replaced',
+      'bibo:status': 'bibo:published',
+      'pav:version': '2.0.0',
+    };
+    service.setSettingsError(first.id, 'regex', 'Bad regex');
+    expect(service.validationReport().issues.some((i) => i.nodeId === first.id && i.setting === 'regex')).toBe(true);
+    service.replaceChildren([{ id: first.id, type: 'field', artifact: replacement }]);
+    expect(service.validationReport().issues.some((i) => i.nodeId === first.id && i.setting === 'regex')).toBe(false);
+  });
+
+  it('mints fresh field identity when inserting a custom field twice, clears selectedField on deleteChild, and guards moveField bounds', () => {
+    service.resetTemplate('template', false);
+    const custom = {
+      id: 99,
+      libraryId: 1,
+      definition: {
+        id: 1,
+        type: 'text',
+        name: 'Reusable',
+        atId: 'https://repo.metadatacenter.org/template-fields/reusable-template',
+        propertyIri: 'https://schema.metadatacenter.org/properties/reusable-prop',
+        status: 'optional',
+        options: [],
+        defaultValue: { kind: 'none' as const },
+        allowMultiple: false,
+      },
+    };
+    service.addCustomFieldToTemplate(custom, 0);
+    service.addCustomFieldToTemplate(custom, 1);
+    const [a, b] = service.fields();
+    expect(a.atId).not.toBe(b.atId);
+    expect(a.propertyIri).not.toBe(b.propertyIri);
+
+    service.moveField(-1, 0);
+    service.moveField(0, 99);
+    expect(service.fields().map((f) => f.id)).toEqual([a.id, b.id]);
+
+    const elId = service.addElement(service.session.document().id);
+    service.addField('text', 0, elId);
+    const childId = service.selectedField()!;
+    expect(service.deleteChild(elId)).toBe(true);
+    expect(service.selectedField()).toBeNull();
+    expect(childId).toBeGreaterThan(0);
   });
 });

@@ -135,6 +135,20 @@ export class ValidationCoordinator {
   private readonly touchedNames = signal<ReadonlySet<number>>(new Set());
   private readonly quietOptions = signal<ReadonlySet<number>>(new Set());
 
+  private lastEvaluated: {
+    document: ContainerDraft;
+    edits: Record<string, Edit>;
+    inputErrors: Record<string, unknown>;
+    checks: Record<string, PendingCheck>;
+    touchedNames: ReadonlySet<number>;
+    quietOptions: ReadonlySet<number>;
+    readOnly: boolean;
+    fieldDocument: boolean;
+    regexRevision: number;
+    langKey: string;
+    result: ReturnType<ValidationCoordinator['evaluate']>;
+  } | null = null;
+
   constructor(
     private readonly session: EditorSession,
     private readonly t: Translate,
@@ -144,7 +158,19 @@ export class ValidationCoordinator {
     session.reconcile = (document) =>
       this.regex.run(() => {
         const next = this.reconcile(document);
-        this.evaluate(next);
+        this.lastEvaluated = {
+          document: next,
+          edits: this.edits(),
+          inputErrors: this.inputErrors(),
+          checks: this.checks(),
+          touchedNames: this.touchedNames(),
+          quietOptions: this.quietOptions(),
+          readOnly: this.readOnly(),
+          fieldDocument: this.session.access.fieldDocument(),
+          regexRevision: this.regexRevision(),
+          langKey: this.t('common.anUnnamedField'),
+          result: this.evaluate(next),
+        };
         return next;
       });
   }
@@ -197,8 +223,47 @@ export class ValidationCoordinator {
     };
   }
   private readonly evaluated = computed(() => {
-    this.regexRevision();
-    return this.regex.run(() => this.evaluate(this.session.document()));
+    const document = this.session.document();
+    const edits = this.edits();
+    const inputErrors = this.inputErrors();
+    const checks = this.checks();
+    const touchedNames = this.touchedNames();
+    const quietOptions = this.quietOptions();
+    const readOnly = this.readOnly();
+    const fieldDocument = this.session.access.fieldDocument();
+    const regexRevision = this.regexRevision();
+    const langKey = this.t('common.anUnnamedField');
+    const cached = this.lastEvaluated;
+    if (
+      cached &&
+      cached.document === document &&
+      cached.edits === edits &&
+      cached.inputErrors === inputErrors &&
+      cached.checks === checks &&
+      cached.touchedNames === touchedNames &&
+      cached.quietOptions === quietOptions &&
+      cached.readOnly === readOnly &&
+      cached.fieldDocument === fieldDocument &&
+      cached.regexRevision === regexRevision &&
+      cached.langKey === langKey
+    ) {
+      return cached.result;
+    }
+    const result = this.regex.run(() => this.evaluate(document));
+    this.lastEvaluated = {
+      document,
+      edits,
+      inputErrors,
+      checks,
+      touchedNames,
+      quietOptions,
+      readOnly,
+      fieldDocument,
+      regexRevision,
+      langKey,
+      result,
+    };
+    return result;
   });
   private readonly draftIssues = computed(() => this.evaluated().draftIssues);
   readonly pendingIssues = computed(() => this.evaluated().pendingIssues);
@@ -211,6 +276,9 @@ export class ValidationCoordinator {
    */
   recordSuperseded(shapes: readonly CedSupersededShape[]): void {
     this.superseded.set(shapes);
+  }
+  supersededShapes(): readonly CedSupersededShape[] {
+    return this.superseded();
   }
   readonly report = computed((): CedValidationReport => {
     const report = this.evaluated().report;
@@ -239,6 +307,7 @@ export class ValidationCoordinator {
   }
 
   reset(touched: number[] = []): void {
+    this.lastEvaluated = null;
     this.regex.dispose();
     this.regex = this.newRegexChecks();
     this.regexRevision.update((value) => value + 1);
@@ -249,6 +318,18 @@ export class ValidationCoordinator {
     this.replaceChecks({});
     this.touchedNames.set(new Set(touched));
     this.quietOptions.set(new Set());
+  }
+
+  /** Discard any held edits, input errors, and checks owned by replaced child nodes. */
+  clearNodes(ids: ReadonlySet<number>): void {
+    const keep = (key: string) => !ids.has(Number(key.slice(0, key.indexOf(':'))));
+    const edits = Object.fromEntries(Object.entries(this.edits()).filter(([key]) => keep(key)));
+    const inputs = Object.fromEntries(Object.entries(this.inputErrors()).filter(([key]) => keep(key)));
+    const checks = Object.fromEntries(Object.entries(this.checks()).filter(([, check]) => !ids.has(check.id)));
+    if (!same(this.edits(), edits)) this.edits.set(edits);
+    if (!same(this.inputErrors(), inputs)) this.inputErrors.set(inputs);
+    if (Object.keys(this.checks()).length !== Object.keys(checks).length) this.replaceChecks(checks);
+    for (const id of ids) this.intents.delete(id);
   }
 
   captureRecovery(): ValidationRecovery {
@@ -536,11 +617,16 @@ export class ValidationCoordinator {
       )
         return false;
       return !(
-        node.kind === 'field' &&
-        setting === 'occurrences' &&
-        !changes?.allowMultiple &&
-        !node.placement.allowMultiple &&
-        descriptorOf(node.definition.type).deployment !== 'alwaysMultiple'
+        (node.kind === 'field' &&
+          setting === 'occurrences' &&
+          !changes?.allowMultiple &&
+          !node.placement.allowMultiple &&
+          descriptorOf(node.definition.type).deployment !== 'alwaysMultiple') ||
+        (node.kind === 'element' &&
+          setting === 'placement' &&
+          !changes?.allowMultiple &&
+          !node.placement.allowMultiple &&
+          (changes === undefined || changes.minItems !== undefined || changes.maxItems !== undefined))
       );
     };
     for (const [key, edit] of Object.entries(edits))

@@ -329,6 +329,8 @@ describe('the settings panels', () => {
     const fixture = TestBed.createComponent(ElementCardComponent);
     fixture.componentRef.setInput('node', node);
     fixture.detectChanges();
+    fixture.componentInstance.toggleExpanded();
+    fixture.detectChanges();
     expect(fixture.componentInstance.tabs.at(-1)).toBe('Version');
     const element = fixture.nativeElement as HTMLElement;
     expect(metadataLabels(element, '-Element-metadata-panel')).not.toContain('Version');
@@ -339,6 +341,8 @@ describe('the settings panels', () => {
   it('give the template a Version tab, and no version or status in its Metadata tab', () => {
     const fixture = TestBed.createComponent(ContainerSettingsComponent);
     fixture.componentRef.setInput('container', service.session.document());
+    fixture.detectChanges();
+    fixture.componentInstance.toggleExpanded();
     fixture.detectChanges();
     expect(fixture.componentInstance.tabs().at(-1)).toBe('Version');
     const element = fixture.nativeElement as HTMLElement;

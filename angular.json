@@ -26,9 +26,7 @@
           "options": {
             "outputPath": "dist/cedar-embeddable-designer",
             "browser": "src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -73,10 +71,7 @@
               "aot": false,
               "optimization": false,
               "extractLicenses": false,
-              "polyfills": [
-                "zone.js",
-                "zone.js/testing"
-              ]
+              "polyfills": ["zone.js", "zone.js/testing"]
             },
             "integration": {
               "outputPath": "dist/integration",
@@ -117,37 +112,23 @@
             "tsConfig": "tsconfig.spec.json",
             "buildTarget": ":build:testing",
             "runner": "vitest",
-            "setupFiles": [
-              "src/test-setup.ts"
-            ],
+            "setupFiles": ["src/test-setup.ts"],
             "providersFile": "src/test-providers.ts",
-            "coverageInclude": [
-              "src/app/**/*.ts"
-            ],
-            "coverageExclude": [
-              "src/**/*.spec.ts",
-              "src/**/*.testing.ts",
-              "src/app/**/*.dev.ts"
-            ],
+            "coverageInclude": ["src/app/**/*.ts"],
+            "coverageExclude": ["src/**/*.spec.ts", "src/**/*.testing.ts", "src/app/**/*.dev.ts"],
             "coverageThresholds": {
               "statements": 82,
               "branches": 76,
               "functions": 83,
               "lines": 84
             },
-            "reporters": [
-              "default",
-              "./scripts/test-monitor-vitest.mjs"
-            ]
+            "reporters": ["default", "./scripts/test-monitor-vitest.mjs"]
           }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": [
-              "src/**/*.ts",
-              "src/**/*.html"
-            ]
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
           }
         },
         "build-app": {
@@ -155,9 +136,7 @@
           "options": {
             "outputPath": "dist/cedar-embeddable-designer-dev",
             "browser": "src/main.dev.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -193,10 +172,7 @@
               "aot": false,
               "optimization": false,
               "extractLicenses": false,
-              "polyfills": [
-                "zone.js",
-                "zone.js/testing"
-              ]
+              "polyfills": ["zone.js", "zone.js/testing"]
             }
           },
           "defaultConfiguration": "production"
