@@ -223,13 +223,29 @@ export class AppComponent {
   }
 
   /**
+   * Whether `ancestor` contains `target`, crossing shadow roots so a light-DOM host wrapper
+   * (such as `<main tabindex="-1">`) is still recognized as an ancestor of a shadow-DOM menu.
+   */
+  private containsThroughShadow(ancestor: Node, target: Node): boolean {
+    let current: Node | null = target;
+    while (current) {
+      if (ancestor.contains(current)) return true;
+      const root = current.getRootNode();
+      current = root instanceof ShadowRoot ? root.host : null;
+    }
+    return false;
+  }
+
+  /**
    * Tabbing out of the user menu closes it. Only a move to another control counts: a pointer press
-   * outside is `handleClickOutside`'s, and Safari blurs the trigger without a target when a menu item
-   * is pressed, which must not close the menu before the item's click arrives.
+   * outside is `handleClickOutside`'s, and Safari (or a click on non-focusable menu padding) blurs
+   * the trigger to no element or to a focusable ancestor such as a host `<main tabindex="-1">`,
+   * which must not close the menu before the item's click arrives.
    */
   onUserMenuFocusout(event: FocusEvent): void {
     const next = event.relatedTarget;
-    if (next instanceof Node && !(event.currentTarget as HTMLElement).contains(next))
+    const container = event.currentTarget as HTMLElement;
+    if (next instanceof Node && !container.contains(next) && !this.containsThroughShadow(next, container))
       this.service.showUserMenu.set(false);
   }
 
