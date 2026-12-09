@@ -11,9 +11,9 @@ import { nestFixtureFields } from './support';
  * smallest part: every baseline is a thing someone has to look at again whenever it
  * moves.
  *
- * Ten of them, grouped the way CEE groups its own fixtures — by what a group of field
- * types has in common rather than one per type. Twenty-six near-identical photographs
- * of a card would record the same information twenty-six times and go red together.
+ * Field-type baselines are grouped the way CEE groups its own fixtures — by what a
+ * group of field types has in common rather than one per type, avoiding redundant
+ * near-identical screenshots that go red together.
  *
  * These run in a container and nowhere else. A baseline records a machine's glyph
  * rasterisation as much as the application's rendering, and CEE measured what that
@@ -29,8 +29,8 @@ import { nestFixtureFields } from './support';
  * looks like when CEE is present is `cef-parity.spec.ts`, which compares it against
  * CEF's own rendering instead of against a picture.
  *
- * Settings stay collapsed except for the metadata-tab shot, which masks the
- * generated property IRI while retaining the layout an author sees.
+ * Shots that expand settings mask generated identities where needed while retaining
+ * the layout an author sees.
  */
 import { expect, test, type Page } from '@playwright/test';
 import { openSettings, applyPreset, openDesigner, clickCentred } from './support';
@@ -166,9 +166,8 @@ test.describe('the designer', () => {
   }
 
   /**
-   * The three profiles on one template, which is the only way to see what a preset
-   * actually changes. Basic hides the default value and controlled terms; the other
-   * two show them, and Modular adds elements.
+   * The three profiles on one template: Basic hides controlled terms and elements,
+   * Semantic enables controlled terms, and Modular adds elements.
    */
   for (const preset of ['basic', 'semantic', 'modular'] as const) {
     test(`shows a text field under the ${preset} profile`, async ({ page }) => {
@@ -189,10 +188,7 @@ test.describe('the designer', () => {
     await expect(picker).toHaveScreenshot('palette.png', SHOT);
   });
 
-  /**
-   * One card with everything open, which is the state an author spends the longest in
-   * and the only shot where the settings panels are visible at all.
-   */
+  /** One card with the Metadata settings tab expanded. */
   test('shows a text field with metadata settings expanded', async ({ page }) => {
     await sequentialIdentifiers(page);
     const designer = await designerShowing(page, ['Text']);

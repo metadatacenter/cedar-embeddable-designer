@@ -401,7 +401,6 @@ const tickIn = async (page: Page, heading: string, label: string, on: boolean) =
 };
 
 const LIFECYCLES: readonly Lifecycle[] = [
-  // ── The card's own header ────────────────────────────────────────────────────
   {
     control: 'field name',
     paletteType: 'text',
@@ -410,7 +409,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => card(page).getByLabel('Enter field name', { exact: true }).fill('Text'),
   },
 
-  // ── Configuration, the field's place in its parent ─────────────────────────────
   {
     control: 'key',
     paletteType: 'text',
@@ -495,7 +493,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     whenSet: 'Some help',
   },
 
-  // ── Choice options ──────────────────────────────────────────────────────────
   {
     control: 'an option label',
     paletteType: 'multipleChoice',
@@ -527,7 +524,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
       ),
   },
 
-  // ── A static field's one value ──────────────────────────────────────────────
   {
     control: 'rich text content',
     paletteType: 'richText',
@@ -547,7 +543,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => card(page).getByLabel('YouTube video ID', { exact: true }).fill(''),
   },
 
-  // ── Presentation ────────────────────────────────────────────────────────────
   {
     // The Presentation tab edits the field's own name; a draft's display name follows it.
     control: 'own name',
@@ -557,7 +552,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => setIn(page, 'Presentation', 'Field name', 'Text'),
   },
 
-  // ── Text constraints ────────────────────────────────────────────────────────
   {
     control: 'minimum length',
     paletteType: 'text',
@@ -582,7 +576,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => setIn(page, 'Constraints', 'Regular expression', ''),
   },
 
-  // ── Numeric constraints ─────────────────────────────────────────────────────
   {
     control: 'numeric datatype',
     paletteType: 'number',
@@ -621,7 +614,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => setIn(page, 'Constraints', 'Unit of measure', ''),
   },
 
-  // ── Temporal settings ───────────────────────────────────────────────────────
   {
     control: 'temporal datatype',
     paletteType: 'date',
@@ -657,7 +649,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     },
   },
 
-  // ── Media size ──────────────────────────────────────────────────────────────
   {
     control: 'width',
     paletteType: 'image',
@@ -673,21 +664,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => setIn(page, 'Content', 'Height', ''),
   },
 
-  /*
-   * The two controls a sibling component provides, and only CED's half of them.
-   *
-   * CEF and `<cedar-embeddable-term-picker>` have thorough suites of their own, and
-   * `cef-defaults.spec.ts` already covers what each of twenty types stores and clears
-   * through CEF. None of that is repeated here. What no other suite asks is whether the
-   * value a sibling emits reaches the template, whether undoing it returns the template
-   * exactly rather than merely returning the value, and whether the card still holds its
-   * shape with someone else's component inside it — which is the failure this matrix
-   * exists to catch, and the annotations table proved it is not hypothetical.
-   *
-   * So one row each, not a cross. The constraint row uses the host's picker stub, which
-   * emits what the real picker emits: the claim is that CED accepts it, and the picker's
-   * own behaviour is the picker's business.
-   */
   {
     control: 'a native text default',
     paletteType: 'text',

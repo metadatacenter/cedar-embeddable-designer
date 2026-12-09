@@ -3,13 +3,11 @@ import { NEEDS_PICKER } from './bundle-tags';
 import { openSettings, applyPreset, child, clickCentred, currentTemplate, openDesigner } from './support';
 
 /**
- * Choosing what constrains a field, which is the designer's reason to exist.
+ * Controlled-term constraint authoring across the `<cedar-embeddable-term-picker>` boundary.
  *
- * The constraint reached no template at all until the model library took over
- * serialization — the panel collected an ontology, a branch or a value set and
- * the exporter dropped every one of them. What fills the panel is
- * `<cedar-embeddable-term-picker>`, a sibling component the host loads, so these tests stub
- * it: what is under test is the designer's half of that contract.
+ * The picker is a sibling component the host loads, so these tests stub it and verify
+ * the designer's half of the contract: presenting the panel, writing picked constraints
+ * and version pins into the template, and validating defaults against them.
  */
 
 /** Add a controlled-term field and open its constraint panel. */

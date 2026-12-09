@@ -25,14 +25,6 @@ export class PreferencesModalComponent {
     return Object.entries(PALETTE_FIELD_TYPES).map(([key, value]) => ({ key, value }));
   }
 
-  /**
-   * One preference, typed by the key that names it.
-   *
-   * Generic rather than `(key: string, value: any)` with a cast at the call. The
-   * cast is what let a typo compile into a preference nobody has, and what let
-   * `fieldSelectionStyle` — the one key here that is not a boolean — be set to
-   * one. Angular infers the parameter from the literal each template call passes.
-   */
   updatePref<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
     this.service.updatePreference(key, value);
   }

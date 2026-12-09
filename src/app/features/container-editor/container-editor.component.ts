@@ -30,7 +30,6 @@ import { FieldCardComponent } from '../field-card/field-card.component';
 import { FieldTypePickerComponent } from '../field-type-picker/field-type-picker.component';
 import { ElementCardComponent } from '../element-card/element-card.component';
 
-/** The same editing surface serves the root document and every nested element. */
 /** The collapse button's name for a container that has no name yet, by action and kind. */
 const UNNAMED_TOGGLE = {
   collapse: {
@@ -40,6 +39,7 @@ const UNNAMED_TOGGLE = {
   expand: { template: 'containerEditor.expandUnnamed.template', element: 'containerEditor.expandUnnamed.element' },
 } as const;
 
+/** The same editing surface serves the root document and every nested element. */
 @Component({
   selector: 'app-container-editor',
   host: { '(click)': '$event.stopPropagation()' },

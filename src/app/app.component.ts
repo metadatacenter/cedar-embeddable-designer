@@ -20,7 +20,6 @@ import { TemplateService } from './core/services/template.service';
 import { CED_VERSION } from './version';
 import { CLICK_SLOP, nextPresetSize } from './shared/preset-sizes';
 
-// Custom components
 import { IconComponent } from './shared/components/icon/icon.component';
 import { FieldLibrarySidebarComponent } from './features/field-library-sidebar/field-library-sidebar.component';
 import { PreferencesModalComponent } from './features/modals/preferences/preferences.component';
@@ -57,7 +56,6 @@ export class AppComponent {
   readonly service = inject(TemplateService);
   private readonly host = inject(ElementRef<HTMLElement>);
 
-  // Layout & UI states
   readonly showFieldsOverview = signal(true);
   private readonly availableWidth = signal(1280);
   /**

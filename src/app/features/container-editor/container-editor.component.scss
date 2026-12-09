@@ -298,7 +298,7 @@ textarea.template-input--description {
   }
 }
 
-/* The template's own name, identifier, version and description, each in its shared text role. */
+/* The container's own name, version and description, each in its shared text role. */
 .template-input--name {
   width: fit-content;
   font-weight: var(--cedar-font-weight-medium);

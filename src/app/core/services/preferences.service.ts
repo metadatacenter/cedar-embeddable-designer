@@ -7,12 +7,10 @@ import { defaultPreferenceState, readPreferences, writePreferences } from './pre
   providedIn: 'root',
 })
 export class PreferencesService {
-  // Modal Display States
   readonly showPreferencesModal = signal<boolean>(false);
   readonly showPresetDefinitionsModal = signal<boolean>(false);
   readonly showUserMenu = signal<boolean>(false);
 
-  // Preset Definitions
   readonly presetDefinitions = signal<PresetDefinitions>(defaultPreferenceState().presets);
 
   // Start from the same Modular definition used by the profile selector.
@@ -83,14 +81,6 @@ export class PreferencesService {
     return state;
   }
 
-  /**
-   * One preference, typed by the key that names it.
-   *
-   * Generic rather than `(key: keyof UserPreferences, value: any)`, which let
-   * `fieldSelectionStyle` be set to a boolean and `showElements` to a string with
-   * nothing to say so — the signal's own type could not help, because the value
-   * had already been widened by the time it reached the update.
-   */
   updatePreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
     this.preferences.update((prev) => ({
       ...prev,
@@ -138,7 +128,6 @@ export class PreferencesService {
     }));
   }
 
-  // Checks which preset matches current preferences configuration
   getActivePreset(): 'basic' | 'semantic' | 'modular' | null {
     const current = this.preferences();
     const definitions = this.presetDefinitions();
@@ -152,7 +141,6 @@ export class PreferencesService {
 
       if (!matchConfig) continue;
 
-      // Check hidden field types
       const hiddenMatches = Object.keys(FIELD_TYPES).every((key) => {
         const isHiddenInPref = !current.visibleFieldTypes[key];
         const isHiddenInDef = def.hiddenFieldTypes.includes(key);

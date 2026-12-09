@@ -4,7 +4,6 @@
     <p class="ced-field-error" role="alert">{{ service.loadError() }}</p>
   }
   <app-validation-summary />
-  <!-- Header -->
   <header class="app-header">
     <div class="app-header__inner">
       <div class="app-header__brand">
@@ -55,7 +54,6 @@
       </div>
 
       <div class="app-header__actions">
-        <!-- User Menu -->
         <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape and focus leaving from the menu buttons inside it -->
         <div
           class="relative user-menu-container"
@@ -75,7 +73,6 @@
             </div>
           </button>
 
-          <!-- Dropdown -->
           @if (service.showUserMenu()) {
             <div class="user-menu-dropdown">
               <button
@@ -111,7 +108,6 @@
     </div>
   </header>
 
-  <!-- Main Content Area -->
   <div
     class="main-content"
     [class.preview-only]="phonePreview()"
@@ -120,15 +116,12 @@
     [class.has-library]="service.preferences().fieldSelectionStyle === 'sidebar' && !service.access.readOnly()"
     [class.library-collapsed]="service.sidebarCollapsed()"
   >
-    <!-- Field Library Sidebar -->
     @if (service.preferences().fieldSelectionStyle === 'sidebar' && !service.access.readOnly()) {
       <app-field-library-sidebar [attr.inert]="phonePreview() ? '' : null"></app-field-library-sidebar>
     }
 
-    <!-- Designer Side -->
     <div class="designer-scroll" [ngClass]="getDesignerClasses()" [attr.inert]="phonePreview() ? '' : null">
       <div class="designer-grid" [style.--designer-columns]="getGridTemplateColumns()">
-        <!-- Fields Overview Panel -->
         @if (overviewShown()) {
           <div class="overview-panel" id="ced-overview" [class.overview-panel--overlay]="narrow()">
             <div
@@ -187,7 +180,6 @@
           </div>
         }
 
-        <!-- Designer Workspace -->
         <div class="designer-workspace">
           <app-container-editor />
         </div>
@@ -200,7 +192,6 @@
     }
   </div>
 
-  <!-- Modals -->
   <app-preferences-modal (closed)="focusUserMenu()"></app-preferences-modal>
   <app-preset-definitions-modal (closed)="focusUserMenu()"></app-preset-definitions-modal>
 </div>

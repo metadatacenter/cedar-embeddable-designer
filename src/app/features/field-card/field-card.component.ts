@@ -96,15 +96,14 @@ export class FieldCardComponent {
     this.service.updateFieldDisplayName(this.field.id, value);
   }
 
-  /*
-   * What a type will actually accept, asked of the same table that builds it.
-   * A control offered for a setting the artifact cannot carry is a control that
-   * lies: a page break has no required value, and a radio's cardinality is
-   * decided by its type rather than by its author.
-   */
   defaultConflict(field: Field): string | null {
     return choiceDefaultConflict(field, this.i18n.t);
   }
+  /*
+   * What a type will actually accept, asked of the same table that builds it.
+   * A control offered for a setting the artifact cannot carry is a control that
+   * lies — for example, a page break has no required value.
+   */
   allowsDefault = allowsDefault;
 
   allowsStatus(type: string): boolean {

@@ -30,14 +30,7 @@ import {
  */
 const REBUILD_QUIET_MS = 200;
 
-/**
- * The template as CEE renders it.
- *
- * What was here was the designer's own approximation of a form, drawn from the
- * same field list the cards are drawn from, which meant an author previewing a
- * template saw this component's idea of CEDAR rather than the renderer that will
- * show the form to whoever fills it in. The two had already drifted.
- */
+/** Renders the template through the host-loaded `<cedar-embeddable-editor>` component. */
 @Component({
   selector: 'app-cee-preview',
   standalone: true,

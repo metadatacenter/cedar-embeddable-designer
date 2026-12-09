@@ -63,8 +63,8 @@ import { provideCedTranslations } from '../i18n/i18n';
     PreferencesService,
     DesignerConfigService,
   ],
-  // The registrar renders nothing; it exists so its unencapsulated stylesheet,
-  // which is only `@font-face` declarations, reaches the document.
+  // The registrar renders nothing; it installs the `@font-face` declarations on the
+  // document head because browsers ignore `@font-face` rules inside a shadow root.
   // The language is marked on the root inside the shadow tree, because the host element and its
   // attributes belong to the embedding page.
   template: `<ced-font-registrar /><app-root [attr.lang]="language"></app-root>`,
@@ -143,12 +143,6 @@ export class CedarEmbeddableDesignerElementComponent {
    * A host wanting different settings creates a new element, which is CEE's rule
    * and for its reason: a second assignment that patched some keys and replaced
    * others is a contract no host could reason about.
-   *
-   * This replaces a `bioportalApiKey` input. The key gated controlled-term search
-   * and was then sent to an endpoint that builds an anonymous request context and
-   * never read it, so the gate turned a working search off in exchange for
-   * nothing. What was actually missing was the address of the terminology server,
-   * which was hardcoded to production.
    */
   @Input()
   set config(value: CedConfig | null) {

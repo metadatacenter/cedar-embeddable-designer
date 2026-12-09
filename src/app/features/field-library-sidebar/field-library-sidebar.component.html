@@ -10,9 +10,7 @@
       <app-field-type-picker [containerId]="service.session.active().id" [insertPosition]="service.showPicker()!" />
     }
 
-    <!-- Field List Section -->
     <div class="sidebar-section" id="ced-sidebar-fields" [style.height.%]="fieldListHeight()">
-      <!-- Field List Header -->
       <div class="sidebar-header">
         <div class="sidebar-header-left">
           <app-icon key="list" size="small"></app-icon>
@@ -78,7 +76,6 @@
         }
       </div>
     </div>
-    <!-- Draggable Divider -->
     <div
       class="resizable-divider"
       role="separator"
@@ -99,13 +96,10 @@
     </div>
     <!-- Add Fields Section: the space left under the insertion actions, the field list and the divider. -->
     <div class="sidebar-section sidebar-section--rest">
-      <!-- Add Fields Header -->
       <div class="add-fields-header">
         <h3 class="add-fields-title">{{ 'sidebar.librariesAndFields' | translate }}</h3>
       </div>
-      <!-- Scrollable Content -->
       <div class="sidebar-scrollable custom-scrollbar">
-        <!-- Built-in Field Types -->
         <div class="library-group">
           <button
             type="button"
@@ -134,7 +128,6 @@
             </div>
           }
         </div>
-        <!-- Library Fields -->
         @for (library of service.libraries(); track library) {
           <div class="library-group">
             <button
@@ -182,7 +175,6 @@
     </div>
   } @else {
     <div class="collapsed-view-container">
-      <!-- Expand Button -->
       <div class="collapsed-header">
         <button
           type="button"
@@ -194,9 +186,7 @@
           <app-icon key="chevron-right" size="small" />
         </button>
       </div>
-      <!-- Collapsed Icons -->
       <div class="collapsed-icons-list custom-scrollbar">
-        <!-- Field count indicator -->
         <div class="collapsed-indicator">
           <div class="relative">
             <app-icon key="list" size="default"></app-icon>
@@ -207,11 +197,9 @@
             }
           </div>
         </div>
-        <!-- Built-in indicator -->
         <div class="collapsed-indicator">
           <span class="plus-indicator"><app-icon key="add" size="small" /></span>
         </div>
-        <!-- Library indicators -->
         @for (library of service.libraries(); track library; let last = $last) {
           <div class="collapsed-indicator" [class.no-border]="last">
             <app-icon key="library" size="default"></app-icon>
@@ -220,6 +208,4 @@
       </div>
     </div>
   }
-
-  <!-- Collapsed View -->
 </div>

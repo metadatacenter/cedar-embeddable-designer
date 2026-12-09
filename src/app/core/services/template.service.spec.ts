@@ -17,15 +17,8 @@ import { Field } from '../models/types';
 import { templateToJson, templateToYaml } from '../model/cedar-template';
 
 /**
- * The service as the rest of the application sees it: one template, built once,
- * and a dirty flag that cannot be forgotten.
- *
- * Both were defects rather than gaps. Four places built the template separately
- * through a serializer that minted fresh identifiers, so the two export panels
- * and the custom element each showed a different artifact for the same designer
- * state. The dirty flag was set in exactly one place — field reordering — so
- * every other edit left the unsaved-changes guard believing there was nothing to
- * lose.
+ * Contract tests for `TemplateService`: memoized artifact identity across consumers,
+ * derived dirty tracking across every edit path, and document/view commands.
  */
 describe('TemplateService', () => {
   let service: TemplateService;

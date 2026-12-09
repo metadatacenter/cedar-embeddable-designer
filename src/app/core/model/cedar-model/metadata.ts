@@ -27,8 +27,7 @@ const PROPERTY_IRI_PREFIX = 'https://schema.metadatacenter.org/properties/';
  * non-empty `title`. The name is the only thing an author gives us, so the pair
  * is composed from it — in exactly the words the model library's YAML reader
  * composes them in, which is what lets the same template written as JSON and as
- * YAML read back identically. The serializer this replaces wrote neither, so its
- * output was not a valid JSON Schema.
+ * YAML read back identically.
  */
 export function derivedTitle(name: string, kind: 'template' | 'element' | 'field'): string {
   return `${name} ${kind} schema`;
@@ -87,10 +86,8 @@ export function applyArtifactMetadata(field: AbstractSchemaArtifact, metadata: A
  * The identifiers a field keeps for as long as it exists.
  *
  * Minted once, when the author adds the field, and stored in the designer's
- * state. The serializer used to mint them on every call, so the same template
- * exported twice carried different identifiers and a host listening for changes
- * was told the whole artifact was new on every keystroke. Identity is a property
- * of the field, not of the act of writing it down.
+ * state so repeated exports keep stable identifiers and hosts do not see a
+ * fresh artifact on every edit.
  */
 export function newFieldIdentity(): { atId: string; propertyIri: string } {
   return {

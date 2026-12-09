@@ -55,10 +55,7 @@ const DESCRIBED_ELSEWHERE = new Set([
 
 /**
  * Setters the library offers that the designer does not author yet, each with the
- * reason it is not simply missing.
- *
- * This is the parameter half of the coverage the roadmap's first goal asks for, and
- * it should empty out as that work lands.
+ * reason it is intentionally excluded or deferred.
  */
 const UNADOPTED: Record<string, string> = {
   addAction: 'Imported controlled-term exclusion and reordering are preserved; authoring is deferred.',

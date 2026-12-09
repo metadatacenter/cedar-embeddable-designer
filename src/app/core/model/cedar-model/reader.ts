@@ -69,13 +69,8 @@ function isCompactYaml(document: string): boolean {
 /**
  * A template from JSON or YAML, in either case as the same model.
  *
- * Throws on a source that is not a template. The designer used to swallow that:
- * `loadTemplate` caught the parse failure, logged it and returned, leaving the
- * author looking at their previous template with no indication that the file they
- * opened had not been read.
- *
- * Compact YAML is refused rather than read, in words meant for whoever opened the
- * file rather than for whoever wrote the reader.
+ * Throws on a source that is not a template. Compact YAML is refused rather than read,
+ * in words meant for whoever opened the file rather than for whoever wrote the reader.
  */
 export function readTemplate(source: string | object): Template {
   const trimmed = typeof source === 'string' ? source : null;
@@ -294,7 +289,6 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
   };
 }
 
-/** Read a first-class field through the model, then reuse the template field mapping. */
 /**
  * The key a field is filed under while it is read through a template.
  *
@@ -308,6 +302,7 @@ function readingKey(field: TemplateField): string {
   return childKeys([{ name: field.schema_name ?? '', kind: 'field', attributeValue }], 'template')[0];
 }
 
+/** Read a first-class field through the model, then reuse the template field mapping. */
 export function readField(source: string): Field {
   const text = source;
   if (text.trimStart().startsWith('{')) {
