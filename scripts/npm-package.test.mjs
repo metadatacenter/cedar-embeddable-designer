@@ -6,7 +6,7 @@
  */
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { packageMetadata } from './npm-package.mjs';
+import { assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
 
 test('a development snapshot goes to Nexus, under the CEDAR scope', () => {
   const metadata = packageMetadata({ version: '0.1.0-dev.20260829.abc1234', description: 'd' });
@@ -68,4 +68,24 @@ test('both bundles ship, each beside the manifest that verifies it', () => {
   ]) {
     assert.ok(files.includes(name), name);
   }
+});
+
+test('a bundle that embeds only the version string is accepted', () => {
+  const clean = Buffer.from('var v="1.0.4";customElements.define("cedar-embeddable-designer",class{});');
+  assert.doesNotThrow(() => assertNoEmbeddedPackageMetadata(clean, 'standalone', '1.0.4'));
+});
+
+test('a bundle that embeds package.json metadata is refused', () => {
+  const leaked = Buffer.from('var p={version:"1.0.4",devDependencies:{"esbuild":"0.28.2"}};');
+  assert.throws(() => assertNoEmbeddedPackageMetadata(leaked, 'standalone', '1.0.4'), /embeds package\.json metadata/);
+  const nexus = Buffer.from('var u="https://nexus.bmir.stanford.edu/repository/npm-cedar/";');
+  assert.throws(() => assertNoEmbeddedPackageMetadata(nexus, 'standalone', '1.0.4'), /embeds package\.json metadata/);
+});
+
+test('a bundle that repeats the version string literal is refused', () => {
+  const repeated = Buffer.from('var a="1.0.4",b="1.0.4";');
+  assert.throws(
+    () => assertNoEmbeddedPackageMetadata(repeated, 'standalone', '1.0.4'),
+    /reports version 1\.0\.4 2 times/,
+  );
 });
