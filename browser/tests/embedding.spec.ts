@@ -173,3 +173,32 @@ test('brand tokens reach template bindings and native choice controls', async ({
     'rgb(80, 20, 120)',
   );
 });
+
+test('the user menu stays open when hosted inside a focusable ancestor', async ({ page }) => {
+  const designer = await openDesigner(page);
+  await designer.evaluate((element) => {
+    (element.parentElement as HTMLElement).tabIndex = -1;
+  });
+  await expect(designer.getByRole('button', { name: 'User Menu' })).toBeVisible();
+
+  await designer.getByRole('button', { name: 'User Menu' }).focus();
+  await page.keyboard.press('Enter');
+  const dropdown = designer.locator('.user-menu-dropdown');
+  await expect(dropdown).toBeVisible();
+
+  // Clicking non-focusable dropdown padding (or a button in Safari) blurs to <main tabindex="-1">.
+  await dropdown.click({ position: { x: 2, y: 2 } });
+  await expect(dropdown).toBeVisible();
+
+  await dropdown.getByRole('button', { name: 'Preferences', exact: true }).click();
+  await expect(designer.getByRole('dialog', { name: 'User Preferences' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(designer.getByRole('dialog', { name: 'User Preferences' })).toHaveCount(0);
+
+  // Moving focus to a sibling control still dismisses the menu.
+  await designer.getByRole('button', { name: 'User Menu' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(dropdown).toBeVisible();
+  await designer.getByRole('button', { name: 'Open Preview' }).focus();
+  await expect(dropdown).toHaveCount(0);
+});
