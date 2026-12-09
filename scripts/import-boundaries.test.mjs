@@ -131,3 +131,31 @@ test('the sibling components are not imported', () => {
 
   assert.deepEqual(importers, []);
 });
+
+test('package.json imports request only named version', () => {
+  const violations = [];
+  for (const file of sources()) {
+    const text = readFileSync(file, 'utf8');
+    const sourceFile = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
+    for (const statement of sourceFile.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
+      if (
+        !statement.moduleSpecifier.text.endsWith('/package.json') &&
+        statement.moduleSpecifier.text !== 'package.json'
+      ) {
+        continue;
+      }
+      const clause = statement.importClause;
+      const bindings = clause?.namedBindings;
+      const onlyVersion =
+        clause &&
+        !clause.name &&
+        bindings &&
+        ts.isNamedImports(bindings) &&
+        bindings.elements.length === 1 &&
+        (bindings.elements[0].propertyName?.text ?? bindings.elements[0].name.text) === 'version';
+      if (!onlyVersion) violations.push(relative(SRC, file));
+    }
+  }
+  assert.deepEqual(violations, []);
+});

@@ -164,24 +164,28 @@ jobs:
     # Each package carries the bundle its own release built and verified: CEE's is the CEF
     # bundle, and CETP's is the term picker's.
     env:
-      CEE_VERSION: 2.0.38
-      CETP_VERSION: 0.1.5
+      CEE_VERSION: '2.0.43'
+      CETP_VERSION: '1.0.4'
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: 24.22.1
       - name: Download the released packages
         run: |
-          npm pack "cedar-embeddable-editor@$CEE_VERSION" "cedar-embeddable-term-picker@$CETP_VERSION" \
+          cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
+          cetp_version="${CED_CETP_VERSION:-$CETP_VERSION}"
+          npm pack "cedar-embeddable-editor@$cee_version" "cedar-embeddable-term-picker@$cetp_version" \
             --registry https://registry.npmjs.org
           mkdir -p cedar-embeddable-editor/visual/public cedar-embeddable-term-picker/dist-bundle
-          tar -xzf "cedar-embeddable-editor-$CEE_VERSION.tgz" -O package/cedar-embeddable-editor.js \
+          tar -xzf "cedar-embeddable-editor-$cee_version.tgz" -O package/cedar-embeddable-editor.js \
             > cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
-          tar -xzf "cedar-embeddable-term-picker-$CETP_VERSION.tgz" -O package/cedar-embeddable-term-picker.js \
+          tar -xzf "cedar-embeddable-term-picker-$cetp_version.tgz" -O package/cedar-embeddable-term-picker.js \
             > cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
       - name: Record the exact integration inputs
         run: |
-          echo "cedar-embeddable-editor@$CEE_VERSION cedar-embeddable-term-picker@$CETP_VERSION"
+          cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
+          cetp_version="${CED_CETP_VERSION:-$CETP_VERSION}"
+          echo "cedar-embeddable-editor@$cee_version cedar-embeddable-term-picker@$cetp_version"
           sha256sum cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
           sha256sum cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
           test -s cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js

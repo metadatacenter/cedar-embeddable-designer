@@ -81,8 +81,51 @@ export function packageMetadata(rootPackage = readJson(join(ROOT, 'package.json'
   };
 }
 
+const FORBIDDEN_PACKAGE_METADATA_MARKERS = [
+  '"devDependencies"',
+  'devDependencies:',
+  '"publishConfig"',
+  'publishConfig:',
+  '"allowScripts"',
+  'allowScripts:',
+  '"cedarJavaConformance"',
+  'cedarJavaConformance:',
+  '"test:ci"',
+  'nexus.bmir.stanford.edu',
+  '@org.metadatacenter/cedar-design-tokens',
+];
+
+/**
+ * Refuse a compiled bundle that embeds `package.json` metadata or repeats the package version
+ * literal, which breaks platform-release byte-equivalence verification.
+ */
+export function assertNoEmbeddedPackageMetadata(bundle, label, version) {
+  for (const marker of FORBIDDEN_PACKAGE_METADATA_MARKERS) {
+    if (bundle.includes(Buffer.from(marker))) {
+      throw new Error(
+        `the ${label} bundle embeds package.json metadata (${marker}). Import only \`{ version }\` from package.json.`,
+      );
+    }
+  }
+  if (version) {
+    const literal = Buffer.from(JSON.stringify(version));
+    let count = 0;
+    let offset = 0;
+    while ((offset = bundle.indexOf(literal, offset)) !== -1) {
+      count++;
+      offset += literal.length;
+    }
+    if (count > 1) {
+      throw new Error(
+        `the ${label} bundle reports version ${version} ${count} times (maximum 1). Import only \`{ version }\` from package.json.`,
+      );
+    }
+  }
+}
+
 /** Both bundles and their manifests, each refused if the two do not agree. */
 export function assertSourceBundle() {
+  const { version } = readJson(join(ROOT, 'package.json'));
   const bundles = VARIANTS.map(({ label, dist, out, manifest: manifestFile }) => {
     if (!existsSync(out) || !existsSync(manifestFile)) {
       throw new Error(`the ${label} bundle is missing.\n  Run: npm run bundle`);
@@ -93,6 +136,7 @@ export function assertSourceBundle() {
     if (sha256(bundle) !== manifest.sha256) {
       throw new Error(`the ${label} bundle does not match its manifest digest.\n  Run: npm run bundle`);
     }
+    assertNoEmbeddedPackageMetadata(bundle, label, version);
     return { bundle, manifest };
   });
   if (!existsSync(TYPES)) {
@@ -104,9 +148,14 @@ export function assertSourceBundle() {
 
 /** Every file the staged package should contain, by name. */
 export function expectedFiles() {
+  const { version } = readJson(join(ROOT, 'package.json'));
   const { bundle, manifest, hosted } = assertSourceBundle();
+  const integration = integrationFiles();
+  if (integration['integration.mjs']) {
+    assertNoEmbeddedPackageMetadata(integration['integration.mjs'], 'integration', version);
+  }
   return {
-    ...integrationFiles(),
+    ...integration,
     'cedar-embeddable-designer.js': bundle,
     'cedar-embeddable-designer.host-fonts.js': hosted.bundle,
     'cedar-embeddable-designer.d.ts': readFileSync(TYPES),
