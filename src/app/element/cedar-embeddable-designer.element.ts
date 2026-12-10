@@ -229,7 +229,10 @@ export class CedarEmbeddableDesignerElementComponent {
     });
     inject(DestroyRef).onDestroy(() => dirty.destroy());
     const validation = effect(
-      () => this.validationChange.emit(JsonSourcePolicy.clone(this.service.validationReport())),
+      () => {
+        const report = this.service.validationReport();
+        if (this.validationChange.observed) this.validationChange.emit(JsonSourcePolicy.clone(report));
+      },
       {
         injector: inject(EnvironmentInjector),
       },
@@ -248,6 +251,9 @@ export class CedarEmbeddableDesignerElementComponent {
     inject(DestroyRef).onDestroy(() => preferences.destroy());
     const changes = effect(
       () => {
+        // Track document changes even if listeners attach later, but skip serializing while unobserved.
+        this.service.document();
+        if (!this.templateChange.observed && !this.artifactChange.observed) return;
         // A loaded document can be editable before it is serializable. The
         // validation report communicates that state; never publish an old artifact.
         let json: object;

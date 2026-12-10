@@ -21,6 +21,7 @@ import {
   SchemaVersion,
   Template,
   TemplateElement,
+  TemplateField,
 } from 'cedar-model-typescript-library';
 import { ChildNode, ContainerDraft, ElementNode, fieldNode, fieldView, flatView, newNodeId } from '../container-draft';
 import {
@@ -36,6 +37,20 @@ import { buildFieldNaming } from './field-writer';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { annotationError } from '../annotations';
 import { ArtifactMetadata, Field } from '../../models/types';
+
+const fieldBuildCache = new WeakMap<object, TemplateField>();
+const containerBuildCache = new WeakMap<ContainerDraft, Template | TemplateElement>();
+const templateJsonCache = new WeakMap<Template | TemplateElement, JsonNode>();
+
+function cachedFieldBuild(field: Field, cacheKey?: object): TemplateField {
+  if (!cacheKey) return buildFieldNaming(field);
+  let built = fieldBuildCache.get(cacheKey);
+  if (!built) {
+    built = buildFieldNaming(field);
+    fieldBuildCache.set(cacheKey, built);
+  }
+  return built;
+}
 
 /** The designer's state, as a CEDAR template. */
 export function buildTemplate(state: DesignerTemplate): Template {
@@ -63,7 +78,9 @@ function buildContainerArtifact(
   members.forEach((node, index) => {
     const field = views[index];
     const built =
-      node.kind === 'field' ? buildFieldNaming(field) : (buildContainer(node.definition) as TemplateElement);
+      node.kind === 'field'
+        ? cachedFieldBuild(field, children ? node.definition : undefined)
+        : (buildContainer(node.definition) as TemplateElement);
     // YAML restores effective labels/descriptions for new child entries. State
     // those defaults explicitly, while preserving absent imported overrides.
     const deployment = built
@@ -163,9 +180,15 @@ function buildContainerArtifact(
 }
 
 export function templateToJson(template: Template | TemplateElement): JsonNode {
-  if (template instanceof TemplateElement)
-    return CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template);
-  return CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
+  let cached = templateJsonCache.get(template);
+  if (!cached) {
+    cached =
+      template instanceof TemplateElement
+        ? CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template)
+        : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
+    templateJsonCache.set(template, cached);
+  }
+  return cached;
 }
 
 /**
@@ -257,10 +280,17 @@ export function containerArtifactMetadata(draft: ContainerDraft): ArtifactMetada
 }
 
 export function buildContainer(draft: ContainerDraft): Template | TemplateElement {
+  if (draft.identifier) {
+    const cached = containerBuildCache.get(draft);
+    if (cached) return cached;
+  }
   const result = buildContainerArtifact(flatView(draft), draft.kind, draft.children);
   if (result instanceof TemplateElement) {
     result.skos_prefLabel = draft.preferredLabel ?? null;
     result.skos_altLabel = draft.alternateLabels ?? null;
+  }
+  if (draft.identifier) {
+    containerBuildCache.set(draft, result);
   }
   return result;
 }

@@ -13,6 +13,7 @@ import {
   containerPreview,
   elementView,
   newContainer,
+  templateToJson,
   validateFieldSpecification,
 } from './cedar-template';
 import { ContainerDraft, fieldNode } from './container-draft';
@@ -114,5 +115,30 @@ describe('the preview of an element', () => {
     const preview = containerPreview(element);
     expect(preview).toBeInstanceOf(Template);
     expect(preview.at_id?.getValue()).toBe(`${element.identifier}/preview`);
+  });
+});
+
+describe('container writer memoization', () => {
+  it('reuses built models and JSON for unchanged drafts while reflecting updated field definitions and placements', () => {
+    const first: ContainerDraft = {
+      ...newContainer('template', 'Study'),
+      children: [fieldNode(field({ name: 'Alpha' }))],
+    };
+    const builtFirst = buildContainer(first);
+    expect(buildContainer(first)).toBe(builtFirst);
+    const jsonFirst = templateToJson(builtFirst);
+    expect(templateToJson(builtFirst)).toBe(jsonFirst);
+
+    const renamed: ContainerDraft = {
+      ...first,
+      children: [fieldNode(field({ name: 'Beta', displayLabel: 'Beta display' }))],
+    };
+    const builtRenamed = buildContainer(renamed);
+    expect(builtRenamed).not.toBe(builtFirst);
+    const jsonRenamed = templateToJson(builtRenamed) as {
+      _ui: { propertyLabels?: Record<string, string>; order: string[] };
+    };
+    expect(jsonRenamed._ui.order).toEqual(['Beta']);
+    expect(jsonRenamed._ui.propertyLabels?.['Beta']).toBe('Beta display');
   });
 });

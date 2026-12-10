@@ -476,8 +476,15 @@ export class TemplateService {
    * byte-identically and still represent unsaved changes.
    */
   private readonly savedState = signal<string>('');
+  private savedDocument: ContainerDraft | null = null;
 
-  readonly isDirty = computed(() => this.validation.hasPendingEdits() || this.stateKey() !== this.savedState());
+  readonly isDirty = computed(() => {
+    if (this.validation.hasPendingEdits()) return true;
+    const current = this.session.document();
+    const baseline = this.savedState();
+    if (this.savedDocument === current) return false;
+    return this.stateKey() !== baseline;
+  });
 
   /**
    * The field a newly added card should be scrolled to, or null.
@@ -509,10 +516,10 @@ export class TemplateService {
   readonly loadRevision = signal(0);
 
   /** Memoized document and built CEDAR artifact shared across the element, preview and exports. */
-  readonly document = computed(() => ({
-    ...this.session.document(),
-    identifier: this.session.document().identifier || this.mintedIdentifier(),
-  }));
+  readonly document = computed(() => {
+    const doc = this.session.document();
+    return doc.identifier ? doc : { ...doc, identifier: this.mintedIdentifier() };
+  });
   readonly template = computed(() => buildContainer(this.document()));
   readonly previewState = computed(() => {
     try {
@@ -573,6 +580,8 @@ export class TemplateService {
 
   /** Take the current state as the baseline, after a save, an open or a reset. */
   markSaved(): void {
+    const current = this.session.document();
+    this.savedDocument = current;
     this.savedState.set(this.stateKey());
   }
 
@@ -1137,6 +1146,7 @@ export class TemplateService {
     this.validation.recordSuperseded(
       JsonSourcePolicy.clone(superseded) as ReturnType<ValidationCoordinator['supersededShapes']>,
     );
+    this.savedDocument = null;
     this.savedState.set(parsed.baseline);
     this.mintedIdentifier.set(parsed.identifier);
     this.automaticKeys.clear();
