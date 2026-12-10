@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from 'cedar-model-typescript-library';
 import { builderName, isBlank } from './text-policy';
 import { ArtifactMetadata, Field, FieldDefaultValue } from '../../models/types';
 import { NUMERIC_TYPES, accepts, allowsOptions, descriptorOf, temporalGranularities } from './capabilities';
@@ -353,16 +354,18 @@ function buildField(field: Field): TemplateField {
     }
   }
 
-  const built = builder.build();
-  if (field.artifact) applyArtifactMetadata(built, field.artifact);
+  let built = builder.build();
+  if (field.artifact) built = applyArtifactMetadata(built, field.artifact);
   // The model library reads a title as its name gives it, so a renamed field's stored title would
   // come back changed. Write the one its name gives now.
-  built.title = derivedTitle(field.name, 'field');
-  built.language = Language.forValue(field.language || null);
+  built = ModelCopies.withChanges(built, {
+    title: derivedTitle(field.name, 'field'),
+    language: Language.forValue(field.language || null),
+  });
   if (field.annotations?.length) {
     const error = annotationError(field.annotations);
     if (error) throw new LocalizedError(error);
-    const annotations = new Annotations();
+    const annotations = ModelDrafts.create(() => new Annotations());
     for (const annotation of field.annotations) {
       annotations.add(
         annotation.kind === 'iri'
@@ -370,7 +373,7 @@ function buildField(field: Field): TemplateField {
           : new AnnotationAtValue(annotation.name, annotation.value),
       );
     }
-    built.annotations = annotations;
+    built = ModelCopies.withChanges(built, { annotations });
   }
   return built;
 }
@@ -437,8 +440,7 @@ export function fieldToJson(field: Field): JsonNode {
  * too. The designer's own state is untouched, because every build is a fresh copy.
  */
 export function undescribedFieldToJson(field: Field): JsonNode {
-  const built = buildField(field);
-  built.schema_description = '';
+  const built = buildField(field).withChanges({ schema_description: '' });
   return CedarWriters.json().getStrict().getFieldWriterForField(built).getAsJsonNode(built);
 }
 
