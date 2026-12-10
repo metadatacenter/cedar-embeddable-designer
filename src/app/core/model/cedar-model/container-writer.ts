@@ -40,7 +40,6 @@ import { ArtifactMetadata, Field } from '../../models/types';
 
 const fieldBuildCache = new WeakMap<object, TemplateField>();
 const containerBuildCache = new WeakMap<ContainerDraft, Template | TemplateElement>();
-const templateJsonCache = new WeakMap<Template | TemplateElement, JsonNode>();
 
 function cachedFieldBuild(field: Field, cacheKey?: object): TemplateField {
   if (!cacheKey) return buildFieldNaming(field);
@@ -180,15 +179,9 @@ function buildContainerArtifact(
 }
 
 export function templateToJson(template: Template | TemplateElement): JsonNode {
-  let cached = templateJsonCache.get(template);
-  if (!cached) {
-    cached =
-      template instanceof TemplateElement
-        ? CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template)
-        : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
-    templateJsonCache.set(template, cached);
-  }
-  return cached;
+  return template instanceof TemplateElement
+    ? CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template)
+    : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
 }
 
 /**

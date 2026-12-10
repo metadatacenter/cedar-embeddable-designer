@@ -119,7 +119,7 @@ describe('the preview of an element', () => {
 });
 
 describe('container writer memoization', () => {
-  it('reuses built models and JSON for unchanged drafts while reflecting updated field definitions and placements', () => {
+  it('reuses built models for unchanged drafts while returning fresh JSON and reflecting updated fields', () => {
     const first: ContainerDraft = {
       ...newContainer('template', 'Study'),
       children: [fieldNode(field({ name: 'Alpha' }))],
@@ -127,7 +127,9 @@ describe('container writer memoization', () => {
     const builtFirst = buildContainer(first);
     expect(buildContainer(first)).toBe(builtFirst);
     const jsonFirst = templateToJson(builtFirst);
-    expect(templateToJson(builtFirst)).toBe(jsonFirst);
+    const jsonSecond = templateToJson(builtFirst);
+    expect(jsonSecond).not.toBe(jsonFirst);
+    expect(jsonSecond).toEqual(jsonFirst);
 
     const renamed: ContainerDraft = {
       ...first,
