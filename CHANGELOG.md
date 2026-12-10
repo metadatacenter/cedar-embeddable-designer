@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.7] - 2026-12-10
+
+Aligns with `cedar-model-typescript-library@1.0.36`.
+
+### Changed
+
+- Responds faster when editing large templates, because the designer rebuilds only the parts of a template an edit changes and skips work no host is listening for.
+- Bundles `cedar-model-typescript-library@1.0.36`, which validates large templates faster.
+
 ## [1.0.6] - 2026-12-09
 
 Aligns with `cedar-model-typescript-library@1.0.35`.
