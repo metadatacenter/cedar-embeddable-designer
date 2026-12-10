@@ -346,9 +346,7 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
       controlledTermConstraints: {
         constraints: [
           {
-            // `sourceId` names the ontology a branch is drawn from; the branch itself is
-            // `branchRootId`. Putting the branch IRI in both is the mistake this fixture
-            // made first, and the round trip reported it as a loss of the ontology.
+            // `sourceId` names the ontology a branch is drawn from; `branchRootId` is the branch root IRI.
             sourceType: 'ontology-branch' as const,
             sourceId: 'DOID',
             ontologyName: 'Human Disease Ontology',
@@ -361,20 +359,9 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
       },
     }),
     /*
-     * What identifies the constraint, rather than the whole config object.
-     *
-     * `ControlledTermConfig` is one loose shape covering all four constraint kinds, and
-     * a round trip returns the canonical subset CEDAR can store for a branch: the
-     * ontology it is drawn from, the branch root, and the depth. The ontology's display
-     * name does not come back, and cannot — `_valueConstraints.branches[]` has a slot
-     * for the source's identifier and none for its label, so a reopened template has to
-     * resolve the name again from the terminology server. Asserting the identity is
-     * therefore the real contract; asserting the whole object would assert the shape
-     * rather than the meaning.
-     *
-     * Narrowed on `sourceType` rather than reaching for the fields, which the union now
-     * requires: a branch's root and depth do not exist on the other three kinds, and
-     * before the union that was a thing the compiler let this file pretend.
+     * Assert the canonical branch identity rather than the whole config object:
+     * `_valueConstraints.branches[]` stores the source identifier, root IRI and depth,
+     * not the ontology's display name (which is resolved again from the terminology server).
      */
     read: (field) =>
       (field.controlledTermConstraints?.constraints ?? []).flatMap((constraint) =>

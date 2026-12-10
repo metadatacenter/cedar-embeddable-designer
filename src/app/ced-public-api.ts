@@ -99,13 +99,13 @@ export interface CedPreferencesInput extends Partial<Omit<CedPreferences, 'prese
   presets?: Partial<Record<CedPreset, Partial<CedPresetDefinition>>>;
 }
 
-/** A JSON-serialisable value, as it appears in a CEDAR artifact. */
 /** Exact numeric artifact atom; use String(value) to inspect it without rounding. */
 export interface CedExactNumber {
   readonly cedarExactDecimal: true;
   toString(): string;
   toJSON(): unknown;
 }
+/** A JSON-serialisable value, as it appears in a CEDAR artifact. */
 export type CedJsonValue = string | number | CedExactNumber | boolean | null | CedJsonObject | CedJsonValue[];
 
 export interface CedJsonObject {
@@ -267,12 +267,6 @@ declare global {
   }
 }
 
-/**
- * Settings validation includes unsaved edits; IDs are stable within this document session.
- *
- * `label` and `message` are written for the author, in the element's `language`. `tab`
- * and `code` are identifiers, and stay the same in every language.
- */
 export interface CedHostFinding {
   /** JSON Pointer into the schema artifact, including properties and items segments. */
   location: string;
@@ -280,6 +274,12 @@ export interface CedHostFinding {
   severity: 'error' | 'warning';
 }
 
+/**
+ * Settings validation includes unsaved edits; IDs are stable within this document session.
+ *
+ * `label` and `message` are written for the author, in the element's `language`. `tab`
+ * and `code` are identifiers, and stay the same in every language.
+ */
 export interface CedValidationIssue {
   nodeId: number;
   path: number[];

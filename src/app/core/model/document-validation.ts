@@ -51,12 +51,41 @@ export function validateDocument(
   return { ...report, issues: report.issues.map(({ rule: _rule, ...issue }) => issue) };
 }
 
+type ProbeError = { message: string; rule: ValidationRule } | null;
+const containerHeaderCache = new WeakMap<ContainerDraft, WeakMap<Translate, Map<string, ProbeError>>>();
+const elementPlacementCache = new WeakMap<ChildNode, WeakMap<Translate, Map<string, ProbeError>>>();
+const fieldOccurrencesCache = new WeakMap<object, WeakMap<Translate, Map<string, ProbeError>>>();
+
+function cachedProbe<K extends object>(
+  cache: WeakMap<K, WeakMap<Translate, Map<string, ProbeError>>>,
+  key: K,
+  t: Translate,
+  langKey: string,
+  compute: () => ProbeError,
+): ProbeError {
+  let byTranslator = cache.get(key);
+  if (!byTranslator) {
+    byTranslator = new WeakMap();
+    cache.set(key, byTranslator);
+  }
+  let byLang = byTranslator.get(t);
+  if (!byLang) {
+    byLang = new Map();
+    byTranslator.set(t, byLang);
+  }
+  if (byLang.has(langKey)) return byLang.get(langKey)!;
+  const result = compute();
+  byLang.set(langKey, result);
+  return result;
+}
+
 export function inspectDocument(
   document: ContainerDraft,
   drafts: DraftIssues,
   t: Translate = english,
   fieldDocument = false,
 ) {
+  const langKey = t('common.anUnnamedField');
   const issues: (CedValidationIssue & { rule: ValidationRule })[] = [];
   let modelInvalid = false;
   let pendingValidation = false;
@@ -139,23 +168,29 @@ export function inspectDocument(
         SETTINGS_TABS.annotations,
         'model',
       );
-    try {
-      buildContainer({
-        ...container,
-        children: [],
-        metadata: container.metadata ? { ...container.metadata, annotations: undefined } : undefined,
-      });
-    } catch (error) {
+    const headerFailure = cachedProbe(containerHeaderCache, container, t, langKey, () => {
+      try {
+        buildContainer({
+          ...container,
+          children: [],
+          metadata: container.metadata ? { ...container.metadata, annotations: undefined } : undefined,
+        });
+        return null;
+      } catch (error) {
+        return { message: describeError(error, t), rule: failureRule(error, { ...container, children: [] }) };
+      }
+    });
+    if (headerFailure) {
       add(
         container.id,
         container.name,
         path,
         'artifact',
-        describeError(error, t),
+        headerFailure.message,
         SETTINGS_TABS.display,
         'model',
         container.name,
-        failureRule(error, { ...container, children: [] }),
+        headerFailure.rule,
       );
     }
 
@@ -181,38 +216,44 @@ export function inspectDocument(
         );
       if (node.kind === 'element') {
         visit(node.definition, path);
-        try {
-          buildContainer({
-            id: -1,
-            kind: container.kind,
-            name: 'Validation',
-            description: '',
-            identifier: 'urn:ced:validation',
-            version: '0.0.1',
-            children: [
-              {
-                ...node,
-                definition: {
-                  ...node.definition,
-                  name: 'Validation',
-                  version: '0.0.1',
-                  metadata: undefined,
-                  children: [],
+        const placementFailure = cachedProbe(elementPlacementCache, node, t, `${container.kind}:${langKey}`, () => {
+          try {
+            buildContainer({
+              id: -1,
+              kind: container.kind,
+              name: 'Validation',
+              description: '',
+              identifier: 'urn:ced:validation',
+              version: '0.0.1',
+              children: [
+                {
+                  ...node,
+                  definition: {
+                    ...node.definition,
+                    name: 'Validation',
+                    version: '0.0.1',
+                    metadata: undefined,
+                    children: [],
+                  },
                 },
-              },
-            ],
-          });
-        } catch (error) {
+              ],
+            });
+            return null;
+          } catch (error) {
+            return { message: describeError(error, t), rule: failureRule(error, node.placement) };
+          }
+        });
+        if (placementFailure) {
           add(
             node.id,
             issueLabel(node),
             [...path, node.id],
             'placement',
-            describeError(error, t),
+            placementFailure.message,
             SETTINGS_TABS.configuration,
             'model',
             node.definition.name,
-            failureRule(error, node.placement),
+            placementFailure.rule,
           );
         }
         continue;
@@ -254,40 +295,49 @@ export function inspectDocument(
         deployment !== 'static' &&
         (field.allowMultiple || deployment === 'alwaysMultiple' || field.minItems != null || field.maxItems != null);
       if (checkOccurrences) {
-        try {
-          buildTemplate({
-            name: 'Validation',
-            description: '',
-            identifier: 'urn:ced:validation',
-            version: '0.0.1',
-            // Occurrences are independent of definition errors. A broken
-            // definition must not conceal a second, repairable placement error.
-            fields: [
-              {
-                id: field.id,
-                name: field.name,
-                // An attribute-value field keeps its type, the only one that refuses a minimum above 0.
-                type: field.type === 'attributeValue' ? 'attributeValue' : 'text',
-                status: field.status,
-                options: [],
-                defaultValue: { kind: 'none' },
-                allowMultiple: field.allowMultiple || descriptorOf(field.type).deployment === 'alwaysMultiple',
-                minItems: field.minItems,
-                maxItems: field.maxItems,
-              },
-            ],
-          });
-        } catch (error) {
+        const occurrenceFailure = cachedProbe(fieldOccurrencesCache, field, t, langKey, () => {
+          try {
+            buildTemplate({
+              name: 'Validation',
+              description: '',
+              identifier: 'urn:ced:validation',
+              version: '0.0.1',
+              // Occurrences are independent of definition errors. A broken
+              // definition must not conceal a second, repairable placement error.
+              fields: [
+                {
+                  id: field.id,
+                  name: field.name,
+                  // An attribute-value field keeps its type, the only one that refuses a minimum above 0.
+                  type: field.type === 'attributeValue' ? 'attributeValue' : 'text',
+                  status: field.status,
+                  options: [],
+                  defaultValue: { kind: 'none' },
+                  allowMultiple: field.allowMultiple || descriptorOf(field.type).deployment === 'alwaysMultiple',
+                  minItems: field.minItems,
+                  maxItems: field.maxItems,
+                },
+              ],
+            });
+            return null;
+          } catch (error) {
+            return {
+              message: describeError(error, t),
+              rule: failureRule(error, { min: field.minItems, max: field.maxItems }),
+            };
+          }
+        });
+        if (occurrenceFailure) {
           add(
             node.id,
             issueLabel(node),
             nodePath,
             'occurrences',
-            describeError(error, t),
+            occurrenceFailure.message,
             SETTINGS_TABS.configuration,
             'model',
             field.name,
-            failureRule(error, { min: field.minItems, max: field.maxItems }),
+            occurrenceFailure.rule,
           );
         }
       }

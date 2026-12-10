@@ -8,12 +8,6 @@
  * `document.activeElement` has the matching problem — it reports the custom element,
  * not the control inside it.
  *
- * Measured before this existed, by opening the picker and pressing Tab: focus was
- * never moved into the panel at all, and the first seven stops were controls on the
- * card the overlay was covering — a button, a text box, a select — with the eighth the
- * first to land inside the picker. A keyboard author tabbed blind through a card they
- * could not see before reaching what they had opened, and nothing held them there.
- *
  * `inert` on everything else would be the shorter answer, and it is not available:
  * the overlay is rendered inside the card it belongs to rather than at the top of the
  * document, so there is no set of siblings to mark. Moving it to a portal is the

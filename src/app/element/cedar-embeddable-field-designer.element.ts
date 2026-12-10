@@ -145,9 +145,9 @@ export class CedarEmbeddableFieldDesignerElementComponent {
    * The language the field designer's own text is shown in: `'en'` or `'hu'`.
    *
    * Settable as a property or as the `language` attribute, and changeable at any time;
-   * the designer's text, the embedded term picker and the CEE preview follow. Any other
+   * the field designer's text and the embedded term picker follow. Any other
    * value selects English. Each element keeps its own language, so two field designers on one
-   * page may differ. Template content the author wrote is never translated.
+   * page may differ. Field content the author wrote is never translated.
    */
   @Input()
   set language(value: string | null) {

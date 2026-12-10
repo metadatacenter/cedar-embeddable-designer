@@ -17,7 +17,6 @@
   overscroll-behavior: contain;
 }
 
-/* Header */
 .picker-header {
   display: flex;
   align-items: center;
@@ -38,7 +37,6 @@
   color: var(--cedar-text-primary);
 }
 
-/* Library Dropdown */
 .library-dropdown-container {
   position: relative;
 }
@@ -154,7 +152,6 @@
   padding: var(--cedar-space-2) var(--cedar-space-3);
 }
 
-/* Close Button */
 .btn-close {
   color: var(--cedar-text-muted);
   background: transparent;
@@ -166,7 +163,6 @@
   }
 }
 
-/* Custom Fields Message */
 .custom-fields-empty-msg {
   margin-bottom: var(--cedar-space-2);
   padding: var(--cedar-space-4);
@@ -181,7 +177,6 @@
   text-align: center;
 }
 
-/* Fields Grid */
 .fields-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));

@@ -3,7 +3,6 @@
     <div class="picker-header-left">
       <h3 class="picker-title">{{ 'fieldTypePicker.title' | translate }}</h3>
 
-      <!-- Library Dropdown with Autocomplete -->
       @if (!standalone() && service.libraries().length > 0) {
         <div class="library-dropdown-container">
           <button
@@ -14,10 +13,8 @@
             <span class="dropdown-text">{{ selectedLibraryName ?? ('fieldTypePicker.standard' | translate) }}</span>
             <span class="dropdown-arrow" aria-hidden="true">▼</span>
           </button>
-          <!-- Dropdown Options Panel -->
           @if (showDropdown()) {
             <div class="dropdown-panel animate-fade-in">
-              <!-- Search Input -->
               <div class="dropdown-search-box">
                 <!-- The magnifier marks the box as a search once it holds text, when the placeholder is gone. -->
                 <div class="dropdown-search-field">
@@ -34,9 +31,7 @@
                   />
                 </div>
               </div>
-              <!-- Options list -->
               <div class="dropdown-options-list custom-scrollbar">
-                <!-- Standard Option -->
                 <button
                   (click)="handleSelectLibrary(null)"
                   class="dropdown-option"
@@ -44,7 +39,6 @@
                 >
                   {{ 'fieldTypePicker.standard' | translate }}
                 </button>
-                <!-- Filtered Library Options -->
                 @for (lib of filteredLibraries; track lib) {
                   <button
                     (click)="handleSelectLibrary(lib.id)"

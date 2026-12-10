@@ -1,12 +1,10 @@
 /**
- * Two properties of this codebase that no type can express, and that nothing else
- * would notice breaking.
+ * Architectural import boundaries that TypeScript types cannot express and that
+ * regular builds will not catch.
  *
- * Both hold today by discipline, which is another way of saying they hold until
- * someone adds a convenient import. Neither breaks the build when it goes: the
- * first fails at `tsc --emitDeclarationOnly`, whose output nothing looks at until
- * an embedder compiles against the package, and the second fails at nothing at
- * all — it just quietly stops being true.
+ * Violations fail silently during development — breaking downstream declaration
+ * consumers, leaking model-library internals, pulling in sibling web components,
+ * or embedding package.json metadata into the bundle.
  *
  * Run under `node --test` rather than with the unit suite, which runs in a
  * browser environment and cannot read the source tree it is testing.

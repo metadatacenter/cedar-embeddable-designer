@@ -1,18 +1,9 @@
 /**
- * What the designer produces, stated as something that can fail.
+ * Contract tests for the CEDAR model adapter's template and field serialization.
  *
- * Every assertion here was written against the CEDAR model rather than against
- * the hand-written serializer it replaces, and several of them fail on that
- * serializer by design: it dropped the recommended status, the multiple-values
- * flag, default values and every controlled-term constraint, stamped a fresh
- * identifier and timestamp on each call, and wrote a time field as `xsd:dateTime`.
- * Those are the tests that say what the swap is for.
- *
- * The template is the artifact under test, not an instance — the designer authors
- * templates and fields. The one test borrowed wholesale from CEE's harness is
+ * Covers field descriptors, deployment settings, identifier stability, and
  * format independence: a template written as JSON and as YAML must read back as
- * the same model, which is the claim that adopting the library buys and the one
- * that fails loudest if anything here still thinks in terms of JSON keys.
+ * the same model.
  */
 import {
   JsonSourcePolicy,
@@ -236,8 +227,7 @@ describe('field types', () => {
     const dateField = buildTemplate(templateOf(field({ type: 'date', name: 'D' }))).getField('D') as TemporalField;
     const timeField = buildTemplate(templateOf(field({ type: 'time', name: 'T' }))).getField('T') as TemporalField;
 
-    // The hand-written serializer wrote both as xsd:dateTime, so a time field
-    // came back as a date and degraded on every open-and-save cycle.
+    // Date and time must keep distinct temporal types rather than collapsing to xsd:dateTime.
     expect(dateField.valueConstraints.temporalType.getValue()).toBe('xsd:date');
     expect(timeField.valueConstraints.temporalType.getValue()).toBe('xsd:time');
   });
@@ -275,13 +265,9 @@ describe('what a type will accept', () => {
 
   it('has nowhere to write a requirement on an attribute-value field', () => {
     /*
-     * The reason the control is not offered, stated against the model rather than
-     * restated. CEDAR's meta-schema gives an attribute-value field no
-     * `_valueConstraints` property, and the JSON writer omits the node, so a
-     * requirement has nowhere to go. The YAML writer does record one, which is
-     * how a requirement set in the card used to survive one serialization and not
-     * the other. If the model ever grows a place for it, this fails and the
-     * decision above is worth making again.
+     * CEDAR's meta-schema gives an attribute-value field no `_valueConstraints`
+     * property, and both model libraries decline the requirement in JSON and YAML.
+     * If the model ever grows a place for it, this fails and `allowsStatus` can be revisited.
      */
     const built = json(templateOf(field({ type: 'attributeValue', name: 'Attribute', status: 'required' })));
     const properties = built['properties'] as Record<string, Record<string, unknown>>;
@@ -397,8 +383,7 @@ describe('what the designer collects reaches the template', () => {
   it('leaves the description empty rather than inventing one', () => {
     const built = child(templateOf(field({ name: 'F', helpText: '' })), 'F');
 
-    // The hand-written serializer wrote the literal string "Help Text" here,
-    // which reached every field of every template it produced.
+    // An undescribed field must not receive placeholder copy like "Help Text".
     expect(built['schema:description']).not.toBe('Help Text');
     expect(built['schema:description'] ?? '').toBe('');
   });
@@ -582,9 +567,7 @@ describe('identity', () => {
   it('writes the same template the same way twice', () => {
     const state = templateOf(field({ name: 'A' }), field({ id: 2, type: 'number', name: 'B' }));
 
-    // The hand-written serializer called Date.now() and a random UUID generator on
-    // every invocation, so the two export panels showed different identifiers for
-    // one template and the host received a fresh one on every keystroke.
+    // Repeated serialization of unchanged state must keep identical identifiers and output.
     expect(JSON.stringify(json(state))).toBe(JSON.stringify(json(state)));
   });
 

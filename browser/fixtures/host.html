@@ -100,8 +100,7 @@
                           termLabel: 'cancer',
                           sourceAcronym: 'DOID',
                           sourceName: 'Human Disease Ontology',
-                          // The snapshot an author pinned, which is the reason the
-                          // picker exists and the thing the designer used to drop.
+                          // The snapshot an author pinned, preserved through serialization.
                           version: {
                             id: 'sha256:8f0c1e',
                             effectiveDate: '2026-06-30',
@@ -124,8 +123,7 @@
 
           It records every assignment, so a test can see that the preview hands
           over a read-only configuration and the template the designer holds --
-          and that it replaces the element rather than reassigning a template CEE
-          would refuse.
+          and that it reuses the element across edits rather than recreating it.
         */
         window.__ceeMounts = [];
         window.__ceeReveals = [];

@@ -1,8 +1,6 @@
 @if (service.showPresetDefinitionsModal()) {
-  <!-- Backdrop -->
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- a pointer shortcut; Escape closes the dialog -->
   <div class="cedar-modal-backdrop settings-dialog-backdrop animate-backdrop-fade-in" (click)="close()"></div>
-  <!-- Modal -->
   <div
     appModalSurface
     role="dialog"
@@ -13,7 +11,6 @@
     class="cedar-modal-surface settings-dialog-panel animate-modal-fade-in"
     style="left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 800px"
   >
-    <!-- Header -->
     <div class="settings-dialog-header">
       <div class="settings-dialog-heading">
         <div class="settings-dialog-badge">
@@ -25,14 +22,12 @@
         <app-icon key="close" size="default"></app-icon>
       </button>
     </div>
-    <!-- Content -->
     <div class="settings-dialog-content custom-scrollbar">
       <div class="settings-dialog-body">
         <p class="settings-dialog-intro">
           {{ 'presetDefinitions.intro' | translate }}
         </p>
         <div class="settings-dialog-stack">
-          <!-- Field configuration options Section -->
           <div class="settings-dialog-group">
             <p id="preset-group-field-options" class="settings-dialog-group-title">
               {{ 'preferences.fieldOptions.heading' | translate }}
@@ -102,7 +97,6 @@
               </table>
             </div>
           </div>
-          <!-- Feature visibility Section -->
           <div class="settings-dialog-group">
             <p id="preset-group-features" class="settings-dialog-group-title">
               {{ 'preferences.features.heading' | translate }}
@@ -148,7 +142,6 @@
               </table>
             </div>
           </div>
-          <!-- Available field types Section -->
           <div class="settings-dialog-group">
             <p id="preset-group-field-types" class="settings-dialog-group-title">
               {{ 'presetDefinitions.fieldTypes' | translate }}
@@ -202,7 +195,6 @@
         </div>
       </div>
     </div>
-    <!-- Footer -->
     <div class="settings-dialog-footer">
       <button (click)="close()" class="settings-dialog-done">
         {{ 'common.done' | translate }}

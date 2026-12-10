@@ -146,8 +146,7 @@ export async function cases(): Promise<Case[]> {
       await inspect(`parameter:element:${type}:${name}:depth=2`, holding(definition, 'element', 2));
     if (!placement) await inspect(`parameter:standalone:${type}:${name}`, holding(definition, 'template', 0), true);
   }
-  // A picker must add distinct constraints. Duplicate classes were once accepted by
-  // browser fixtures even though Java has always required uniqueItems here.
+  // A picker must add distinct constraints: Java requires uniqueItems on controlled-term classes.
   const terms = document('controlledTerms', 'template', 0, false);
   const termField = terms.children[0];
   assert.equal(termField.kind, 'field');
@@ -162,7 +161,9 @@ export async function cases(): Promise<Case[]> {
       actions: [],
     };
     await inspect('distinct-term-constraints', terms);
-    const raw: any = templateToJson(buildContainer(terms));
+    // The writer memoizes its output, so this is the document the case above is validated as. The
+    // duplicate goes into a copy, which leaves that case's two distinct terms as they were.
+    const raw: any = structuredClone(templateToJson(buildContainer(terms)));
     const classes = raw.properties.Value._valueConstraints.classes;
     classes.push(structuredClone(classes[0]));
     const session = new EditorSession(readContainer(raw));
@@ -222,8 +223,8 @@ export async function cases(): Promise<Case[]> {
     }
   }
   assert.ok(blocked > 0, 'histories must exercise blocked transitions');
-  // Reproductions of the review: imported language survives reading, and model-only validation
-  // formerly admitted an occurrence count which Java's reader cannot represent.
+  // Guard edge cases where imported values challenge the JS/Java boundary: invalid
+  // `@language` tags must survive reading, and out-of-range `maxItems` must be rejected.
   for (const [name, mutate] of [
     ['language', (value: any) => (value.properties.Value['@context']['@language'] = 'a b')],
     ['occurrences', (value: any) => (value.properties.Value.maxItems = 2147483648)],

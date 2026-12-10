@@ -9,18 +9,15 @@
  * So they cost nothing to keep and they never teach anyone to reach for
  * --update-snapshots.
  *
- * Every claim here passed the first time it was run, which is worth saying plainly:
- * this is a ratchet, not a bug report. It holds the layout where it already is. The
- * numbers in it were measured rather than chosen — 292 to 377 pixels tall and 848
- * wide across all twenty-six types — and the budget sits just above the range so
- * that growth is caught while ordinary variation is not.
+ * The budget sits just above the observed collapsed card height range so that
+ * vertical bloat is caught while ordinary variation is not.
  *
  * The palette is read off the page rather than listed here, so a field type added to
  * the designer is covered by every claim below without this file being touched. That
  * is the same rule the model matrices follow, for the same reason: a list of types
  * written into a test is a list that goes stale.
  *
- * Soft assertions throughout. One setup places all twenty-six cards, and a layout
+ * Soft assertions throughout. One setup places every palette card, and a layout
  * failure is nearly always several failures at once — the first offender is rarely
  * the informative one, and re-running to find the next is how a suite like this
  * becomes something people skip.
@@ -49,13 +46,10 @@ async function misalignedRows(page: Page): Promise<string[]> {
 }
 
 /**
- * The tallest a field card may be, measured and then rounded up.
+ * The tallest a collapsed field card may be.
  *
- * Cards ran 292 to 377 pixels across the whole palette when this was written, all of
- * them showing their name, their preview and four collapsed disclosure rows. The
- * budget is a ratchet on the designer's appetite for vertical space, which is the
- * complaint an author makes first about a form builder: raise it deliberately, with
- * a reason, or not at all.
+ * Acts as a ratchet on the designer's vertical density: raise it deliberately,
+ * with a reason, or not at all.
  */
 const HEIGHT_BUDGET = 420;
 

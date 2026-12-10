@@ -1,4 +1,3 @@
-<!-- Template Header Card -->
 <div class="template-header-card" [class.nested-header]="!!placementNode()" (focusin)="activate()">
   @if (placementNode() && published()) {
     <p role="status" class="published-warning">{{ 'containerEditor.published' | translate }}</p>
@@ -18,7 +17,6 @@
       />
     </div>
     <div class="template-header-card__inputs">
-      <!-- Top Row: Name, Version -->
       <div class="template-header-row">
         <div class="template-field-group flex-1">
           <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
@@ -123,9 +121,7 @@
         </div>
       </div>
 
-      <!-- Bottom Row: Description -->
       <div class="template-field-group template-description">
-        <!-- Named through aria-labelledby rather than for, because a click on a header label toggles the settings. -->
         <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- names the box through aria-labelledby; a click on it toggles the header settings -->
         <label class="template-field-label" [id]="'description-label-' + container().id">{{
           'containerEditor.description' | translate
@@ -195,7 +191,6 @@
   [hidden]="collapsed()"
   [id]="'element-content-' + container().id"
 >
-  <!-- Fields Drop List -->
   <div
     cdkDropList
     [cdkDropListDisabled]="definitionLocked()"
@@ -204,7 +199,6 @@
   >
     @for (node of container().children; track node.id; let idx = $index) {
       <div class="field-drop-item" [id]="'field-card-' + node.id">
-        <!-- Insert Zone (modal style) -->
         @if (service.preferences().fieldSelectionStyle === 'modal' && !definitionLocked()) {
           <div
             class="insert-zone"
@@ -225,7 +219,6 @@
             </div>
           }
         }
-        <!-- Drag Container -->
         <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- focusing the card selects it, as this click does -->
         <div
           cdkDrag
@@ -254,7 +247,6 @@
     }
   </div>
 
-  <!-- Bottom insertion zone (modal style) -->
   @if ((service.preferences().fieldSelectionStyle === 'modal' || !container().children.length) && !definitionLocked()) {
     <div class="add-field-section" #bottomZone>
       <div class="bottom-insert-zone" [class.empty-container]="!container().children.length">

@@ -151,12 +151,7 @@ describe('CedarEmbeddableDesignerElementComponent', () => {
       expect(terminology.baseUrl()).toBe('https://first.example.org/');
     });
 
-    /**
-     * Every key the contract declares is a key the designer reads.
-     *
-     * One key today, so this is thin — and it is the guard for the second, which
-     * is where a declared option that nothing consumes normally appears.
-     */
+    /** Every key `CedConfig` declares is read and applied by the designer. */
     it('reads every key its contract declares', () => {
       const config: Required<CedConfig> = {
         terminologyBaseUrl: 'https://declared.example.org/',

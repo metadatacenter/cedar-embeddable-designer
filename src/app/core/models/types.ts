@@ -28,25 +28,15 @@ export interface ControlledTermVersionRef {
 }
 
 /**
- * A vocabulary constraint, as one of the four things it can actually be.
+ * A vocabulary constraint, discriminated on `sourceType` across the four constraint kinds.
  *
- * The field names are not ours to choose: this shape crosses to
- * `<cedar-embeddable-term-picker>` through its `constraintSet` input, and the picker publishes it
- * as `ControlledTermConfig` in its own contract. What was ours to fix is that the
- * contract is one interface with fifteen optional fields, so every field appeared to
- * be readable on every kind of constraint and the compiler had nothing to say about
- * it. Splitting it into four variants over `sourceType` keeps the wire shape exactly
- * and makes reading a branch's depth off a term a compile error.
+ * The field names match the wire contract exchanged with `<cedar-embeddable-term-picker>`
+ * through its `constraintSet` input. Note that `sourceId` carries different meanings across
+ * variants: the term IRI on a term, the value-set IRI on a value set, and the ontology acronym
+ * on a branch.
  *
- * The names being shared is why this matters more than it looks. `sourceId` is the
- * term's IRI on a term, the value set's IRI on a value set, and the *ontology's
- * acronym* on a branch — three meanings on one key, and nothing distinguished them.
- * That cost real time: a branch fixture built with the branch IRI in `sourceId` looked
- * like a round trip losing the ontology, when it was the fixture that was wrong.
- *
- * Required means the writer cannot build the entry without it. The writers still check
- * those fields for emptiness, because a required `string` can be `''` and the model
- * library refuses that.
+ * Required properties are those the writer cannot build the entry without; writers still check
+ * for empty strings because the model library rejects them.
  */
 interface ControlledTermCommon {
   links?: ConstraintLinks;
@@ -171,9 +161,8 @@ export interface ArtifactMetadata {
 export interface Field {
   id: number;
   /**
-   * The field's CEDAR identifier and its property IRI, minted when the author
-   * adds the field and kept for as long as it exists. Optional because a field
-   * read from a template that did not carry them has none.
+   * The field's CEDAR `@id`, minted when the author adds the field and kept for as long as
+   * it exists. Optional because a field read from a template that did not carry one has none.
    */
   atId?: string;
   /** Model-written definition retained intact while published fields are read-only. */

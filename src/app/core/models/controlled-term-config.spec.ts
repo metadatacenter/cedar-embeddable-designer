@@ -42,11 +42,7 @@ describe('the constraint union', () => {
     expect([term.sourceType, set.sourceType]).toEqual(['ontology-term', 'value-set']);
   });
 
-  /**
-   * The mistake this union exists to catch. Reading a branch's depth off a term used to
-   * compile and return undefined, which is how a fixture came to put a branch IRI where
-   * an ontology acronym belonged and a round trip looked like it was losing data.
-   */
+  /** Each constraint kind exposes only its own properties, preventing cross-kind field access. */
   it('will not let one kind be read as another', () => {
     const term: ControlledTermConfig = { sourceType: 'ontology-term', sourceId: 'urn:melanoma' };
     // @ts-expect-error a term has no branch root
@@ -68,14 +64,10 @@ describe('the constraint union', () => {
   });
 
   /**
-   * The same four variants the picker now publishes.
-   *
    * `PublishedConfig` mirrors `ControlledTermConfig` from
    * `cedar-embeddable-term-picker/src/app/search/constraint-set.ts` — mirrored rather than
-   * imported, because CED loads the picker as a script and does not depend on its
-   * package. The two were narrowed together, so this is what would catch them drifting
-   * apart: a variant the picker tightens further, or a key it drops, stops compiling
-   * here.
+   * imported because CED loads the picker as a script and does not depend on its package.
+   * Mutual assignability catches contract drift between the two definitions.
    */
   it('matches the contract the picker publishes', () => {
     // What every kind records about its source and the release it pins.

@@ -1,11 +1,6 @@
 // @ts-check
 /**
- * ESLint flat config, matching the CEDAR Embeddable Editor's.
- *
- * `angular-eslint` 22 requires ESLint 9 or 10, and ESLint 9 makes flat config the
- * default while 10 removes the old format entirely. The four `@angular-eslint/*`
- * packages are one `angular-eslint` here, and the two `@typescript-eslint/*` are
- * one `typescript-eslint`. That is the upstream shape, not a repackaging done here.
+ * ESLint flat config.
  *
  * `.mjs` rather than `.js` because package.json declares no `type`, so a bare `.js`
  * would be parsed as CommonJS and these imports would fail.
@@ -54,19 +49,6 @@ export default tseslint.config(
           caughtErrorsIgnorePattern: '^_',
         },
       ],
-
-      /*
-       * `prefer-inject`, `prefer-standalone` and `prefer-on-push` all stay on, where
-       * CEE switches all three off. CEE has 118 constructor injections, 47
-       * non-standalone components and a rendering model that mutates in place; this
-       * codebase has none of those, so the rules cost nothing and keep it that way.
-       *
-       * `no-explicit-any` is on too, as its own note said it would be once the model
-       * library owned serialization and the element had a declared contract. Of the
-       * 26 sites it first reported, 22 were in the YAML shim, the element wrapper and
-       * the Electron service, all since deleted; the last four were one untyped
-       * preference update, now generic in the key that names it.
-       */
     },
   },
   {
@@ -76,9 +58,7 @@ export default tseslint.config(
     // exception is disabled on its line with the reason beside it.
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
     rules: {
-      // The migration this asks for is done: `ng update` rewrote every `*ngIf` and
-      // `*ngFor` as `@if` and `@for` on the way to 21. The rule is what stops the old
-      // syntax coming back one template at a time.
+      // Keep templates on `@if`/`@for` control flow rather than legacy `*ngIf`/`*ngFor`.
       '@angular-eslint/template/prefer-control-flow': 'error',
     },
   },

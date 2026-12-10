@@ -315,14 +315,7 @@ export const NUMERIC_TYPES = NumberType.values().map((type) => type.getValue()!)
  * rather than asking whether the field is static — the production designer's own
  * table draws the same two distinctions separately, and declares
  * `allowsRequired: false` for `attribute-value` while calling it non-static.
- *
- * The requirement offered on an attribute-value field was not simply ignored,
- * which is what made it worth removing rather than leaving. The JSON writer omitted
- * the whole constraints node for that type, so a requirement set in the card
- * vanished. The YAML writer recorded `required: true` under the child, so it
- * survived, and the same template said different things depending on which format
- * it was saved in. Both model libraries now decline the requirement in either
- * format, so the control would set nothing at all.
+ * Both model libraries decline the requirement in JSON and YAML.
  *
  * This decides what an author may set, not what the designer preserves: a status
  * read from a template is still written back.

@@ -28,10 +28,8 @@ for (const { label, dist, out, manifest: manifestFile } of VARIANTS) {
   const output = resolveBuildOutput(dist);
 
   /*
-   * Timestamps stop being enough once the builder's output can change shape. A
-   * renamed or newly split chunk leaves the bundle older than nothing in
-   * particular, so it would pass the check above and then be tested for the rest of
-   * an upgrade — the same false green, arrived at differently.
+   * Verify the exact input chunk list as well as provenance, so a renamed or
+   * newly split chunk in the build output cannot leave a stale bundle undetected.
    */
   const current = output.inputs.map((input) => relative(ROOT, input.path));
   if (JSON.stringify(manifest.inputs) !== JSON.stringify(current)) {

@@ -2,7 +2,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @reference "../styles.css";
 
-/* ─── App Shell ───────────────────────────────────────────────────────────── */
 /*
   A bounded box, not a growing one. `min-h-screen` measured the viewport, which an
   embedded component has no business doing — it is given a height by whoever
@@ -17,7 +16,6 @@
   color: var(--cedar-text-primary);
 }
 
-/* ─── Header ──────────────────────────────────────────────────────────────── */
 .app-header {
   @apply sticky top-0;
   z-index: var(--cedar-layer-sticky);
@@ -51,7 +49,6 @@
   gap: var(--cedar-space-2);
 }
 
-/* ─── User Menu ───────────────────────────────────────────────────────────── */
 .user-menu-avatar {
   @apply flex items-center justify-center cursor-pointer;
   width: var(--cedar-control-height-default);
@@ -98,7 +95,6 @@
   }
 }
 
-/* ─── Main Content ────────────────────────────────────────────────────────── */
 /*
   `min-h-0` is what lets this shrink. A flex child's automatic minimum size is its
   content, so the row grew to the taller of its two columns and took the shell
@@ -147,7 +143,6 @@
   }
 }
 
-/* ─── Fields Overview Sidebar ─────────────────────────────────────────────── */
 .overview-panel {
   padding: var(--cedar-space-3);
   position: relative;
@@ -215,7 +210,6 @@
   outline-offset: var(--cedar-focus-ring-offset);
 }
 
-/* ─── Designer Workspace ──────────────────────────────────────────────────── */
 .designer-workspace {
   @apply relative max-w-4xl mx-auto w-full;
   padding: var(--cedar-space-4) var(--cedar-space-3);
@@ -276,7 +270,6 @@
   border-radius: var(--cedar-radius-pill);
 }
 
-/* ─── Template Header Card ────────────────────────────────────────────────── */
 .template-header-card {
   @apply relative;
   background: var(--cedar-surface-raised);
@@ -303,7 +296,7 @@
 }
 
 .template-header-row {
-  /* Name, identifier and version sit on one line where there is room, and stack where there is not. */
+  /* Name and version sit on one line where there is room, and stack where there is not. */
   @apply flex flex-wrap items-end w-full;
   column-gap: var(--cedar-space-4);
   row-gap: var(--cedar-space-2);
@@ -328,7 +321,6 @@
   }
 }
 
-/* ─── Fields Drop List ────────────────────────────────────────────────────── */
 .fields-drop-list {
   display: block;
 }
@@ -340,7 +332,6 @@
   margin-top: var(--cedar-space-2);
 }
 
-/* ─── Insert Zone ─────────────────────────────────────────────────────────── */
 .insert-zone {
   @apply flex justify-center items-center absolute w-full opacity-0 hover:opacity-100 transition-opacity cursor-pointer;
   z-index: var(--cedar-layer-sticky);
@@ -353,7 +344,6 @@
   opacity: 1;
 }
 
-/* ─── Field Drag Container ────────────────────────────────────────────────── */
 .field-drag-container {
   @apply relative;
   background: var(--cedar-surface-raised);
@@ -382,7 +372,6 @@
   background: var(--cedar-color-primary);
 }
 
-/* ─── Add Field Section ───────────────────────────────────────────────────── */
 .add-field-section {
   @apply flex flex-col items-center;
   margin-top: var(--cedar-space-6);

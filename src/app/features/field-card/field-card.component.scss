@@ -239,10 +239,6 @@ app-icon {
       var(--cedar-control-focus, var(--cedar-color-primary));
   }
 }
-/*
- * The shared chevron draws this select without the browser's appearance, and the select then
- * honours line height. It takes the authoring control line, as the settings controls do.
- */
 .field-icon-action {
   display: inline-flex;
   align-items: center;

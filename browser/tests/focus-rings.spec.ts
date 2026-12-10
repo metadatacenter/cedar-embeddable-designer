@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectSharedFocusRing, openDesigner, openSettings } from './support';
 
-// These editors once switched the ring off and showed focus another way, or not at all.
+// Verify authoring controls draw the shared focus indicator rather than suppressing it.
 
 test('the field picker searches libraries in a field that draws the shared focus ring', async ({ page }) => {
   // The library dropdown appears once the author keeps a library of their own fields.

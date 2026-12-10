@@ -78,18 +78,6 @@
 }
 
 /*
-  What this application is built from, on top of the shared values imported above.
-
-  The palettes, the type scale and the neutrals are no longer stated here. They
-  were copied from the term picker, which had copied them from the editor, and
-  three copies of one palette drifted exactly as three copies do: this file still
-  said #856404 for the advisory colour a month after the editor chose #b45309.
-  What remains below is this application's own type scale, weights and radius.
-
-  What was here before all of that was shadcn's default theme, shipped by the
-  Figma Make export: a near-black `--primary`, a lavender-grey scale, and five
-  chart colours for charts this application does not draw.
-
   `:host` as well as `:root`, because the designer renders inside a shadow root
   when it is embedded and `:root` matches the document element, which is outside
   it. Without the first selector every token below resolves to nothing and the
@@ -108,7 +96,7 @@
     the embedder chose, possibly by accident.
 
     Tailwind's own scale is in rem, so these override it through the `@theme`
-    block below rather than sitting beside it.
+    block above rather than sitting beside it.
 
     Authoring text uses the shared 14px body size, including legacy small-text
     utilities. Secondary metadata opts into the shared small token explicitly.

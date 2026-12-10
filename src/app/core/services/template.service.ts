@@ -66,7 +66,6 @@ export { FIELD_TYPES } from '../models/types';
 export type FocusRequest =
   { readonly kind: 'card'; readonly id: number } | { readonly kind: 'add-field'; readonly containerId: number };
 
-/** Every container and child whose name the author can see, throughout the document. */
 /**
  * What a child brought into a parent from elsewhere takes from itself: its display name and
  * display description are its own name and description. Its key is its name too, which
@@ -76,6 +75,7 @@ function copiedPlacement(name: string, description: string) {
   return { displayLabel: name, displayDescription: description };
 }
 
+/** Every container and child whose name the author can see, throughout the document. */
 function namedIds(container: ContainerDraft): number[] {
   return [
     container.id,
@@ -86,12 +86,7 @@ function namedIds(container: ContainerDraft): number[] {
 }
 
 /**
- * The three fields a new template opens with.
- *
- * A function, and the only source: the list was written out twice, once in the
- * signal initializer and once in `resetTemplate`, and the two drifted — the reset
- * copy minted field identifiers and the initializer's did not, so the fields an
- * author saw on first load had no identity at all.
+ * The three fields a new template opens with, minted fresh with stable identities.
  *
  * Each is keyed by its name, as a new child is once it has been named, so renaming one leaves its key
  * where it is.
@@ -199,7 +194,6 @@ export class TemplateService {
     }
   }
 
-  // Inject PreferencesService
   readonly preferencesService = inject(PreferencesService);
   /** The language validation messages and errors are rendered in. */
   private readonly i18n = inject(CedLanguageService);
@@ -476,18 +470,21 @@ export class TemplateService {
    * The designer's state as it was when the template was last saved, opened or
    * reset.
    *
-   * Compared against the live state rather than set by each mutation, because a
-   * flag set by hand is a flag someone forgets: this used to be one boolean that
-   * only field reordering ever raised, so every other edit left the unsaved-changes
-   * guard believing there was nothing to lose.
-   *
-   * The designer's own state rather than the written template, because the two are
-   * not the same question: a template can be rewritten byte-identically and still
-   * be unsaved.
+   * Derived by comparing against the live state rather than toggled by each mutation,
+   * so no edit path can forget to mark the document dirty. Compares the designer's own
+   * state rather than the written artifact, because an edited document can serialize
+   * byte-identically and still represent unsaved changes.
    */
   private readonly savedState = signal<string>('');
+  private savedDocument: ContainerDraft | null = null;
 
-  readonly isDirty = computed(() => this.validation.hasPendingEdits() || this.stateKey() !== this.savedState());
+  readonly isDirty = computed(() => {
+    if (this.validation.hasPendingEdits()) return true;
+    const current = this.session.document();
+    const baseline = this.savedState();
+    if (this.savedDocument === current) return false;
+    return this.stateKey() !== baseline;
+  });
 
   /**
    * The field a newly added card should be scrolled to, or null.
@@ -507,16 +504,6 @@ export class TemplateService {
   readonly revealRequest = signal<number | null>(null);
 
   /**
-   * The designer's state as one value, and that value as a CEDAR template.
-   *
-   * Four places used to build the template themselves from the five signals
-   * below — both export panels, the file menu and the custom element — each
-   * calling a serializer that minted fresh identifiers, so the same template
-   * appeared with different identity in each of them. Built once here, and
-   * memoized, so what the element publishes and what the panels display are the
-   * same artifact.
-   */
-  /**
    * The identifier a template carries before its author gives it one.
    *
    * Minted once per template rather than at each build, for the same reason a
@@ -528,10 +515,11 @@ export class TemplateService {
   /** Monotonic counter bumped whenever an artifact is loaded, reset, or restored. */
   readonly loadRevision = signal(0);
 
-  readonly document = computed(() => ({
-    ...this.session.document(),
-    identifier: this.session.document().identifier || this.mintedIdentifier(),
-  }));
+  /** Memoized document and built CEDAR artifact shared across the element, preview and exports. */
+  readonly document = computed(() => {
+    const doc = this.session.document();
+    return doc.identifier ? doc : { ...doc, identifier: this.mintedIdentifier() };
+  });
   readonly template = computed(() => buildContainer(this.document()));
   readonly previewState = computed(() => {
     try {
@@ -548,13 +536,11 @@ export class TemplateService {
   readonly customFields = this.fieldLibrary.fields;
   readonly sidebarCollapsed = signal<boolean>(false);
 
-  // Modal & Navigation States
   readonly showPicker = signal<number | null>(null);
   readonly showPreview = signal<boolean>(false);
   readonly selectedField = signal<number | null>(null);
   readonly fieldTypeDropdownLibrary = signal<number | null>(null);
 
-  // Proxies for PreferencesService State
   get preferences() {
     return this.preferencesService.preferences;
   }
@@ -594,6 +580,8 @@ export class TemplateService {
 
   /** Take the current state as the baseline, after a save, an open or a reset. */
   markSaved(): void {
+    const current = this.session.document();
+    this.savedDocument = current;
     this.savedState.set(this.stateKey());
   }
 
@@ -648,7 +636,6 @@ export class TemplateService {
     this.collapsedElements.update((ids) => new Set([...ids].filter((id) => this.hasChildren(id))));
   }
 
-  // Field manipulation methods
   addField(type: string, position: number, targetId = this.session.active().id) {
     if (this.definitionLocked(targetId)) return;
     if (!this.canAddField(type, targetId)) {
@@ -1038,7 +1025,6 @@ export class TemplateService {
     });
   }
 
-  // Proxies for PreferencesService Methods
   updatePreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
     this.preferencesService.updatePreference(key, value);
   }
@@ -1160,6 +1146,7 @@ export class TemplateService {
     this.validation.recordSuperseded(
       JsonSourcePolicy.clone(superseded) as ReturnType<ValidationCoordinator['supersededShapes']>,
     );
+    this.savedDocument = null;
     this.savedState.set(parsed.baseline);
     this.mintedIdentifier.set(parsed.identifier);
     this.automaticKeys.clear();
@@ -1180,14 +1167,11 @@ export class TemplateService {
   }
 
   /**
-   * Load a template a host or a file supplied, in either serialization.
+   * Load a template or element a host or file supplied, in JSON or YAML.
    *
-   * Reading is the model library's, so JSON and YAML arrive as the same
-   * `Template` and the designer's state is derived from the model rather than from
-   * whichever set of keys the file happened to use. This used to try `JSON.parse`,
-   * fall back to a hand-written YAML parser, and on failure log to the console and
-   * return — leaving the author looking at their previous template with nothing to
-   * say the file had not been read.
+   * Reading goes through the model library so both serializations produce the same
+   * draft state, and unreadable input throws rather than silently keeping the
+   * previous document.
    */
   loadTemplate(source: unknown, preserveView = false): void {
     if (source === null || source === undefined || source === '') {

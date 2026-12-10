@@ -121,9 +121,7 @@ test.describe('identity', () => {
     await templateName(page).fill('Renamed');
     await waitForPublished(page, (template) => template['schema:name'] === 'Renamed');
 
-    // The serializer this replaced minted a fresh identifier on every call, so a
-    // host listening for changes was told the whole artifact was new on every
-    // keystroke.
+    // Editing a field must preserve the template's `@id` rather than minting a fresh one.
     expect((await currentTemplate(page))['@id']).toBe(before);
   });
 
@@ -173,8 +171,7 @@ test('adding a field scrolls to it without reaching for the document', async ({ 
 
   const cards = designer.locator('[id^=field-card-]');
   await expect(cards).toHaveCount(4);
-  // The scroll used to be `document.getElementById`, which finds nothing in a shadow tree; the
-  // component resolves the card from its own root now.
+  // Card lookup must resolve within the component's shadow root rather than `document`.
   await expect.poll(() => within(cards.last())).toBe(true);
   expect(errors).toEqual([]);
 });

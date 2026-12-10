@@ -95,8 +95,6 @@
     >
       <ng-template #fieldValues>
         <fieldset [disabled]="service.definitionLocked(field.id)" class="field-edit-scope">
-          <!-- Field Preview / Options Editing Inside Card -->
-          <!-- Option Editing for Multiple Choice / Checkboxes -->
           @if (allowsOptions(field.type)) {
             <div class="choice-options">
               @for (option of field.options; track $index; let optIdx = $index) {
@@ -132,7 +130,6 @@
                     [placeholder]="'fieldCard.option' | translate: { number: optIdx + 1 }"
                     [attr.aria-label]="'fieldCard.option' | translate: { number: optIdx + 1 }"
                   />
-                  <!-- Delete option button -->
                   @if (field.options.length > 0) {
                     <button
                       type="button"
@@ -151,7 +148,6 @@
                   </p>
                 }
               }
-              <!-- Add Option Button -->
               <button
                 type="button"
                 (click)="service.addOption(field.id); service.selectedField.set(field.id)"
@@ -162,7 +158,6 @@
             </div>
           }
 
-          <!-- Controlled Vocabulary configuration -->
           @if (allowsControlledTerms(field.type)) {
             <div>
               <app-controlled-term-config [field]="field"></app-controlled-term-config>

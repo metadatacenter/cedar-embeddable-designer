@@ -676,10 +676,6 @@ test('bottom insertion actions remain visible on touch devices', async ({ browse
   }
 });
 
-/**
- * Open the child picker on a repository that offers the template's three fields, found under names
- * of their own, and search it. Returns the dialog.
- */
 // A results list longer than its box draws the designer's scrollbar, which a system that hides
 // scrollbars until scrolling does not hide, so rows past the last one shown are not taken for the end
 // of the list. A list that fits takes no scrollbar. WebKit measures the styled scrollbar's width. Firefox
@@ -707,6 +703,10 @@ test('a results list longer than its box keeps a visible scrollbar, and one that
   if (browserName === 'webkit') expect(await scrollbarWidth(results)).toBe(6);
 });
 
+/**
+ * Open the child picker on a repository that offers the template's three fields, found under names
+ * of their own, and search it. Returns the dialog.
+ */
 async function openPickerWithResults(page: Page, count = 3): Promise<Locator> {
   const designer = await openDesigner(page);
   await applyPreset(page, 'modular');

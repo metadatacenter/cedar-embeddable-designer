@@ -70,10 +70,6 @@ const isKey = (literal: string): boolean =>
 const isProse = (literal: string): boolean =>
   /\p{L}[^\n]*\s+[^\n]*\p{L}/u.test(literal) || /\p{L}[.!?…:]$/u.test(literal);
 
-// ---------------------------------------------------------------------------------------
-// Templates
-// ---------------------------------------------------------------------------------------
-
 /**
  * The static attributes whose values are read or shown to people.
  *
@@ -220,10 +216,6 @@ function scanTemplate(template: string): string[] {
   if (raw === 0) checkText(source.slice(cursor));
   return findings;
 }
-
-// ---------------------------------------------------------------------------------------
-// TypeScript
-// ---------------------------------------------------------------------------------------
 
 interface Literal {
   readonly start: number;
@@ -383,8 +375,6 @@ function scanTypeScript(source: string): string[] {
   }
   return findings;
 }
-
-// ---------------------------------------------------------------------------------------
 
 function findings(): Finding[] {
   const out: Finding[] = [];

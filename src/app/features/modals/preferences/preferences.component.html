@@ -1,8 +1,6 @@
 @if (service.showPreferencesModal()) {
-  <!-- Backdrop -->
   <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- a pointer shortcut; Escape closes the dialog -->
   <div class="cedar-modal-backdrop settings-dialog-backdrop animate-backdrop-fade-in" (click)="close()"></div>
-  <!-- Modal -->
   <div
     appModalSurface
     role="dialog"
@@ -13,7 +11,6 @@
     class="cedar-modal-surface settings-dialog-panel max-w-2xl animate-modal-fade-in"
     style="left: 50%; top: 50%; transform: translate(-50%, -50%)"
   >
-    <!-- Header -->
     <div class="settings-dialog-header">
       <div class="settings-dialog-heading">
         <div class="settings-dialog-badge">
@@ -25,10 +22,8 @@
         <app-icon key="close" size="default"></app-icon>
       </button>
     </div>
-    <!-- Content -->
     <div class="settings-dialog-content custom-scrollbar">
       <div class="settings-dialog-body settings-dialog-stack">
-        <!-- Preset configurations -->
         <div>
           <h3 class="preferences-label preferences-spaced">{{ 'preferences.presets.heading' | translate }}</h3>
           <div class="preferences-actions">
@@ -44,7 +39,6 @@
             }
           </div>
         </div>
-        <!-- Field configuration options -->
         <div>
           <h3 id="preferences-field-options-heading" class="preferences-label preferences-spaced">
             {{ 'preferences.fieldOptions.heading' | translate }}
@@ -83,7 +77,6 @@
             </label>
           </div>
         </div>
-        <!-- Feature visibility -->
         <div>
           <h3 id="preferences-features-heading" class="preferences-label preferences-spaced">
             {{ 'preferences.features.heading' | translate }}
@@ -108,7 +101,6 @@
             </label>
           </div>
         </div>
-        <!-- Field selection style -->
         <div>
           <h3 id="preferences-selection-heading" class="preferences-label preferences-spaced">
             {{ 'preferences.selection.heading' | translate }}
@@ -155,7 +147,6 @@
             </div>
           </div>
         </div>
-        <!-- Visible field types -->
         <div>
           <div class="preferences-section-header">
             <h3 id="preferences-field-types-heading" class="preferences-label">
@@ -207,7 +198,6 @@
         </div>
       </div>
     </div>
-    <!-- Footer -->
     <div class="settings-dialog-footer sticky bottom-0">
       <button (click)="close()" class="settings-dialog-done">
         {{ 'common.done' | translate }}

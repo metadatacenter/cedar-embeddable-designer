@@ -12,7 +12,6 @@
   z-index: spacing.$designer-library-layer;
 }
 
-/* Sections */
 .sidebar-section {
   display: flex;
   flex-direction: column;
@@ -79,7 +78,6 @@
   overflow-y: auto;
 }
 
-/* Draggable fields */
 .field-empty-state {
   padding: var(--cedar-space-4);
   text-align: center;
@@ -158,7 +156,6 @@
   }
 }
 
-/* Draggable Divider */
 .resizable-divider {
   height: spacing.$designer-resize-handle-width;
   background-color: var(--cedar-surface-subtle);
@@ -191,7 +188,6 @@
   border-radius: var(--cedar-radius);
 }
 
-/* Add Fields section */
 .add-fields-header {
   padding: var(--cedar-space-3) var(--cedar-space-4);
   border-bottom: 1px solid var(--cedar-border-rule);
@@ -314,7 +310,6 @@
   }
 }
 
-/* Collapsed View */
 .collapsed-view-container {
   display: flex;
   flex-direction: column;
@@ -375,7 +370,6 @@
   color: var(--cedar-text-muted);
 }
 
-/* Scrollbar styles */
 .custom-scrollbar::-webkit-scrollbar {
   width: spacing.$designer-scrollbar-width;
 }

@@ -2,15 +2,9 @@ import { expect, test } from '@playwright/test';
 import { DESIGNER, currentTemplate, openDesigner, openPreview, publishedTemplates } from './support';
 
 /**
- * Being embeddable, which is a claim about a host page rather than about the
- * designer's own screens.
- *
- * Each of these is a defect that shipped. The element was registered from the
- * `.then` of `bootstrapApplication`, so a page without `<app-root>` failed the
- * bootstrap and the element was never defined at all — the demo page could not
- * have worked. Styles were global, so the designer's Tailwind reached the host
- * and the host's reached back. The header requested `cedar-logo.png` from the
- * embedder's server, which the package does not carry.
+ * Embeddability contract from a host page's perspective: self-registration without
+ * `<app-root>`, shadow-DOM style isolation in both directions, zero external asset
+ * requests, height containment, and non-throwing property setters.
  */
 
 test('registers itself on a page that bootstraps nothing', async ({ page }) => {
@@ -74,12 +68,8 @@ test.describe('style encapsulation', () => {
 });
 
 /**
- * The element keeps to the box its host gave it.
- *
- * `host.html` pins it at 92vh. Its shell used to be `min-h-screen` with no
- * maximum, so it grew to whatever it held and the embedding page grew with it —
- * eleven thousand pixels on a forty-field template — and neither column could
- * scroll within it however much their own rules said so.
+ * The element keeps to the box its host gave it (`host.html` pins it at 92vh),
+ * so long templates scroll inside the designer's own columns instead of growing the host page.
  */
 test('keeps to the height its host gave it', async ({ page }) => {
   await openDesigner(page);
