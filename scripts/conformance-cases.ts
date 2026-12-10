@@ -161,7 +161,9 @@ export async function cases(): Promise<Case[]> {
       actions: [],
     };
     await inspect('distinct-term-constraints', terms);
-    const raw: any = templateToJson(buildContainer(terms));
+    // The writer memoizes its output, so this is the document the case above is validated as. The
+    // duplicate goes into a copy, which leaves that case's two distinct terms as they were.
+    const raw: any = structuredClone(templateToJson(buildContainer(terms)));
     const classes = raw.properties.Value._valueConstraints.classes;
     classes.push(structuredClone(classes[0]));
     const session = new EditorSession(readContainer(raw));
