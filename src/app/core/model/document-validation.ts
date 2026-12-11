@@ -16,7 +16,7 @@ import {
 } from './cedar-template';
 import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import { hostFindings } from './host-findings';
-import { Translate, describeError, english } from '../../i18n/messages';
+import { Translate, describeError, english, translationLocale } from '../../i18n/messages';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 
 export type DraftIssues = Readonly<Record<string, { message: string; tab: string; setting?: string }>>;
@@ -49,6 +49,39 @@ export function validateDocument(
 ): CedValidationReport {
   const report = inspectDocument(document, drafts, t, fieldDocument);
   return { ...report, issues: report.issues.map(({ rule: _rule, ...issue }) => issue) };
+}
+
+/**
+ * Validate a document snapshot both without and with pending draft issues in one pass,
+ * avoiding duplicate probes, serialization, and schema-structure validation.
+ */
+export function validateDocumentWithDrafts(
+  document: ContainerDraft,
+  drafts: DraftIssues,
+  t: Translate = english,
+  fieldDocument = false,
+): { modelReport: CedValidationReport; report: CedValidationReport } {
+  const stripRules = (issues: readonly (CedValidationIssue & { rule: ValidationRule })[]): CedValidationIssue[] =>
+    issues.map(({ rule: _rule, ...issue }) => issue);
+  const hasDrafts = Object.keys(drafts).length > 0;
+  if (!hasDrafts) {
+    const modelReport = validateDocument(document, {}, t, fieldDocument);
+    return { modelReport, report: modelReport };
+  }
+  const { modelIssues, combinedIssues, pendingValidation } = inspectDocumentDual(document, drafts, t, fieldDocument);
+  const modelReport: CedValidationReport = {
+    valid: !pendingValidation && modelIssues.length === 0,
+    canSave: !pendingValidation && modelIssues.length === 0,
+    issues: stripRules(modelIssues),
+    ...(pendingValidation ? { pendingValidation: true } : {}),
+  };
+  const report: CedValidationReport = {
+    valid: !pendingValidation && combinedIssues.length === 0,
+    canSave: !pendingValidation && combinedIssues.length === 0,
+    issues: stripRules(combinedIssues),
+    ...(pendingValidation ? { pendingValidation: true } : {}),
+  };
+  return { modelReport, report };
 }
 
 type ProbeError = { message: string; rule: ValidationRule } | null;
@@ -85,8 +118,25 @@ export function inspectDocument(
   t: Translate = english,
   fieldDocument = false,
 ) {
-  const langKey = t('common.anUnnamedField');
-  const issues: (CedValidationIssue & { rule: ValidationRule })[] = [];
+  const { combinedIssues: issues, pendingValidation } = inspectDocumentDual(document, drafts, t, fieldDocument, false);
+  return {
+    valid: !pendingValidation && issues.length === 0,
+    canSave: !pendingValidation && issues.length === 0,
+    issues,
+    ...(pendingValidation ? { pendingValidation: true } : {}),
+  };
+}
+
+function inspectDocumentDual(
+  document: ContainerDraft,
+  drafts: DraftIssues,
+  t: Translate = english,
+  fieldDocument = false,
+  collectModel = true,
+) {
+  const langKey = translationLocale(t);
+  const modelIssues: (CedValidationIssue & { rule: ValidationRule })[] = [];
+  const combinedIssues: (CedValidationIssue & { rule: ValidationRule })[] = [];
   let modelInvalid = false;
   let pendingValidation = false;
   const visit = (container: ContainerDraft, ancestors: number[]) => {
@@ -108,15 +158,8 @@ export function inspectDocument(
         return;
       }
       if (source === 'model') modelInvalid = true;
-      // A control has one current verdict. Its rejected draft supersedes the
-      // accepted model's error for that same setting, not errors in other settings.
-      if (
-        source === 'model' &&
-        issues.some((issue) => issue.nodeId === id && issue.setting === setting && issue.source === 'draft')
-      )
-        return;
       const prefix = t('errors.namedField', { name: isBlank(name) ? t('common.anUnnamedField') : name, message: '' });
-      issues.push({
+      const issue: CedValidationIssue & { rule: ValidationRule } = {
         nodeId: id,
         label,
         path: nodePath,
@@ -128,7 +171,18 @@ export function inspectDocument(
         severity: 'error',
         source,
         shown: true,
-      });
+      };
+      if (collectModel && source === 'model') modelIssues.push(issue);
+      // A control has one current verdict. Its rejected draft supersedes the
+      // accepted model's error for that same setting, not errors in other settings.
+      if (
+        source === 'model' &&
+        combinedIssues.some(
+          (existing) => existing.nodeId === id && existing.setting === setting && existing.source === 'draft',
+        )
+      )
+        return;
+      combinedIssues.push(issue);
     };
     const pending = (id: number, label: string, nodePath: number[], name = label) => {
       for (const [key, value] of Object.entries(drafts)) {
@@ -170,11 +224,14 @@ export function inspectDocument(
       );
     const headerFailure = cachedProbe(containerHeaderCache, container, t, langKey, () => {
       try {
-        buildContainer({
-          ...container,
-          children: [],
-          metadata: container.metadata ? { ...container.metadata, annotations: undefined } : undefined,
-        });
+        buildContainer(
+          {
+            ...container,
+            children: [],
+            metadata: container.metadata ? { ...container.metadata, annotations: undefined } : undefined,
+          },
+          { cache: false },
+        );
         return null;
       } catch (error) {
         return { message: describeError(error, t), rule: failureRule(error, { ...container, children: [] }) };
@@ -344,43 +401,45 @@ export function inspectDocument(
     }
   };
   visit(document, []);
-  try {
-    const node = document.children[0];
-    if (fieldDocument && (document.children.length > 1 || (node !== undefined && node.kind !== 'field')))
-      throw new Error(t('errors.oneFieldDefinition'));
-    // A field document holds no field while its type is still being chosen, and has nothing to judge
-    // until it does. The field designer refuses to save without one.
-    const artifact = !fieldDocument
-      ? templateToJson(buildContainer(document))
-      : node?.kind === 'field'
-        ? fieldToJson(fieldView(node))
-        : null;
-    // Construction and round-tripping can normalize an invalid source. Judge the actual emitted
-    // document as well, once the settings probes have supplied their more precise diagnostics.
-    if (artifact !== null && !modelInvalid && !pendingValidation) {
-      const findings = SchemaArtifactValidator.structure(artifact, fieldDocument ? 'field' : document.kind).findings;
-      const mapped = hostFindings(
-        document,
-        findings.map((finding) => ({
-          location: finding.path,
-          message: finding.message,
-          severity: 'error' as const,
-        })),
-        fieldDocument,
-      );
-      mapped.forEach((issue, index) =>
-        issues.push({
-          ...issue,
-          source: 'model',
-          code: findings[index].code,
-          rule: { code: findings[index].code, parameters: { path: findings[index].path } },
-        }),
-      );
-    }
-  } catch (error) {
-    if (!modelInvalid) {
+  if (!modelInvalid) {
+    try {
+      const node = document.children[0];
+      if (fieldDocument && (document.children.length > 1 || (node !== undefined && node.kind !== 'field')))
+        throw new Error(t('errors.oneFieldDefinition'));
+      // A field document holds no field while its type is still being chosen, and has nothing to judge
+      // until it does. The field designer refuses to save without one.
+      const artifact = !fieldDocument
+        ? templateToJson(buildContainer(document))
+        : node?.kind === 'field'
+          ? fieldToJson(fieldView(node))
+          : null;
+      // Construction and round-tripping can normalize an invalid source. Judge the actual emitted
+      // document as well, once the settings probes have supplied their more precise diagnostics.
+      if (artifact !== null && !pendingValidation) {
+        const findings = SchemaArtifactValidator.structure(artifact, fieldDocument ? 'field' : document.kind).findings;
+        const mapped = hostFindings(
+          document,
+          findings.map((finding) => ({
+            location: finding.path,
+            message: finding.message,
+            severity: 'error' as const,
+          })),
+          fieldDocument,
+        );
+        mapped.forEach((issue, index) => {
+          const structural: CedValidationIssue & { rule: ValidationRule } = {
+            ...issue,
+            source: 'model',
+            code: findings[index].code,
+            rule: { code: findings[index].code, parameters: { path: findings[index].path } },
+          };
+          if (collectModel) modelIssues.push(structural);
+          combinedIssues.push(structural);
+        });
+      }
+    } catch (error) {
       const root = document;
-      issues.push({
+      const structural: CedValidationIssue & { rule: ValidationRule } = {
         nodeId: root.id,
         path: [root.id],
         label: root.name,
@@ -392,13 +451,10 @@ export function inspectDocument(
         severity: 'error',
         source: 'model',
         shown: true,
-      });
+      };
+      if (collectModel) modelIssues.push(structural);
+      combinedIssues.push(structural);
     }
   }
-  return {
-    valid: !pendingValidation && issues.length === 0,
-    canSave: !pendingValidation && issues.length === 0,
-    issues,
-    ...(pendingValidation ? { pendingValidation: true } : {}),
-  };
+  return { modelIssues, combinedIssues, pendingValidation };
 }

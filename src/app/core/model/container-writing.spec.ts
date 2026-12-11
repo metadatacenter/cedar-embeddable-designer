@@ -143,4 +143,42 @@ describe('container writer memoization', () => {
     expect(jsonRenamed._ui.order).toEqual(['Beta']);
     expect(jsonRenamed._ui.propertyLabels?.['Beta']).toBe('Beta display');
   });
+  it('protects cached models while exports remain independent editable documents', () => {
+    const labels = ['Alias'];
+    const draft: ContainerDraft = {
+      ...newContainer('element', 'Part'),
+      alternateLabels: labels,
+      children: [fieldNode(field({ name: 'Answer', alternateLabels: ['Alternative'] }))],
+    };
+    const model = buildContainer(draft);
+    const before = templateToJson(model);
+    expect(() => Object.assign(model, { schema_name: 'Corrupt cache' })).toThrow(TypeError);
+    const child = model.getField('Answer')!;
+    expect(() => (child.skos_altLabel as string[]).push('Corrupt child')).toThrow(TypeError);
+    const exported = templateToJson(model);
+    (exported['skos:altLabel'] as string[]).push('Export only');
+    expect(draft.alternateLabels).toEqual(['Alias']);
+    expect(buildContainer(draft)).toBe(model);
+    expect(templateToJson(model)).toEqual(before);
+    labels.push('Caller only');
+    expect(templateToJson(model)).toEqual(before);
+  });
+
+  it('caches empty-identifier drafts and skips caching synthetic validation probes', () => {
+    const emptyIdDraft: ContainerDraft = {
+      ...newContainer('template', 'Untitled'),
+      identifier: '',
+      children: [fieldNode(field({ name: 'Alpha' }))],
+    };
+    const builtEmpty = buildContainer(emptyIdDraft);
+    expect(buildContainer(emptyIdDraft)).toBe(builtEmpty);
+
+    const syntheticProbe: ContainerDraft = {
+      ...newContainer('template', 'Validation'),
+      id: -1,
+      children: [],
+    };
+    expect(buildContainer(syntheticProbe)).not.toBe(buildContainer(syntheticProbe));
+    expect(buildContainer(emptyIdDraft, { cache: false })).not.toBe(builtEmpty);
+  });
 });

@@ -27,6 +27,11 @@ export class EditorAccess {
     return true;
   }
 
+  /** Whether `document` is read-only under the current host and standalone-field settings. */
+  isReadOnly(document: ContainerDraft): boolean {
+    return this.documentReadOnly(document);
+  }
+
   private documentReadOnly(document: ContainerDraft): boolean {
     return (
       this.hostReadOnly() ||

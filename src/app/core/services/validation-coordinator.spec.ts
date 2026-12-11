@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { fieldView, containerFromFlat } from '../model/container-draft';
+import { SchemaArtifactValidator } from '../model/cedar-model/value-policy';
+import { inspectDocument, validateDocumentWithDrafts } from '../model/document-validation';
 import { TemplateService } from './template.service';
 import { EditorSession } from './editor-session';
 import { ValidationCoordinator } from './validation-coordinator';
@@ -332,5 +335,65 @@ describe('shared Unicode authoring rules', () => {
     const id = service.fields()[0].id;
     service.updateFieldSettings(id, { deploymentName: ' \u00a0 ' });
     expect(service.fields()[0].deploymentName).toBe('\u00a0');
+  });
+});
+
+describe('validation efficiency and input isolation', () => {
+  it('validates schema structure once when pending draft issues are present and skips it when model is invalid', () => {
+    const spy = vi.spyOn(SchemaArtifactValidator, 'structure');
+    try {
+      const validDoc = containerFromFlat({
+        name: 'Study',
+        description: '',
+        identifier: 'urn:study-valid',
+        version: '0.0.1',
+        fields: [
+          {
+            id: 1,
+            type: 'text',
+            name: 'Title',
+            status: 'optional',
+            allowMultiple: false,
+            options: [],
+            defaultValue: { kind: 'none' },
+          },
+        ],
+      });
+      const pair = validateDocumentWithDrafts(validDoc, {
+        '1:defaultValue': { message: 'Pending invalid value', tab: 'Constraints', setting: 'defaultValue' },
+      });
+      expect(pair.modelReport.valid).toBe(true);
+      expect(pair.report.valid).toBe(false);
+      expect(pair.report.issues.map((issue) => issue.setting)).toEqual(['defaultValue']);
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      spy.mockClear();
+      const unnamedDoc = { ...validDoc, name: '' };
+      const invalid = inspectDocument(unnamedDoc, {});
+      expect(invalid.valid).toBe(false);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('clones controlled-term constraints passed into updateControlledTermConstraints', () => {
+    const service = TestBed.inject(TemplateService);
+    service.templateName.set('Study');
+    service.addField('controlledTerms', 0);
+    const id = service.fields()[0].id;
+    const constraints = {
+      constraints: [
+        {
+          sourceType: 'ontology' as const,
+          ontologyId: 'DOID',
+          ontologyName: 'Human Disease Ontology',
+        },
+      ],
+      actions: [],
+    };
+    service.updateControlledTermConstraints(id, constraints);
+    constraints.constraints[0].ontologyName = 'Mutated';
+    expect(service.fields()[0].controlledTermConstraints?.constraints[0].ontologyName).toBe('Human Disease Ontology');
   });
 });

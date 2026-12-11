@@ -172,7 +172,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
     iri: entry.iri?.getValue() ?? undefined,
     sourceSystem: entry.sourceSystem ?? undefined,
     version: versionRefOf(entry),
-    links: entry.links ?? undefined,
+    links: entry.links ? { ...entry.links } : undefined,
   });
   return {
     constraints: [

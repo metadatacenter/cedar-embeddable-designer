@@ -1,3 +1,4 @@
+import { ModelCopies } from 'cedar-model-typescript-library';
 import {
   ExactDecimal,
   NumericPolicy,
@@ -76,12 +77,12 @@ export function readTemplate(source: string | object): Template {
   const trimmed = typeof source === 'string' ? source : null;
   if (trimmed === null || trimmed.trimStart().startsWith('{')) {
     const json = (trimmed === null ? source : JsonSourcePolicy.parse(trimmed)) as JsonNode;
-    const template = CedarReaders.json()
+    let template = CedarReaders.json()
       .getStrict()
       .getTemplateReader()
       .readFromObject(withoutCheckedDefaults(withStandInNames(json))).template;
-    restoreDeclaredDefaults(template, json);
-    restoreStatedNames(template, json);
+    template = restoreDeclaredDefaults(template, json);
+    template = restoreStatedNames(template, json);
     return template;
   }
 
@@ -202,7 +203,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
       status: dynamic.requiredValue ? 'required' : dynamic.recommendedValue ? 'recommended' : 'optional',
       options: optionsOf(field),
       preferredLabel: field.skos_prefLabel ?? undefined,
-      alternateLabels: field.skos_altLabel ?? undefined,
+      alternateLabels: field.skos_altLabel ? [...field.skos_altLabel] : undefined,
       schemaIdentifier: field.schema_identifier ?? undefined,
       language: field.language.getValue() ?? undefined,
       annotations: field.annotations?.getAnnotationNames().map((name) => {
@@ -307,15 +308,17 @@ export function readField(source: string): Field {
   const text = source;
   if (text.trimStart().startsWith('{')) {
     const sourceNode = JsonSourcePolicy.parse(text);
-    const field = CedarReaders.json()
+    let field = CedarReaders.json()
       .getStrict()
       .getTemplateFieldReader()
       .readFromObject(withoutCheckedDefaults(withStandInNames(sourceNode))).field;
-    restoreStatedNames(field, sourceNode);
+    field = restoreStatedNames(field, sourceNode);
     if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
     const key = readingKey(field);
-    const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build();
-    container.addChild(field, field.createDeploymentBuilder(key).build());
+    const container = CedarBuilders.templateBuilder()
+      .withSchemaName('Field import')
+      .build()
+      .withChild(field, field.createDeploymentBuilder(key).build());
     const document = JsonSourcePolicy.parse(JsonSourcePolicy.stringify(templateToJson(container)));
     const properties = document['properties'] as JsonNode;
     const property = properties[key] as JsonNode;
@@ -334,8 +337,7 @@ export function readField(source: string): Field {
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
   const field = reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field;
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
-  const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build();
-  container.addChild(field, deployment);
+  const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build().withChild(field, deployment);
   return toDesignerTemplate(container).fields[0];
 }
 
@@ -346,7 +348,7 @@ export function toContainerDraft(container: Template | TemplateElement): Contain
   draft.kind = container instanceof TemplateElement ? 'element' : 'template';
   if (container instanceof TemplateElement) {
     draft.preferredLabel = container.skos_prefLabel;
-    draft.alternateLabels = container.skos_altLabel;
+    draft.alternateLabels = container.skos_altLabel ? [...container.skos_altLabel] : null;
   }
   const fields = new Map(flat.fields.map((field) => [field.deploymentName, field]));
   draft.children = container.getChildrenInfo().children.map((info) => {
@@ -393,8 +395,8 @@ export function readContainer(source: string | object): ContainerDraft {
         .getStrict()
         .getTemplateElementReader()
         .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element;
-      restoreDeclaredDefaults(model, json);
-      restoreStatedNames(model, json);
+      model = restoreDeclaredDefaults(model, json);
+      model = restoreStatedNames(model, json);
     } else {
       // `readTemplate` already runs `restoreDeclaredDefaults` and `restoreStatedNames`.
       model = readTemplate(json);
@@ -506,27 +508,51 @@ function withoutCheckedDefaults(source: JsonNode): JsonNode {
   return copy;
 }
 
-function restoreDeclaredDefaults(model: Template | TemplateElement | TemplateField, source: JsonNode): void {
+function restoreDeclaredDefaults<T extends Template | TemplateElement | TemplateField>(model: T, source: JsonNode): T;
+function restoreDeclaredDefaults(
+  model: Template | TemplateElement | TemplateField,
+  source: JsonNode,
+): Template | TemplateElement | TemplateField {
   const definition = (source['items'] ?? source) as JsonNode;
   if (model instanceof Template || model instanceof TemplateElement) {
     const properties = definition['properties'] as JsonNode | undefined;
     for (const child of model.getChildrenInfo().children) {
-      const artifact = model.getChild(child.name);
+      const artifact: TemplateElement | TemplateField | null = model.getChild(child.name);
       const original = properties?.[child.name];
-      if (artifact && original)
-        restoreDeclaredDefaults(artifact as TemplateElement | TemplateField, original as JsonNode);
+      if (artifact && original) {
+        const restored: TemplateElement | TemplateField = restoreDeclaredDefaults(
+          artifact as TemplateElement | TemplateField,
+          original as JsonNode,
+        );
+        if (restored !== artifact) model = model.withChild(restored, child);
+      }
     }
   } else {
     const value = deferredDefault(definition);
-    if (model.cedarFieldType === CedarFieldType.NUMERIC && (typeof value === 'number' || typeof value === 'string'))
-      (model as NumericField).valueConstraints.defaultValue = NumericPolicy.value(value);
-    if (model.cedarFieldType === CedarFieldType.TEMPORAL && typeof value === 'string')
-      (model as TemporalField).valueConstraints.defaultValue = value;
+    if (model.cedarFieldType === CedarFieldType.NUMERIC && (typeof value === 'number' || typeof value === 'string')) {
+      const field = model as NumericField;
+      return ModelCopies.withChanges(field, {
+        valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: NumericPolicy.value(value) }),
+      });
+    }
+    if (model.cedarFieldType === CedarFieldType.TEMPORAL && typeof value === 'string') {
+      const field = model as TemporalField;
+      return ModelCopies.withChanges(field, {
+        valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: value }),
+      });
+    }
     if (value && typeof value === 'object' && 'iri' in value && isIriDefaultField(model))
-      model.valueConstraints.defaultValue = new Iri(value.iri);
+      return ModelCopies.withChanges(model, {
+        valueConstraints: ModelCopies.withChanges(model.valueConstraints, { defaultValue: new Iri(value.iri) }),
+      });
     if (value && typeof value === 'object' && 'term' in value && isControlledTermField(model))
-      model.valueConstraints.defaultValue = new ControlledTermDefaultValue(new Iri(value.term), value.label);
+      return ModelCopies.withChanges(model, {
+        valueConstraints: ModelCopies.withChanges(model.valueConstraints, {
+          defaultValue: new ControlledTermDefaultValue(new Iri(value.term), value.label),
+        }),
+      });
   }
+  return model;
 }
 
 /**
@@ -579,23 +605,35 @@ function withStandInNames(source: JsonNode): JsonNode {
 }
 
 /** Put back on the model the empty name, or the absence of one, that `withStandInNames` read past. */
-function restoreStatedNames(model: Template | TemplateElement | TemplateField, source: JsonNode): void {
+function restoreStatedNames<T extends Template | TemplateElement | TemplateField>(model: T, source: JsonNode): T;
+function restoreStatedNames(
+  model: Template | TemplateElement | TemplateField,
+  source: JsonNode,
+): Template | TemplateElement | TemplateField {
   const definition = (source['items'] ?? source) as JsonNode;
   if (statesNoName(definition)) {
     const stated = definition['schema:name'] === '' ? '' : null;
     // The title restates the name, so it restates the one the document gave.
-    model.title = stated === null || model.title === null ? null : stated + model.title.slice(STAND_IN_NAME.length);
-    model.schema_name = stated;
+    model = ModelCopies.withChanges(model, {
+      title: stated === null || model.title === null ? null : stated + model.title.slice(STAND_IN_NAME.length),
+      schema_name: stated,
+    });
   }
   if (model instanceof Template || model instanceof TemplateElement) {
     const properties = definition['properties'] as JsonNode | undefined;
     for (const child of model.getChildrenInfo().children) {
-      const artifact = model.getChild(child.name);
+      const artifact: TemplateElement | TemplateField | null = model.getChild(child.name);
       const original = properties?.[child.name];
-      if (artifact && original && typeof original === 'object' && !Array.isArray(original))
-        restoreStatedNames(artifact as TemplateElement | TemplateField, original as JsonNode);
+      if (artifact && original && typeof original === 'object' && !Array.isArray(original)) {
+        const restored: TemplateElement | TemplateField = restoreStatedNames(
+          artifact as TemplateElement | TemplateField,
+          original as JsonNode,
+        );
+        if (restored !== artifact) model = model.withChild(restored, child);
+      }
     }
   }
+  return model;
 }
 
 /** Older Workbench versions persisted this untranslated empty-description fallback. */

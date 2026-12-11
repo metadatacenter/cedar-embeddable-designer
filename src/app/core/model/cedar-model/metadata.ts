@@ -1,3 +1,4 @@
+import { ModelCopies } from 'cedar-model-typescript-library';
 import {
   AbstractSchemaArtifact,
   BiboStatus,
@@ -62,24 +63,32 @@ export function artifactMetadataOf(field: AbstractSchemaArtifact): ArtifactMetad
   };
 }
 
-export function applyArtifactMetadata(field: AbstractSchemaArtifact, metadata: ArtifactMetadata): void {
-  field.title = metadata.title;
-  field.description = metadata.description;
-  field.schema_schemaVersion = SchemaVersion.forValue(metadata.schemaVersion);
-  field.pav_version = PavVersion.forValue(metadata.version);
-  field.bibo_status = BiboStatus.forJsonValue(metadata.publicationStatus);
-  field.pav_createdOn = IsoDate.forValue(metadata.createdOn);
-  field.pav_createdBy = CedarUser.forValue(metadata.createdBy);
-  field.pav_lastUpdatedOn = IsoDate.forValue(metadata.modifiedOn);
-  field.oslc_modifiedBy = CedarUser.forValue(metadata.modifiedBy);
-  field.pav_derivedFrom = CedarArtifactId.forValue(metadata.derivedFrom);
-  field.pav_previousVersion = CedarArtifactId.forValue(metadata.previousVersion);
-  if (metadata.extensions) {
-    field.extensions = new SchemaExtensions(
-      { ...metadata.extensions.prefixes },
-      JsonSourcePolicy.clone(metadata.extensions.properties) as JsonNode,
-    );
-  }
+export function applyArtifactMetadata<T extends AbstractSchemaArtifact>(field: T, metadata: ArtifactMetadata): T;
+export function applyArtifactMetadata(
+  field: AbstractSchemaArtifact,
+  metadata: ArtifactMetadata,
+): AbstractSchemaArtifact {
+  return ModelCopies.withChanges(field, {
+    title: metadata.title,
+    description: metadata.description,
+    schema_schemaVersion: SchemaVersion.forValue(metadata.schemaVersion),
+    pav_version: PavVersion.forValue(metadata.version),
+    bibo_status: BiboStatus.forJsonValue(metadata.publicationStatus),
+    pav_createdOn: IsoDate.forValue(metadata.createdOn),
+    pav_createdBy: CedarUser.forValue(metadata.createdBy),
+    pav_lastUpdatedOn: IsoDate.forValue(metadata.modifiedOn),
+    oslc_modifiedBy: CedarUser.forValue(metadata.modifiedBy),
+    pav_derivedFrom: CedarArtifactId.forValue(metadata.derivedFrom),
+    pav_previousVersion: CedarArtifactId.forValue(metadata.previousVersion),
+    ...(metadata.extensions
+      ? {
+          extensions: new SchemaExtensions(
+            { ...metadata.extensions.prefixes },
+            JsonSourcePolicy.clone(metadata.extensions.properties) as JsonNode,
+          ),
+        }
+      : {}),
+  });
 }
 
 /**

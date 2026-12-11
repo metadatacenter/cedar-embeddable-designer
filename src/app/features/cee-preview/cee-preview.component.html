@@ -22,10 +22,10 @@
         {{ 'ceePreview.editableNotice' | translate }}
       </p>
     }
-    @if (service.previewState().error) {
+    @if (previewError()) {
       <p role="status" class="cee-preview__missing">{{ 'ceePreview.invalidDocument' | translate }}</p>
     }
-    <div class="cee-preview__mount" #mount [hidden]="!!service.previewState().error"></div>
+    <div class="cee-preview__mount" #mount [hidden]="!!previewError()"></div>
   } @else {
     <p class="cee-preview__missing">
       {{ 'ceePreview.missing.before' | translate }} <code>&lt;cedar-embeddable-editor&gt;</code

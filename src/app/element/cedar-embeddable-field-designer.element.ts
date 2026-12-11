@@ -212,7 +212,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   };
   get currentArtifact(): object | null {
     const field = this.field();
-    return field ? fieldToJson(field) : null;
+    return field ? JsonSourcePolicy.clone(fieldToJson(field)) : null;
   }
   get isDirty(): boolean {
     return (
@@ -281,18 +281,31 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     const destroy = inject(DestroyRef);
     for (const callback of [
       () => this.dirtyChange.emit(this.isDirty),
-      () => this.validationChange.emit(this.validationReport),
+      () => {
+        const report = this.service.validationReport();
+        const hasField = !!this.field();
+        const readOnly = this.readOnly;
+        if (!this.validationChange.observed) return;
+        const cloned = JsonSourcePolicy.clone(report);
+        this.validationChange.emit({
+          ...cloned,
+          valid: hasField && cloned.valid,
+          canSave: hasField && !readOnly && cloned.canSave,
+        });
+      },
       () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
         // Valid read-only or published fields still publish their snapshot, matching CED.
-        if (this.field() && this.service.validationReport().valid) {
-          let artifact: object | null;
+        const field = this.field();
+        if (field && this.service.validationReport().valid) {
+          if (!this.artifactChange.observed) return;
+          let artifact: object;
           try {
-            artifact = this.currentArtifact;
+            artifact = fieldToJson(field);
           } catch {
             return;
           }
-          if (artifact && this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
+          this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
         }
       },
     ]) {

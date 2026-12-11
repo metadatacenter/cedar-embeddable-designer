@@ -1,3 +1,4 @@
+import { ModelCopies, ModelDrafts } from 'cedar-model-typescript-library';
 import { ExactDecimal, NumericPolicy } from 'cedar-model-typescript-library';
 import type { DesignerTemplate } from './types';
 import { builderName } from './text-policy';
@@ -60,6 +61,7 @@ function buildContainerArtifact(
   state: DesignerTemplate,
   kind: 'template' | 'element',
   children?: ChildNode[],
+  useCache = true,
 ): Template | TemplateElement {
   const builder = (kind === 'template' ? CedarBuilders.templateBuilder() : CedarBuilders.templateElementBuilder())
     .withAtId(state.identifier || (kind === 'element' ? newElementIdentifier() : newTemplateIdentifier()))
@@ -79,7 +81,7 @@ function buildContainerArtifact(
     const built =
       node.kind === 'field'
         ? cachedFieldBuild(field, children ? node.definition : undefined)
-        : (buildContainer(node.definition) as TemplateElement);
+        : (buildContainer(node.definition, useCache ? undefined : { cache: false }) as TemplateElement);
     // YAML restores effective labels/descriptions for new child entries. State
     // those defaults explicitly, while preserving absent imported overrides.
     const deployment = built
@@ -145,36 +147,37 @@ function buildContainerArtifact(
     builder.addChild(built, deployment.build());
   });
 
-  const template = builder.build();
+  let template = builder.build();
   if (state.metadata) {
     const metadata = state.metadata;
-    applyArtifactMetadata(template, metadata.artifact);
-    // The model library reads a title as the name gives it, so a renamed artifact's stored title
-    // would come back changed. Write the one its name gives now.
-    template.title = derivedTitle(state.name, kind);
-    // Preserve an absent imported version until the author actually changes it.
-    if (state.version !== (metadata.artifact.version ?? '')) {
-      template.pav_version = PavVersion.forValue(state.version);
-    }
-    template.language = Language.forValue(metadata.language);
-    template.instanceTypeSpecifications =
-      metadata.instanceTypes ?? (metadata.instanceType ? [metadata.instanceType] : []);
-    template.header = metadata.header;
-    template.footer = metadata.footer;
+    template = applyArtifactMetadata(template, metadata.artifact);
+    let annotations = template.annotations;
     if (metadata.annotations) {
       const error = annotationError(metadata.annotations);
       if (error) throw new LocalizedError(error);
-      template.annotations = new Annotations();
+      annotations = ModelDrafts.create(() => new Annotations());
       for (const annotation of metadata.annotations) {
-        template.annotations.add(
+        annotations.add(
           annotation.kind === 'iri'
             ? new AnnotationAtId(annotation.name, annotation.value)
             : new AnnotationAtValue(annotation.name, annotation.value),
         );
       }
     }
+    template = ModelCopies.withChanges(template, {
+      title: derivedTitle(state.name, kind),
+      // Preserve an absent imported version until the author actually changes it.
+      ...(state.version !== (metadata.artifact.version ?? '')
+        ? { pav_version: PavVersion.forValue(state.version) }
+        : {}),
+      language: Language.forValue(metadata.language),
+      instanceTypeSpecifications: metadata.instanceTypes ?? (metadata.instanceType ? [metadata.instanceType] : []),
+      header: metadata.header,
+      footer: metadata.footer,
+      annotations,
+    });
   }
-  template.schema_identifier = state.schemaIdentifier || null;
+  template = ModelCopies.withChanges(template, { schema_identifier: state.schemaIdentifier || null });
   return template;
 }
 
@@ -272,17 +275,20 @@ export function containerArtifactMetadata(draft: ContainerDraft): ArtifactMetada
   );
 }
 
-export function buildContainer(draft: ContainerDraft): Template | TemplateElement {
-  if (draft.identifier) {
+export function buildContainer(draft: ContainerDraft, options?: { cache?: boolean }): Template | TemplateElement {
+  const useCache = options?.cache !== false && draft.id >= 0;
+  if (useCache) {
     const cached = containerBuildCache.get(draft);
     if (cached) return cached;
   }
-  const result = buildContainerArtifact(flatView(draft), draft.kind, draft.children);
+  let result = buildContainerArtifact(flatView(draft), draft.kind, draft.children, useCache);
   if (result instanceof TemplateElement) {
-    result.skos_prefLabel = draft.preferredLabel ?? null;
-    result.skos_altLabel = draft.alternateLabels ?? null;
+    result = result.withChanges({
+      skos_prefLabel: draft.preferredLabel ?? null,
+      skos_altLabel: draft.alternateLabels ?? null,
+    });
   }
-  if (draft.identifier) {
+  if (useCache) {
     containerBuildCache.set(draft, result);
   }
   return result;
