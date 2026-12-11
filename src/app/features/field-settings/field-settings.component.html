@@ -103,6 +103,7 @@
                     name="deploymentName"
                     [(ngModel)]="deploymentName"
                     (ngModelChange)="saveKey()"
+                    (blur)="settleKey()"
                 /></label>
                 @if (keyError) {
                   <p role="alert" class="ced-field-error" [id]="'field-key-error-' + field.id">{{ keyError }}</p>
