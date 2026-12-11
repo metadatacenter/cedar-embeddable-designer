@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.8] - 2026-12-10
+
+Aligns with `cedar-model-typescript-library@1.0.37`.
+
+### Changed
+
+- Responds faster when editing large templates, because the designer validates each edit once and keeps unchanged parts of the template as they were.
+- Bundles `cedar-model-typescript-library@1.0.37`, whose immutable models keep the template a host receives from changing as the author goes on editing.
+
+### Fixed
+
+- Delivers `templateChange`, `artifactChange` and `validationChange` events to listeners a host page attaches before the designer element is defined.
+
 ## [1.0.7] - 2026-12-10
 
 Aligns with `cedar-model-typescript-library@1.0.36`.
