@@ -521,15 +521,19 @@ export class TemplateService {
     return doc.identifier ? doc : { ...doc, identifier: this.mintedIdentifier() };
   });
   readonly template = computed(() => buildContainer(this.document()));
+  readonly templateJson = computed(() => templateToJson(this.template()));
   readonly previewState = computed(() => {
     try {
-      return { artifact: templateToJson(containerPreview(this.document())), error: null };
+      const doc = this.document();
+      return {
+        artifact: doc.kind === 'template' ? this.templateJson() : templateToJson(containerPreview(doc)),
+        error: null,
+      };
     } catch (error) {
       return { artifact: null, error: this.i18n.describe(error) };
     }
   });
   readonly previewJson = computed(() => this.previewState().artifact);
-  readonly templateJson = computed(() => templateToJson(this.template()));
 
   readonly fieldLibrary = inject(FieldLibraryService);
   readonly libraries = this.fieldLibrary.libraries;
@@ -1001,8 +1005,9 @@ export class TemplateService {
 
   updateControlledTermConstraints(id: number, constraints: ControlledTermSet) {
     if (!this.validation.canEdit(id)) return;
+    const owned = JsonSourcePolicy.clone(constraints);
     this.fieldsFor(id).update((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: constraints } : f)),
+      prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),
     );
   }
 
@@ -1141,7 +1146,7 @@ export class TemplateService {
     }
     reserveNodeIds(maximumId);
     this.validation.reset();
-    this.session.replace(document);
+    this.validation.withoutEagerEvaluation(() => this.session.replace(document));
     this.validation.restoreRecovery(parsed.validation);
     this.validation.recordSuperseded(
       JsonSourcePolicy.clone(superseded) as ReturnType<ValidationCoordinator['supersededShapes']>,
@@ -1278,6 +1283,34 @@ export class TemplateService {
     );
   }
 
+  private takeKeysFromNames(nodes: readonly ChildNode[]): void {
+    if (this.fieldDocumentMode()) {
+      this.session.document.update((doc) => doc);
+      return;
+    }
+    const entries: Array<{ id: number; changes: Partial<Field>; setting: string; tab: string }> = [];
+    for (const node of nodes) {
+      const deploymentName = this.generatedKey(node.definition.name);
+      if (node.kind === 'element') {
+        entries.push({
+          id: node.id,
+          changes: { deploymentName },
+          setting: 'key',
+          tab: SETTINGS_TABS.configuration,
+        });
+      } else {
+        const { setting, tab } = fieldSetting({ deploymentName });
+        entries.push({ id: node.id, changes: { deploymentName }, setting, tab });
+      }
+    }
+    this.takingKey = true;
+    try {
+      this.validation.submitMany(entries);
+    } finally {
+      this.takingKey = false;
+    }
+  }
+
   readonly childSource = signal<CedChildSource | null>(null);
   readonly childPicker = signal<{ targetId: number; position: number; type?: 'field' | 'element' } | null>(null);
   openChildPicker(
@@ -1336,9 +1369,12 @@ export class TemplateService {
     if (!target) throw new LocalizedError(message('errors.destinationMissing'));
     if (this.definitionLocked(targetId)) throw new LocalizedError(message('errors.publishedReadOnly'));
     const nodes = sources.map(({ type, artifact }) => this.childFromArtifact(type, artifact, target));
+    if (!nodes.length) return [];
     try {
-      nodes.forEach((node, index) => this.insertNode(node, position + index, targetId));
-      for (const node of nodes) this.takeKeyFromName(node.id, node.definition.name);
+      this.validation.withoutEagerEvaluation(() => {
+        nodes.forEach((node, index) => this.insertNode(node, position + index, targetId));
+      });
+      this.takeKeysFromNames(nodes);
     } catch (error) {
       this.session.document.set(root);
       throw error;
@@ -1361,8 +1397,10 @@ export class TemplateService {
   replacementPreview(
     replacements: readonly { id: number; type: 'field' | 'element'; artifact: CedJsonObject }[],
   ): CedJsonObject {
-    return templateToJson(
-      buildContainer(this.withReplacements(this.document(), this.replacementNodes(replacements, false))),
+    return JsonSourcePolicy.clone(
+      templateToJson(
+        buildContainer(this.withReplacements(this.document(), this.replacementNodes(replacements, false))),
+      ),
     ) as CedJsonObject;
   }
 
@@ -1401,14 +1439,22 @@ export class TemplateService {
   }
 
   private withReplacements(root: ContainerDraft, nodes: ReadonlyMap<number, ChildNode>): ContainerDraft {
-    const replace = (container: ContainerDraft): ContainerDraft => ({
-      ...container,
-      children: container.children.map((node) => {
+    const replace = (container: ContainerDraft): ContainerDraft => {
+      let changed = false;
+      const children = container.children.map((node) => {
         const replaced = nodes.get(node.id);
-        if (replaced) return replaced;
-        return node.kind === 'element' ? { ...node, definition: replace(node.definition) } : node;
-      }),
-    });
+        if (replaced) {
+          if (replaced !== node) changed = true;
+          return replaced;
+        }
+        if (node.kind !== 'element') return node;
+        const nextDefinition = replace(node.definition);
+        if (nextDefinition === node.definition) return node;
+        changed = true;
+        return { ...node, definition: nextDefinition };
+      });
+      return changed ? { ...container, children } : container;
+    };
     return replace(root);
   }
 

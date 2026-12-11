@@ -9,6 +9,7 @@ import {
   ElementRef,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 
@@ -49,6 +50,7 @@ export class CeePreviewComponent {
 
   /** Whether CEE is registered (reacting if the host defines the element after mount). */
   readonly editorAvailable = signal(ceePreviewAvailable());
+  readonly previewError = signal<string | null>(null);
 
   private readonly mount = viewChild<ElementRef<HTMLDivElement>>('mount');
 
@@ -69,7 +71,7 @@ export class CeePreviewComponent {
     destroyRef.onDestroy(() => clearTimeout(this.revealTimer));
     effect((onCleanup) => {
       const host = this.mount()?.nativeElement;
-      const state = this.service.previewState();
+      this.service.document();
       const readOnly = this.service.access.readOnly() || this.readOnly();
       const language = this.language();
       const endpoints = this.service.fieldEditorConfig();
@@ -77,20 +79,25 @@ export class CeePreviewComponent {
         return;
       }
 
-      if (!state.artifact) {
-        clearTimeout(this.revealTimer);
-        host.replaceChildren();
-        this.editor = null;
-        return;
-      }
-      const template = state.artifact;
+      const applyPreview = () => {
+        const state = untracked(() => this.service.previewState());
+        this.previewError.set(state.error);
+        if (!state.artifact) {
+          clearTimeout(this.revealTimer);
+          host.replaceChildren();
+          this.editor = null;
+          return;
+        }
+        this.show(host, state.artifact, readOnly, language, endpoints);
+      };
+
       // Permission changes replace an editable sibling immediately; do not leave a
       // writable form alive during the document-edit debounce window.
       if (this.editor && this.editorReadOnly !== readOnly) {
-        this.show(host, template, readOnly, language, endpoints);
+        applyPreview();
         return;
       }
-      const timer = setTimeout(() => this.show(host, template, readOnly, language, endpoints), REBUILD_QUIET_MS);
+      const timer = setTimeout(applyPreview, REBUILD_QUIET_MS);
       onCleanup(() => clearTimeout(timer));
     });
   }

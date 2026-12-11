@@ -53,18 +53,119 @@ export function bootstrapCedarDesignerOnce(
   void bootstrapPromise.catch(reportError);
 }
 
+const TRACKED_OUTPUT_EVENTS = new Set(['templateChange', 'artifactChange', 'validationChange']);
+const LISTENER_CHECK = Symbol('cedHasEventListener');
+
+interface ListenerRecord {
+  readonly listener: EventListenerOrEventListenerObject;
+  readonly capture: boolean;
+  readonly once: boolean;
+  cleanup?: () => void;
+}
+
+/**
+ * Whether a CED custom-element host currently has at least one DOM listener registered for `type`.
+ * Returns `undefined` when the element is not wrapped by `withPublicMembers` (such as direct Angular
+ * component unit tests), letting callers fall back to `EventEmitter.observed`.
+ */
+export function hasCustomElementListener(element: Element | null | undefined, type: string): boolean | undefined {
+  const host = element as (Element & { [LISTENER_CHECK]?: (eventType: string) => boolean }) | null | undefined;
+  return host?.[LISTENER_CHECK]?.(type);
+}
+
 /**
  * Attach read-only getters and non-writable methods to an Angular Elements constructor.
  *
  * Keeps getters and methods off `observedAttributes`, prevents accidental overwrites,
- * and provides safe pre-connect defaults or clear errors before `connectedCallback()`.
+ * tracks DOM listener presence for expensive output events (since `@angular/elements`
+ * eagerly subscribes to every `@Output()`), and provides safe pre-connect defaults or
+ * clear errors before `connectedCallback()`.
  */
 export function withPublicMembers<T>(
   base: NgElementConstructor<T>,
   getters: Readonly<Record<string, () => unknown>>,
   methods: Readonly<Record<string, (...args: unknown[]) => unknown>>,
 ): CustomElementConstructor {
-  class ExtendedElement extends (base as unknown as typeof HTMLElement) {}
+  class ExtendedElement extends (base as unknown as typeof HTMLElement) {
+    private readonly trackedListeners = new Map<string, ListenerRecord[]>();
+
+    [LISTENER_CHECK](type: string): boolean {
+      return (this.trackedListeners.get(type)?.length ?? 0) > 0;
+    }
+
+    override addEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      options?: boolean | AddEventListenerOptions,
+    ): void {
+      if (!listener) return;
+      super.addEventListener(type, listener, options);
+      if (TRACKED_OUTPUT_EVENTS.has(type)) {
+        const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
+        const once = typeof options === 'object' && options !== null ? Boolean(options.once) : false;
+        const signal = typeof options === 'object' && options !== null ? options.signal : undefined;
+        if (!signal?.aborted) {
+          let list = this.trackedListeners.get(type);
+          if (!list) {
+            list = [];
+            this.trackedListeners.set(type, list);
+          }
+          const exists = list.some((entry) => entry.listener === listener && entry.capture === capture);
+          if (!exists) {
+            const record: ListenerRecord = { listener, capture, once };
+            if (signal) {
+              const onAbort = () => {
+                const current = this.trackedListeners.get(type);
+                if (!current) return;
+                const index = current.indexOf(record);
+                if (index >= 0) current.splice(index, 1);
+                if (current.length === 0) this.trackedListeners.delete(type);
+              };
+              signal.addEventListener('abort', onAbort, { once: true });
+              record.cleanup = () => signal.removeEventListener('abort', onAbort);
+            }
+            list.push(record);
+          }
+        }
+      }
+    }
+
+    override removeEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      options?: boolean | EventListenerOptions,
+    ): void {
+      if (!listener) return;
+      super.removeEventListener(type, listener, options);
+      if (TRACKED_OUTPUT_EVENTS.has(type)) {
+        const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
+        const list = this.trackedListeners.get(type);
+        if (list) {
+          const index = list.findIndex((entry) => entry.listener === listener && entry.capture === capture);
+          if (index >= 0) {
+            list[index].cleanup?.();
+            list.splice(index, 1);
+            if (list.length === 0) this.trackedListeners.delete(type);
+          }
+        }
+      }
+    }
+
+    override dispatchEvent(event: Event): boolean {
+      const dispatched = super.dispatchEvent(event);
+      const list = this.trackedListeners.get(event.type);
+      if (list) {
+        for (let i = list.length - 1; i >= 0; i--) {
+          if (list[i].once) {
+            list[i].cleanup?.();
+            list.splice(i, 1);
+          }
+        }
+        if (list.length === 0) this.trackedListeners.delete(event.type);
+      }
+      return dispatched;
+    }
+  }
   for (const [name, fallback] of Object.entries(getters)) {
     Object.defineProperty(ExtendedElement.prototype, name, {
       get(this: NgElement) {

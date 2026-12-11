@@ -54,10 +54,13 @@ export class CedLanguageService {
   }
 
   /** A key rendered in the active language. */
-  readonly t: Translate = (key: string, params?: MessageParams): string => {
-    const language = this.current();
-    return this.translate.instant(key, renderParams(this.t, params), language) as string;
-  };
+  readonly t: Translate = Object.assign(
+    (key: string, params?: MessageParams): string => {
+      const language = this.current();
+      return this.translate.instant(key, renderParams(this.t, params), language) as string;
+    },
+    { language: (): CedLanguage => this.current() },
+  );
 
   /** A caught error as the text an author reads, in the active language. */
   describe(error: unknown): string {

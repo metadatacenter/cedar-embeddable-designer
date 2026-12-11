@@ -55,7 +55,20 @@ export interface Message {
 export type MessageParams = Readonly<Record<string, string | number | Message>>;
 
 /** Renders a key in one language. */
-export type Translate = (key: string, params?: MessageParams) => string;
+export type Translate = ((key: string, params?: MessageParams) => string) & {
+  readonly language?: () => string;
+};
+
+/**
+ * The cache key for a translator's current language.
+ *
+ * Uses the translator's explicit language identifier when it provides one,
+ * registering any reactive language signal it reads. Falls back to a translated
+ * probe string only for ad-hoc test translators that omit `.language`.
+ */
+export function translationLocale(translate: Translate): string {
+  return translate.language ? translate.language() : translate('common.anUnnamedField');
+}
 
 const isMessage = (value: unknown): value is Message =>
   typeof value === 'object' && value !== null && typeof (value as Message).key === 'string';
@@ -99,7 +112,10 @@ export function translateIn(language: CedLanguage, key: string, params?: Message
  * language, such as a unit test or the model's own validation, receives the English
  * text the designer has always produced.
  */
-export const english: Translate = (key, params) => translateIn(DEFAULT_LANGUAGE, key, params);
+export const english: Translate = Object.assign(
+  (key: string, params?: MessageParams) => translateIn(DEFAULT_LANGUAGE, key, params),
+  { language: () => DEFAULT_LANGUAGE },
+);
 
 /**
  * An error an author may read, identified by a translation key.

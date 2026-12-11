@@ -61,6 +61,7 @@ function buildContainerArtifact(
   state: DesignerTemplate,
   kind: 'template' | 'element',
   children?: ChildNode[],
+  useCache = true,
 ): Template | TemplateElement {
   const builder = (kind === 'template' ? CedarBuilders.templateBuilder() : CedarBuilders.templateElementBuilder())
     .withAtId(state.identifier || (kind === 'element' ? newElementIdentifier() : newTemplateIdentifier()))
@@ -80,7 +81,7 @@ function buildContainerArtifact(
     const built =
       node.kind === 'field'
         ? cachedFieldBuild(field, children ? node.definition : undefined)
-        : (buildContainer(node.definition) as TemplateElement);
+        : (buildContainer(node.definition, useCache ? undefined : { cache: false }) as TemplateElement);
     // YAML restores effective labels/descriptions for new child entries. State
     // those defaults explicitly, while preserving absent imported overrides.
     const deployment = built
@@ -274,19 +275,20 @@ export function containerArtifactMetadata(draft: ContainerDraft): ArtifactMetada
   );
 }
 
-export function buildContainer(draft: ContainerDraft): Template | TemplateElement {
-  if (draft.identifier) {
+export function buildContainer(draft: ContainerDraft, options?: { cache?: boolean }): Template | TemplateElement {
+  const useCache = options?.cache !== false && draft.id >= 0;
+  if (useCache) {
     const cached = containerBuildCache.get(draft);
     if (cached) return cached;
   }
-  let result = buildContainerArtifact(flatView(draft), draft.kind, draft.children);
+  let result = buildContainerArtifact(flatView(draft), draft.kind, draft.children, useCache);
   if (result instanceof TemplateElement) {
     result = result.withChanges({
       skos_prefLabel: draft.preferredLabel ?? null,
       skos_altLabel: draft.alternateLabels ?? null,
     });
   }
-  if (draft.identifier) {
+  if (useCache) {
     containerBuildCache.set(draft, result);
   }
   return result;

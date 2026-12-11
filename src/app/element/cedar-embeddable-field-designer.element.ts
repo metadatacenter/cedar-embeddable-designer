@@ -34,7 +34,7 @@ import {
   CedLanguage,
   CedValidationReport,
 } from '../ced-public-api';
-import { validateSchemaArtifact } from '../custom-element';
+import { hasCustomElementListener, validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
 import { newNodeId } from '../core/model/container-draft';
 import { Field, FIELD_TYPES } from '../core/models/types';
@@ -130,6 +130,7 @@ import { provideCedTranslations } from '../i18n/i18n';
 })
 export class CedarEmbeddableFieldDesignerElementComponent {
   readonly service = inject(TemplateService);
+  private readonly hostElement = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly configuration = inject(DesignerConfigService);
   private readonly i18n = inject(CedLanguageService);
   private readonly baseline = signal('');
@@ -212,7 +213,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   };
   get currentArtifact(): object | null {
     const field = this.field();
-    return field ? fieldToJson(field) : null;
+    return field ? JsonSourcePolicy.clone(fieldToJson(field)) : null;
   }
   get isDirty(): boolean {
     return (
@@ -281,24 +282,40 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     const destroy = inject(DestroyRef);
     for (const callback of [
       () => this.dirtyChange.emit(this.isDirty),
-      () => this.validationChange.emit(this.validationReport),
+      () => {
+        const report = this.service.validationReport();
+        const hasField = !!this.field();
+        const readOnly = this.readOnly;
+        if (!this.isObserved('validationChange', this.validationChange)) return;
+        const cloned = JsonSourcePolicy.clone(report);
+        this.validationChange.emit({
+          ...cloned,
+          valid: hasField && cloned.valid,
+          canSave: hasField && !readOnly && cloned.canSave,
+        });
+      },
       () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
         // Valid read-only or published fields still publish their snapshot, matching CED.
-        if (this.field() && this.service.validationReport().valid) {
-          let artifact: object | null;
+        const field = this.field();
+        if (field && this.service.validationReport().valid) {
+          if (!this.isObserved('artifactChange', this.artifactChange)) return;
+          let artifact: object;
           try {
-            artifact = this.currentArtifact;
+            artifact = fieldToJson(field);
           } catch {
             return;
           }
-          if (artifact && this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
+          this.artifactChange.emit(JsonSourcePolicy.clone(artifact));
         }
       },
     ]) {
       const ref = effect(callback, { injector });
       destroy.onDestroy(() => ref.destroy());
     }
+  }
+  private isObserved(type: 'artifactChange' | 'validationChange', emitter: { readonly observed: boolean }): boolean {
+    return hasCustomElementListener(this.hostElement, type) ?? emitter.observed;
   }
   private reset(): void {
     this.service.resetTemplate('template', false);

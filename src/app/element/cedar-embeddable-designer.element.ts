@@ -5,6 +5,7 @@ import {
   booleanAttribute,
   Component,
   DestroyRef,
+  ElementRef,
   EnvironmentInjector,
   EventEmitter,
   Input,
@@ -29,7 +30,7 @@ import {
   CedPreferencesInput,
   CedValidationReport,
 } from '../ced-public-api';
-import { validateSchemaArtifact } from '../custom-element';
+import { hasCustomElementListener, validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
 import { CedLanguageService } from '../i18n/ced-language.service';
@@ -74,6 +75,7 @@ import { provideCedTranslations } from '../i18n/i18n';
 })
 export class CedarEmbeddableDesignerElementComponent {
   readonly service = inject(TemplateService);
+  private readonly hostElement = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly configuration = inject(DesignerConfigService);
   private readonly i18n = inject(CedLanguageService);
 
@@ -231,7 +233,9 @@ export class CedarEmbeddableDesignerElementComponent {
     const validation = effect(
       () => {
         const report = this.service.validationReport();
-        if (this.validationChange.observed) this.validationChange.emit(JsonSourcePolicy.clone(report));
+        if (this.isObserved('validationChange', this.validationChange)) {
+          this.validationChange.emit(JsonSourcePolicy.clone(report));
+        }
       },
       {
         injector: inject(EnvironmentInjector),
@@ -253,7 +257,9 @@ export class CedarEmbeddableDesignerElementComponent {
       () => {
         // Track document changes even if listeners attach later, but skip serializing while unobserved.
         this.service.document();
-        if (!this.templateChange.observed && !this.artifactChange.observed) return;
+        const emitTemplate = this.isObserved('templateChange', this.templateChange);
+        const emitArtifact = this.isObserved('artifactChange', this.artifactChange);
+        if (!emitTemplate && !emitArtifact) return;
         // A loaded document can be editable before it is serializable. The
         // validation report communicates that state; never publish an old artifact.
         let json: object;
@@ -263,14 +269,21 @@ export class CedarEmbeddableDesignerElementComponent {
           return;
         }
         // Each public channel owns its snapshot, including synchronous subscribers.
-        if (this.templateChange.observed) this.templateChange.emit(JsonSourcePolicy.clone(json));
-        if (this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(json));
+        if (emitTemplate) this.templateChange.emit(JsonSourcePolicy.clone(json));
+        if (emitArtifact) this.artifactChange.emit(JsonSourcePolicy.clone(json));
       },
       {
         injector: inject(EnvironmentInjector),
       },
     );
     inject(DestroyRef).onDestroy(() => changes.destroy());
+  }
+
+  private isObserved(
+    type: 'templateChange' | 'artifactChange' | 'validationChange',
+    emitter: { readonly observed: boolean },
+  ): boolean {
+    return hasCustomElementListener(this.hostElement, type) ?? emitter.observed;
   }
 
   private cedarTemplate(): object {

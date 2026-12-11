@@ -3,19 +3,24 @@ import { isBlank, trimInputPadding } from '../model/cedar-model/text-policy';
 import { sameRule } from '../model/validation-rule';
 import { computed, signal } from '@angular/core';
 import { CedSupersededShape, CedValidationReport } from '../../ced-public-api';
-import { Translate } from '../../i18n/messages';
+import { Translate, translationLocale } from '../../i18n/messages';
 import { Field, FieldDefaultValue } from '../models/types';
 import {
   ChildNode,
   ContainerDraft,
-  fieldNode,
   fieldView,
   isPlacementKey,
   parentOf,
   updateContainer,
+  updateFieldNode,
 } from '../model/container-draft';
 import { childLocks } from '../model/child-locks';
-import { artifactNameError, DraftIssues, inspectDocument, validateDocument } from '../model/document-validation';
+import {
+  artifactNameError,
+  DraftIssues,
+  inspectDocument,
+  validateDocumentWithDrafts,
+} from '../model/document-validation';
 import { childKeyError, childKeys, keyedChild } from '../model/child-key-policy';
 import { descriptorOf } from '../model/cedar-template';
 import { reducePrecision } from '../model/precision-change';
@@ -126,6 +131,7 @@ export class ValidationCoordinator {
   }
 
   private editabilityRevision = 0;
+  private deferringEvaluation = 0;
   private readonly intents = new Map<number, symbol>();
   private readonly edits = signal<Record<string, Edit>>({});
   private readonly inputErrors = signal<
@@ -155,9 +161,14 @@ export class ValidationCoordinator {
     private readonly accepted: (id: number, changes: Partial<Field>) => void = () => {},
   ) {
     this.readOnly = session.access.readOnly;
-    session.reconcile = (document) =>
-      this.regex.run(() => {
+    session.reconcile = (document) => {
+      if (this.deferringEvaluation > 0) {
+        this.lastEvaluated = null;
+        return this.reconcile(document);
+      }
+      return this.regex.run(() => {
         const next = this.reconcile(document);
+        const readOnly = this.session.access.isReadOnly(next);
         this.lastEvaluated = {
           document: next,
           edits: this.edits(),
@@ -165,17 +176,28 @@ export class ValidationCoordinator {
           checks: this.checks(),
           touchedNames: this.touchedNames(),
           quietOptions: this.quietOptions(),
-          readOnly: this.readOnly(),
+          readOnly,
           fieldDocument: this.session.access.fieldDocument(),
           regexRevision: this.regexRevision(),
-          langKey: this.t('common.anUnnamedField'),
-          result: this.evaluate(next),
+          langKey: translationLocale(this.t),
+          result: this.evaluate(next, readOnly),
         };
         return next;
       });
+    };
   }
 
-  private evaluate(document: ContainerDraft) {
+  /** Run compound document updates without eagerly evaluating intermediate snapshots. */
+  withoutEagerEvaluation<T>(fn: () => T): T {
+    this.deferringEvaluation++;
+    try {
+      return fn();
+    } finally {
+      this.deferringEvaluation--;
+    }
+  }
+
+  private evaluate(document: ContainerDraft, readOnly = this.session.access.isReadOnly(document)) {
     const draftIssues: Record<string, DraftIssues[string]> = { ...this.inputErrors() };
     let pendingValidation = false;
     const edits = Object.entries(this.edits());
@@ -198,10 +220,12 @@ export class ValidationCoordinator {
       ),
       ...draftIssues,
     };
-    const modelReport = validateDocument(document, {}, this.t, this.session.access.fieldDocument());
-    const report = Object.keys(pendingIssues).length
-      ? validateDocument(document, pendingIssues, this.t, this.session.access.fieldDocument())
-      : modelReport;
+    const { modelReport, report } = validateDocumentWithDrafts(
+      document,
+      pendingIssues,
+      this.t,
+      this.session.access.fieldDocument(),
+    );
     pendingValidation ||= !!report.pendingValidation;
     return {
       draftIssues,
@@ -210,7 +234,7 @@ export class ValidationCoordinator {
       report: {
         ...report,
         valid: report.valid && !pendingValidation,
-        canSave: !this.readOnly() && report.canSave && !pendingValidation,
+        canSave: !readOnly && report.canSave && !pendingValidation,
         ...(pendingValidation ? { pendingValidation: true } : {}),
         issues: report.issues.map((issue) => ({
           ...issue,
@@ -232,7 +256,7 @@ export class ValidationCoordinator {
     const readOnly = this.readOnly();
     const fieldDocument = this.session.access.fieldDocument();
     const regexRevision = this.regexRevision();
-    const langKey = this.t('common.anUnnamedField');
+    const langKey = translationLocale(this.t);
     const cached = this.lastEvaluated;
     if (
       cached &&
@@ -249,7 +273,7 @@ export class ValidationCoordinator {
     ) {
       return cached.result;
     }
-    const result = this.regex.run(() => this.evaluate(document));
+    const result = this.regex.run(() => this.evaluate(document, readOnly));
     this.lastEvaluated = {
       document,
       edits,
@@ -521,6 +545,51 @@ export class ValidationCoordinator {
     return this.error(id, setting);
   }
 
+  /** Submit multiple independent edits and reconcile the document once. */
+  submitMany(entries: ReadonlyArray<{ id: number; changes: Partial<Field>; setting: string; tab: string }>): void {
+    if (this.readOnly()) return;
+    const document = this.session.document();
+    const accepted: Array<{ id: number; changes: Partial<Field>; setting: string; tab: string; key: string }> = [];
+    const touchedIds = new Set<number>();
+    for (const entry of entries) {
+      if (!parentOf(document, entry.id)) continue;
+      if (!this.session.access.canChange(entry.id, Object.keys(entry.changes))) continue;
+      const key = keyOf(entry.id, entry.setting);
+      accepted.push({ ...entry, key });
+      touchedIds.add(entry.id);
+    }
+    if (accepted.length > 0) {
+      for (const id of touchedIds) this.intents.set(id, Symbol());
+      this.replaceChecks(
+        Object.fromEntries(Object.entries(this.checks()).filter(([, check]) => !touchedIds.has(check.id))),
+      );
+      this.inputErrors.update((previous) => {
+        const next = { ...previous };
+        let changed = false;
+        for (const entry of accepted) {
+          if (entry.key in next) {
+            delete next[entry.key];
+            changed = true;
+          }
+        }
+        return changed ? next : previous;
+      });
+      this.edits.update((previous) => {
+        const next = { ...previous };
+        for (const entry of accepted) {
+          next[entry.key] = {
+            id: entry.id,
+            changes: structuredClone(entry.changes),
+            setting: entry.setting,
+            tab: entry.tab,
+          };
+        }
+        return next;
+      });
+    }
+    this.session.document.update((doc) => doc);
+  }
+
   keyError(document: ContainerDraft, id: number, value: string): string | null {
     const parent = parentOf(document, id);
     if (!parent) return this.t('errors.elementMissing');
@@ -566,7 +635,7 @@ export class ValidationCoordinator {
     }
     const next: ChildNode =
       node.kind === 'field'
-        ? fieldNode({ ...fieldView(node), ...changes })
+        ? updateFieldNode(node, changes)
         : { ...node, placement: { ...node.placement, ...changes } };
     // Validate this node, not its siblings or descendants. Existing defects may
     // remain while the author repairs a different setting on an imported node.

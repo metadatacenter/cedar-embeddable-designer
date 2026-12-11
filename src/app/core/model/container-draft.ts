@@ -72,6 +72,16 @@ export interface ContainerDraft {
   children: ChildNode[];
 }
 
+function sameShallowRecord(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const key of keysA) {
+    if (!Object.hasOwn(b, key) || !Object.is(a[key], b[key])) return false;
+  }
+  return true;
+}
+
 export function fieldNode(field: Field): FieldNode {
   const { id, ...definition } = field;
   const placement = {} as Placement;
@@ -80,6 +90,40 @@ export function fieldNode(field: Field): FieldNode {
     delete (definition as Partial<Field>)[key];
   }
   return { kind: 'field', id, placement, definition };
+}
+
+/**
+ * Update a field node from a partial change set while preserving `node.definition`
+ * identity on placement-only edits so definition-keyed build and probe caches hit.
+ */
+export function updateFieldNode(node: FieldNode, changes: Partial<Field>): FieldNode {
+  const entries = Object.entries(changes) as Array<[keyof Field, Field[keyof Field]]>;
+  if (entries.length === 0) return node;
+  let placementChanged = false;
+  let definitionChanged = false;
+  for (const [key, value] of entries) {
+    if (key === 'id') continue;
+    if (isPlacementKey(key)) {
+      if (!Object.is(node.placement[key], value)) placementChanged = true;
+    } else if (
+      !Object.hasOwn(node.definition, key) ||
+      !Object.is((node.definition as Record<string, unknown>)[key], value)
+    ) {
+      definitionChanged = true;
+    }
+  }
+  if (!placementChanged && !definitionChanged) return node;
+  const placement = placementChanged ? { ...node.placement } : node.placement;
+  const definition = definitionChanged ? { ...node.definition } : node.definition;
+  for (const [key, value] of entries) {
+    if (key === 'id') continue;
+    if (isPlacementKey(key)) {
+      (placement as Record<string, unknown>)[key] = value;
+    } else {
+      (definition as Record<string, unknown>)[key] = value;
+    }
+  }
+  return { kind: 'field', id: node.id, placement, definition };
 }
 // A field view retains identity while its immutable node is unchanged. Async
 // terminology replies use that identity to reject edits for a replaced field.
@@ -124,12 +168,15 @@ export function updateContainer(
   update: (container: ContainerDraft) => ContainerDraft,
 ): ContainerDraft {
   if (root.id === id) return update(root);
-  return {
-    ...root,
-    children: root.children.map((node) =>
-      node.kind === 'element' ? { ...node, definition: updateContainer(node.definition, id, update) } : node,
-    ),
-  };
+  let changed = false;
+  const children = root.children.map((node) => {
+    if (node.kind !== 'element') return node;
+    const nextDefinition = updateContainer(node.definition, id, update);
+    if (nextDefinition === node.definition) return node;
+    changed = true;
+    return { ...node, definition: nextDefinition };
+  });
+  return changed ? { ...root, children } : root;
 }
 
 /** Replace the active container's field views while keeping element placements. */
@@ -139,7 +186,23 @@ export function replaceFields(container: ContainerDraft, fields: Field[]): Conta
   );
   const remaining = fields.map((field) => {
     const previous = existing.get(field.id);
-    return previous && fieldView(previous) === field ? previous : fieldNode(field);
+    if (!previous) return fieldNode(field);
+    if (fieldView(previous) === field) return previous;
+    const next = fieldNode(field);
+    const definition = sameShallowRecord(
+      previous.definition as Record<string, unknown>,
+      next.definition as Record<string, unknown>,
+    )
+      ? previous.definition
+      : next.definition;
+    const placement = sameShallowRecord(
+      previous.placement as Record<string, unknown>,
+      next.placement as Record<string, unknown>,
+    )
+      ? previous.placement
+      : next.placement;
+    if (definition === previous.definition && placement === previous.placement) return previous;
+    return { kind: 'field', id: next.id, placement, definition } satisfies FieldNode;
   });
   const children: ChildNode[] = [];
   for (const node of container.children) {

@@ -163,4 +163,22 @@ describe('container writer memoization', () => {
     labels.push('Caller only');
     expect(templateToJson(model)).toEqual(before);
   });
+
+  it('caches empty-identifier drafts and skips caching synthetic validation probes', () => {
+    const emptyIdDraft: ContainerDraft = {
+      ...newContainer('template', 'Untitled'),
+      identifier: '',
+      children: [fieldNode(field({ name: 'Alpha' }))],
+    };
+    const builtEmpty = buildContainer(emptyIdDraft);
+    expect(buildContainer(emptyIdDraft)).toBe(builtEmpty);
+
+    const syntheticProbe: ContainerDraft = {
+      ...newContainer('template', 'Validation'),
+      id: -1,
+      children: [],
+    };
+    expect(buildContainer(syntheticProbe)).not.toBe(buildContainer(syntheticProbe));
+    expect(buildContainer(emptyIdDraft, { cache: false })).not.toBe(builtEmpty);
+  });
 });

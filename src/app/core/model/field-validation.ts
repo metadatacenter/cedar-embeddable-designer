@@ -1,5 +1,5 @@
 import { Field } from '../models/types';
-import { Translate, describeError } from '../../i18n/messages';
+import { Translate, describeError, translationLocale } from '../../i18n/messages';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { accepts, RegexChecks, choiceDefaultConflict, defaultValueFailure, fieldToJson } from './cedar-template';
 import { failureRule, ValidationRule } from './validation-rule';
@@ -91,8 +91,7 @@ function computeNonRegexIssues(field: Field, t: Translate): readonly FieldIssue[
 
 /** Independent probes prevent one imported defect from concealing another setting. */
 export function fieldValidationIssues(field: Field, t: Translate, cacheKey: object = field): FieldIssue[] {
-  // Reading a localized string registers the language signal and partitions cached messages by language.
-  const langKey = t('common.anUnnamedField');
+  const langKey = translationLocale(t);
   let byTranslator = probeCache.get(cacheKey);
   if (!byTranslator) {
     byTranslator = new WeakMap();
