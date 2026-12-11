@@ -167,6 +167,18 @@ export class ElementCardComponent {
     this.keyDraft.set(value);
     this.service.updateElementPlacement(this.node().id, { deploymentName: value }, 'key', SETTINGS_TABS.configuration);
   }
+  /**
+   * Show the key as it is held once the author leaves the box.
+   *
+   * The coordinator trims padding from a key, and an edit that trims to the stored key leaves the
+   * placement unchanged, so the draft is not reloaded and the box keeps the padding. Rewriting it on
+   * each keystroke would also remove a space typed inside a key, so it is rewritten on blur instead.
+   * A refused key is held among the pending changes and stays in the box.
+   */
+  settleKey(): void {
+    const placement = { ...this.node().placement, ...this.service.validation.changes(this.node().id) };
+    this.keyDraft.set(placement.deploymentName ?? null);
+  }
   readonly displayName = computed(() => this.service.elementShownName(this.node()));
   rename(value: string): void {
     this.service.updateElementDisplayName(this.node(), value);

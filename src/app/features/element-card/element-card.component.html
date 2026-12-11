@@ -67,6 +67,7 @@
                         name="deploymentName"
                         [ngModel]="keyDraft() ?? service.childKey(node().id)"
                         (ngModelChange)="saveKey($event)"
+                        (blur)="settleKey()"
                         [attr.aria-invalid]="!!keyError()"
                         [attr.aria-describedby]="keyError() ? 'element-key-error-' + node().id : null"
                     /></label>
