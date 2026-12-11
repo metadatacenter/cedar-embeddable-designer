@@ -21,6 +21,7 @@ import {
   ceePreviewAvailable,
   createCeePreview,
 } from '../../core/model/cee-preview';
+import { JsonSourcePolicy } from '../../core/model/cedar-template';
 
 /**
  * How long the template must stop changing before the preview is handed a new one.
@@ -135,7 +136,9 @@ export class CeePreviewComponent {
       this.editorEndpointsKey = endpointsKey;
       host.replaceChildren(this.editor);
     }
-    this.editor.templateObject = template;
+    // The template is the memoized document every public output is copied from. CEE gets its own
+    // copy, so an editor that normalizes its input in place cannot change what a host reads next.
+    this.editor.templateObject = JsonSourcePolicy.clone(template);
     // A field just added reaches the preview only now, with the template that holds it.
     this.revealSelection();
   }
