@@ -34,7 +34,7 @@ import {
   CedLanguage,
   CedValidationReport,
 } from '../ced-public-api';
-import { hasCustomElementListener, validateSchemaArtifact } from '../custom-element';
+import { validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
 import { newNodeId } from '../core/model/container-draft';
 import { Field, FIELD_TYPES } from '../core/models/types';
@@ -130,7 +130,6 @@ import { provideCedTranslations } from '../i18n/i18n';
 })
 export class CedarEmbeddableFieldDesignerElementComponent {
   readonly service = inject(TemplateService);
-  private readonly hostElement = inject(ElementRef<HTMLElement>).nativeElement;
   private readonly configuration = inject(DesignerConfigService);
   private readonly i18n = inject(CedLanguageService);
   private readonly baseline = signal('');
@@ -286,7 +285,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         const report = this.service.validationReport();
         const hasField = !!this.field();
         const readOnly = this.readOnly;
-        if (!this.isObserved('validationChange', this.validationChange)) return;
+        if (!this.validationChange.observed) return;
         const cloned = JsonSourcePolicy.clone(report);
         this.validationChange.emit({
           ...cloned,
@@ -299,7 +298,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         // Valid read-only or published fields still publish their snapshot, matching CED.
         const field = this.field();
         if (field && this.service.validationReport().valid) {
-          if (!this.isObserved('artifactChange', this.artifactChange)) return;
+          if (!this.artifactChange.observed) return;
           let artifact: object;
           try {
             artifact = fieldToJson(field);
@@ -313,9 +312,6 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       const ref = effect(callback, { injector });
       destroy.onDestroy(() => ref.destroy());
     }
-  }
-  private isObserved(type: 'artifactChange' | 'validationChange', emitter: { readonly observed: boolean }): boolean {
-    return hasCustomElementListener(this.hostElement, type) ?? emitter.observed;
   }
   private reset(): void {
     this.service.resetTemplate('template', false);

@@ -12,7 +12,6 @@ import {
   createDesignerCustomElement,
   createFieldDesignerCustomElement,
   defineCustomElementOnce,
-  hasCustomElementListener,
   resolveCspNonce,
 } from './custom-element';
 
@@ -123,52 +122,5 @@ describe('CED custom element bootstrap and public members', () => {
     field.removeEventListener('validationChange', onVal);
     field.addEventListener('keydown', onKey);
     field.removeEventListener('keydown', onKey);
-  });
-
-  it('tracks real DOM listener presence for tracked output events across add, remove, once, and signal abort', () => {
-    class FakeNgElement extends HTMLElement {
-      ngElementStrategy = { getInputValue: () => undefined };
-    }
-    const Ctor = createDesignerCustomElement(FakeNgElement as unknown as NgElementConstructor<unknown>);
-    const tag = 'ced-test-listener-tracker-el';
-    if (!customElements.get(tag)) customElements.define(tag, Ctor);
-    const el = document.createElement(tag);
-
-    expect(hasCustomElementListener(el, 'artifactChange')).toBe(false);
-    expect(hasCustomElementListener(el, 'templateChange')).toBe(false);
-    expect(hasCustomElementListener(document.createElement('div'), 'artifactChange')).toBeUndefined();
-
-    const listener = () => undefined;
-    el.addEventListener('artifactChange', listener);
-    expect(hasCustomElementListener(el, 'artifactChange')).toBe(true);
-    expect(hasCustomElementListener(el, 'templateChange')).toBe(false);
-    el.removeEventListener('artifactChange', listener);
-    expect(hasCustomElementListener(el, 'artifactChange')).toBe(false);
-
-    el.addEventListener('templateChange', listener, { once: true });
-    expect(hasCustomElementListener(el, 'templateChange')).toBe(true);
-    el.dispatchEvent(new CustomEvent('templateChange', { detail: {} }));
-    expect(hasCustomElementListener(el, 'templateChange')).toBe(false);
-
-    // Test AbortSignal cleanup on a minimal target (jsdom+Zone rejects Node AbortSignal on DOM EventTarget).
-    class StubTarget {
-      ngElementStrategy = { getInputValue: () => undefined };
-      addEventListener(): void {
-        /* no-op */
-      }
-      removeEventListener(): void {
-        /* no-op */
-      }
-      dispatchEvent(): boolean {
-        return true;
-      }
-    }
-    const SignalCtor = createDesignerCustomElement(StubTarget as unknown as NgElementConstructor<unknown>);
-    const signalEl = new (SignalCtor as unknown as new () => Element)();
-    const controller = new AbortController();
-    signalEl.addEventListener('validationChange', listener, { signal: controller.signal });
-    expect(hasCustomElementListener(signalEl, 'validationChange')).toBe(true);
-    controller.abort();
-    expect(hasCustomElementListener(signalEl, 'validationChange')).toBe(false);
   });
 });
