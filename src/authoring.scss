@@ -82,20 +82,8 @@ app-field-default-value .default-dialog {
 }
 
 /* Thin scrollbars on the designer's scrolling lists and dialogs. */
-.custom-scrollbar::-webkit-scrollbar {
-  width: spacing.$designer-scrollbar-width;
-  height: spacing.$designer-scrollbar-width;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: var(--cedar-surface-subtle);
-  border-radius: var(--cedar-radius);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--cedar-border-rule);
+.custom-scrollbar {
+  @include patterns.scrollbar($style: compact);
 }
 
 /* Read-only content remains legible. Only actions look disabled; navigation stays active. */

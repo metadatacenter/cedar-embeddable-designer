@@ -22,8 +22,7 @@
   background: var(--cedar-surface-selected);
 }
 .custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: var(--cedar-border-rule) var(--cedar-surface-subtle);
+  @include patterns.scrollbar($style: compact);
 }
 
 .preferences-actions {

@@ -1,3 +1,4 @@
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 
 .sidebar-container {
@@ -370,19 +371,8 @@
   color: var(--cedar-text-muted);
 }
 
-.custom-scrollbar::-webkit-scrollbar {
-  width: spacing.$designer-scrollbar-width;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: var(--cedar-surface-subtle);
-  border-radius: var(--cedar-radius);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--cedar-text-muted);
+.custom-scrollbar {
+  @include patterns.scrollbar($style: compact);
 }
 
 .draggable-field-item.invalid,
