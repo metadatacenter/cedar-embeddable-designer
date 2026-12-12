@@ -39,6 +39,30 @@ function press(target: HTMLElement, key: string, init: KeyboardEventInit = {}): 
   return event;
 }
 
+it('owns each search result even when the adapter reuses a row and edits a failed load argument', async () => {
+  const { component, fixture } = picker();
+  const row = { ...RESULTS[0] };
+  const loaded: CedChildResult[] = [];
+  component.service.childSource.set({
+    search: async () => ({ results: [row] }),
+    load: async (result) => {
+      loaded.push({ ...result });
+      Object.assign(result, RESULTS[2]);
+      throw new Error('Retry the load');
+    },
+  });
+  await component.search();
+  fixture.detectChanges();
+  rows(fixture)[0].click();
+  Object.assign(row, RESULTS[1]);
+  await component.search(true);
+  expect(component.results()).toEqual(RESULTS.slice(0, 2));
+  await component.done();
+  expect(component.selected()).toEqual([RESULTS[0]]);
+  await component.done();
+  expect(loaded).toEqual([RESULTS[0], RESULTS[0]]);
+});
+
 it('scrolls the selected region with unmodified arrows without taking keys from its contents or the browser', () => {
   const { fixture } = picker();
   const region: HTMLElement = fixture.nativeElement.querySelector('.table-scroll');

@@ -222,7 +222,9 @@ export class ChildPickerComponent implements OnDestroy {
         cursor: more ? this.nextCursor() : undefined,
       });
       if (request.signal.aborted) return;
-      const rows = more ? [...this.results(), ...page.results] : page.results;
+      // A host may reuse its result objects on the next search. Keep the flat row the author saw.
+      const incoming = page.results.map((row) => ({ ...row }));
+      const rows = more ? [...this.results(), ...incoming] : incoming;
       this.results.set([
         ...new Map(
           rows
@@ -257,7 +259,7 @@ export class ChildPickerComponent implements OnDestroy {
       const artifacts = await Promise.all(
         this.selected().map(async (row) => ({
           type: row.type,
-          artifact: await source.load(row, { signal: request.signal }),
+          artifact: await source.load({ ...row }, { signal: request.signal }),
         })),
       );
       if (request.signal.aborted) return;
