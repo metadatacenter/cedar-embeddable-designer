@@ -128,6 +128,33 @@ describe('the Configuration tab', () => {
     openSettings(fixture);
   };
 
+  it('shows the stored key once the author leaves a key typed with padding the key does not keep', async () => {
+    const { service, fixture } = create('text');
+    service.updateFieldSettings(service.fields()[0].id, { deploymentName: 'title' });
+    await refresh(service, fixture);
+    const key = control(fixture, 'deploymentName') as HTMLInputElement;
+    const type = async (value: string) => {
+      key.value = value;
+      key.dispatchEvent(new Event('input'));
+      await refresh(service, fixture);
+    };
+
+    // A space typed inside a key is not removed while the author is still typing it.
+    await type('ti');
+    await type('ti ');
+    expect(key.value).toBe('ti ');
+    await type('ti tle');
+    expect(key.value).toBe('ti tle');
+    expect(service.fields()[0].deploymentName).toBe('ti tle');
+
+    await type('title');
+    await type('title ');
+    expect(service.fields()[0].deploymentName).toBe('title');
+    key.dispatchEvent(new Event('blur'));
+    await refresh(service, fixture);
+    expect(key.value).toBe('title');
+  });
+
   it('comes first and holds the requirement, key, description, multiplicity, bounds and line placement', async () => {
     const { service, fixture } = create('text');
     await fixture.whenStable();

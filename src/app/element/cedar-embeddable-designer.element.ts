@@ -231,11 +231,7 @@ export class CedarEmbeddableDesignerElementComponent {
     const validation = effect(
       () => {
         const report = this.service.validationReport();
-        // Connected @angular/elements subscribe eagerly (preserving pre-upgrade DOM listeners);
-        // checking .observed avoids cloning when hosted directly in Angular without subscribers.
-        if (this.validationChange.observed) {
-          this.validationChange.emit(JsonSourcePolicy.clone(report));
-        }
+        this.validationChange.emit(JsonSourcePolicy.clone(report));
       },
       {
         injector: inject(EnvironmentInjector),
@@ -255,9 +251,8 @@ export class CedarEmbeddableDesignerElementComponent {
     inject(DestroyRef).onDestroy(() => preferences.destroy());
     const changes = effect(
       () => {
-        // Track document changes so subscribers attached later receive subsequent edits.
+        // Every document change publishes, including one whose built template is reused from the cache.
         this.service.document();
-        if (!this.templateChange.observed && !this.artifactChange.observed) return;
         // A loaded document can be editable before it is serializable. The
         // validation report communicates that state; never publish an old artifact.
         let json: object;
@@ -267,8 +262,8 @@ export class CedarEmbeddableDesignerElementComponent {
           return;
         }
         // Each public channel owns its snapshot, including synchronous subscribers.
-        if (this.templateChange.observed) this.templateChange.emit(JsonSourcePolicy.clone(json));
-        if (this.artifactChange.observed) this.artifactChange.emit(JsonSourcePolicy.clone(json));
+        this.templateChange.emit(JsonSourcePolicy.clone(json));
+        this.artifactChange.emit(JsonSourcePolicy.clone(json));
       },
       {
         injector: inject(EnvironmentInjector),

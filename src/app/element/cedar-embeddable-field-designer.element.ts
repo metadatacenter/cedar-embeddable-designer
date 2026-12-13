@@ -285,7 +285,6 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         const report = this.service.validationReport();
         const hasField = !!this.field();
         const readOnly = this.readOnly;
-        if (!this.validationChange.observed) return;
         const cloned = JsonSourcePolicy.clone(report);
         this.validationChange.emit({
           ...cloned,
@@ -298,7 +297,6 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         // Valid read-only or published fields still publish their snapshot, matching CED.
         const field = this.field();
         if (field && this.service.validationReport().valid) {
-          if (!this.artifactChange.observed) return;
           let artifact: object;
           try {
             artifact = fieldToJson(field);

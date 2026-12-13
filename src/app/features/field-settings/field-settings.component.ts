@@ -381,6 +381,18 @@ export class FieldSettingsComponent implements OnChanges {
   saveKey(): void {
     this.service.updateFieldSettings(this.field.id, { deploymentName: this.deploymentName });
   }
+  /**
+   * Show the key as it is held once the author leaves the box.
+   *
+   * The coordinator trims padding from a key, and an edit that trims to the stored key leaves the
+   * field unchanged, so no change reaches the panel to rewrite the box. Rewriting it on each
+   * keystroke would also remove a space typed inside a key, so it is rewritten on blur instead.
+   * A refused key is held among the pending changes and stays in the box.
+   */
+  settleKey(): void {
+    const editing = this.service.editingField(this.field);
+    this.deploymentName = editing.deploymentName ?? this.service.childKey(editing.id);
+  }
   saveProperty(iri: string): void {
     this.service.updateFieldSettings(this.field.id, { propertyIri: iri });
   }
