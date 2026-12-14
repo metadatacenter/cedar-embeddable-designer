@@ -1,5 +1,11 @@
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
+@use '@org.metadatacenter/cedar-design-tokens/controls';
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
+
 :host {
   display: block;
+  font-family: var(--cedar-font-family);
+  line-height: var(--cedar-control-line-height-default);
   font-size: var(--cedar-font-size);
   color: var(--cedar-text-primary);
 }
@@ -13,7 +19,7 @@ summary {
   display: inline-flex;
   align-items: center;
   gap: var(--cedar-space-1);
-  min-height: 24px;
+  min-height: var(--cedar-row-height-compact);
   color: var(--cedar-text-muted);
   cursor: pointer;
   list-style: none;
@@ -26,8 +32,7 @@ details:not([open]) .chev {
 }
 :is(summary, button, input, textarea):focus-visible,
 .file:focus-within {
-  outline: var(--cedar-focus-ring-width) solid var(--cedar-control-focus);
-  outline-offset: var(--cedar-focus-ring-offset);
+  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }
 .bg {
   position: fixed;
@@ -45,11 +50,10 @@ details:not([open]) .chev {
   width: min(100%, 820px);
   max-height: 90dvh;
   overflow: hidden;
-  border: 1px solid var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-  background: var(--cedar-surface-raised);
-  box-shadow: var(--cedar-shadow-overlay);
-  font-size: var(--cedar-font-size-small);
+  @include patterns.dialog-surface($padding: 0);
+  @include authoring.density;
+  font-size: var(--cedar-font-size);
+  line-height: var(--cedar-control-line-height-default);
 }
 .body,
 .box,
@@ -96,8 +100,12 @@ footer {
 .head {
   justify-content: space-between;
 }
-.end {
-  justify-content: flex-end;
+.bar.end {
+  @include patterns.dialog-actions;
+}
+b,
+h4 {
+  font-weight: var(--cedar-font-weight-medium);
 }
 h3,
 h4,
@@ -117,6 +125,7 @@ h4,
 dt,
 .iri {
   color: var(--cedar-text-muted);
+  font-size: var(--cedar-font-size-small);
 }
 dl {
   display: grid;
@@ -130,15 +139,9 @@ dl {
 }
 input[type='text'],
 textarea {
-  box-sizing: border-box;
+  @include authoring.compact-control;
   width: 100%;
   min-width: 0;
-  padding: var(--cedar-space-1) var(--cedar-space-2);
-  font: inherit;
-  color: inherit;
-  background: var(--cedar-surface-raised);
-  border: 1px solid var(--cedar-control-border-default);
-  border-radius: var(--cedar-control-radius);
   resize: none;
 }
 .grow {
@@ -147,31 +150,17 @@ textarea {
 }
 button,
 .file {
-  box-sizing: border-box;
-  min-height: 24px;
-  padding: var(--cedar-space-1) var(--cedar-space-2);
-  font: inherit;
-  border: 1px solid var(--cedar-control-border-default);
-  border-radius: var(--cedar-control-radius);
-  background: var(--cedar-surface-raised);
-  color: inherit;
-  cursor: pointer;
-}
-button:disabled {
-  opacity: var(--cedar-control-disabled-opacity);
-  cursor: default;
+  @include controls.secondary-action;
+  font-size: var(--cedar-control-font-size, var(--cedar-font-size));
+  line-height: var(--cedar-control-line-height, var(--cedar-control-line-height-default));
 }
 .pri {
+  @include controls.primary-action;
   border-color: transparent;
-  padding-inline: var(--cedar-space-3);
-  background: var(--cedar-color-primary);
-  color: var(--cedar-color-on-primary);
   font-weight: var(--cedar-font-weight-medium);
 }
 .link {
-  border: 0;
-  background: transparent;
-  color: var(--cedar-color-primary-strong);
+  @include authoring.text-action;
   padding: 0 var(--cedar-space-1);
 }
 .file {
@@ -182,6 +171,7 @@ button:disabled {
 .file input {
   position: absolute;
   inset: 0;
+  width: 100%;
   opacity: 0;
   cursor: pointer;
 }

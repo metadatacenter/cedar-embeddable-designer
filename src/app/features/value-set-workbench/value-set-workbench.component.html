@@ -143,7 +143,7 @@
                   <button type="button" [hidden]="panel() !== 'import'" (click)="importNow()">{{ v('imp.load') }}</button>
                   <label class="file" [hidden]="panel() !== 'import'">
                     <span>{{ v('imp.file') }}</span>
-                    <input type="file" accept=".json,application/json" (change)="onFile($event)" />
+                    <input type="file" spellcheck="false" autocomplete="off" accept=".json,application/json" (change)="onFile($event)" />
                   </label>
                   <button type="button" [hidden]="panel() !== 'paste'" (click)="wb.reviewCodedPaste(text(), src())">
                     {{ v('pst.review') }}
@@ -315,6 +315,8 @@
                   <label class="chk">
                     <input
                       type="checkbox"
+                      spellcheck="false"
+                      autocomplete="off"
                       [checked]="wb.selectedIds().has(item.id)"
                       (change)="wb.toggleDiffItem(item.id)"
                     />

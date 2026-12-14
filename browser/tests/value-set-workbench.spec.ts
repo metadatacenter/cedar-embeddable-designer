@@ -80,6 +80,23 @@ test('collapsed disclosure on editable fields, keyboard operation, and zero UI o
   const dialog = wb.getByRole('dialog', { name: 'Value set workbench' });
   await expect(dialog).toBeVisible();
 
+  // The workbench inherits the same host overrides as the surrounding designer.
+  const entry = dialog.locator('input[type="text"]:visible').first();
+  await expect(entry).toHaveCSS('font-size', '14px');
+  await expect(entry).toHaveCSS('border-top-left-radius', '4px');
+  await designer.evaluate((host) => {
+    const s = (host as HTMLElement).style;
+    s.setProperty('--cedar-control-font-size', '16px');
+    s.setProperty('--cedar-control-height', '40px');
+    s.setProperty('--cedar-control-radius', '7px');
+    s.setProperty('--cedar-space-2', '10px');
+  });
+  await expect(entry).toHaveCSS('font-size', '16px');
+  await expect(entry).toHaveCSS('min-height', '40px');
+  await expect(entry).toHaveCSS('border-top-left-radius', '7px');
+  await expect(entry).toHaveCSS('padding-left', '10px');
+  await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toHaveCSS('min-height', '40px');
+
   // Tab stays trapped inside the dialog
   for (let i = 0; i < 6; i++) {
     await page.keyboard.press(tabKey(page, 'Tab'));

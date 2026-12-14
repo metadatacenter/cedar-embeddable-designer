@@ -159,6 +159,23 @@
       "test": "browser/tests/surfaces.spec.ts"
     },
     {
+      "id": "ced.value-set-workbench",
+      "name": "Value Set Workbench",
+      "section": "Resource Dialogs",
+      "parent": "ced.ced-field-designer",
+      "contract": "dialog",
+      "scenario": "value-set-workbench",
+      "selector": "app-value-set-workbench [role=\"dialog\"]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/value-set-workbench/value-set-workbench.component.html",
+          "anchor": "class=\"dlg\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
       "id": "ced.choose-default-term",
       "name": "Choose Default Term",
       "section": "Resource Dialogs",
