@@ -61,9 +61,9 @@ const SETTLED: Settled[] = [
   {
     rule: 'color-contrast',
     target:
-      'cetp-constraint-table .constraint-table :is(th, summary, small, .include-root > span), cetp-value-set-workbench .chk > .main > :is(b, .muted, .iri)',
+      'cetp-constraint-table .constraint-table :is(th, summary, small), cetp-value-set-workbench .chk > .main > :is(b, .muted, .iri)',
     measured:
-      'At 375px the selected terms, branch root label and reviewed change fit inside the picker. Measure each foreground against its composited background.',
+      'At 375px the selected terms and the reviewed change fit inside the picker. Measure each foreground against its composited background.',
     passes:
       'Axe reports partial overlap through the nested shadow roots. Check every non-space character for obstruction and enforce 4.5:1 contrast.',
     check: { contrast: 4.5, unobscuredText: true },

@@ -81,7 +81,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     },
   };
 
-  test('zero eager preview requests, branch vs branch+root comparison, action exclusion, and byte-identical template', async ({
+  test('preview uses only the selected branch, respects actions and leaves the template unchanged', async ({
     page,
   }) => {
     const searchRequests: Array<{ url: string; body: Record<string, unknown> }> = [];
@@ -93,33 +93,18 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
       if (url.includes('/bioportal/integrated-search')) {
         const body = route.request().postDataJSON() as Record<string, unknown>;
         searchRequests.push({ url, body });
-        const vc = body['valueConstraints'] as { classes?: unknown[] };
-        const includesRoot = Array.isArray(vc.classes) && vc.classes.length > 0;
         return route.fulfill({
-          json: includesRoot
-            ? {
-                totalCount: 2,
-                currentOffset: 0,
-                collection: [
-                  { '@id': 'http://purl.obolibrary.org/obo/CL_0000066', prefLabel: 'epithelial cell', source: 'CL' },
-                  {
-                    '@id': 'http://purl.obolibrary.org/obo/CL_0000068',
-                    prefLabel: 'duct epithelial cell',
-                    source: 'CL',
-                  },
-                ],
-              }
-            : {
-                totalCount: 1,
-                currentOffset: 0,
-                collection: [
-                  {
-                    '@id': 'http://purl.obolibrary.org/obo/CL_0000068',
-                    prefLabel: 'duct epithelial cell',
-                    source: 'CL',
-                  },
-                ],
+          json: {
+            totalCount: 1,
+            currentOffset: 0,
+            collection: [
+              {
+                '@id': 'http://purl.obolibrary.org/obo/CL_0000068',
+                prefLabel: 'duct epithelial cell',
+                source: 'CL',
               },
+            ],
+          },
         });
       }
       if (url.includes('/bioportal/validate-term')) {
@@ -166,7 +151,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
     const preview = panel.locator('cetp-controlled-term-preview');
     await expect(preview).toBeVisible();
-    await expect(preview.locator('[data-preview-side="captured"]')).toContainText('duct epithelial cell');
+    await expect(preview.locator('[data-preview-section="sample"]')).toContainText('duct epithelial cell');
     await expect(preview.locator('[data-preview-section="default"]')).toContainText('Allowed');
     await expect(preview).toContainText('CL 2026-07');
     await expect(preview).toContainText('1 excluded by action');
@@ -176,32 +161,23 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     expect(JSON.stringify(searchRequests[0].body)).not.toContain('Confidential authoring note');
     expect(JSON.stringify(searchRequests[0].body)).not.toContain('defaultValue');
 
-    // Compare with in-memory branch + root class alternative.
-    await preview.getByRole('checkbox', { name: /Compare with branch root added/ }).check();
-    await expect(preview.locator('[data-preview-side="alternative"]')).toContainText('epithelial cell');
-    await expect(preview.locator('[data-preview-side="captured"] .preview-item-label')).toHaveText([
-      'duct epithelial cell',
-    ]);
-    expect(searchRequests).toHaveLength(2);
-    const altVc = searchRequests[1].body['valueConstraints'] as {
+    const selected = searchRequests[0].body['valueConstraints'] as {
       branches: Array<{ maxDepth: number; version: { id: string } }>;
-      classes: Array<{ uri: string; source: string; version: { id: string } }>;
+      classes: unknown[];
       actions: unknown[];
     };
-    expect(altVc.branches[0].maxDepth).toBe(1);
-    expect(altVc.branches[0].version.id).toBe('sha256:cl-v1');
-    expect(altVc.classes[0]).toMatchObject({
-      uri: 'http://purl.obolibrary.org/obo/CL_0000066',
-      source: 'CL',
-      version: { id: 'sha256:cl-v1' },
-    });
-    expect(altVc.actions).toHaveLength(1);
+    expect(selected.branches).toHaveLength(1);
+    expect(selected.branches[0].maxDepth).toBe(1);
+    expect(selected.branches[0].version.id).toBe('sha256:cl-v1');
+    expect(selected.classes).toEqual([]);
+    expect(selected.actions).toHaveLength(1);
+    await expect(preview.getByRole('checkbox')).toHaveCount(0);
 
-    // Check an action-excluded exact example IRI across both captured and alternative constraints.
+    // Check an action-excluded example against the current selection.
     const exampleBox = preview.getByRole('textbox', { name: 'Exact identifier (IRI)', exact: true });
     await exampleBox.fill('http://purl.obolibrary.org/obo/CL_0000067');
     await clickCentred(preview.getByRole('button', { name: 'Check', exact: true }));
-    await expect(preview.locator('[data-preview-section="example"] .preview-verdict')).toHaveCount(2);
+    await expect(preview.locator('[data-preview-section="example"] .preview-verdict')).toHaveCount(1);
     await expect(preview.locator('[data-preview-section="example"]')).toContainText('Excluded');
     await expect(preview.locator('[data-preview-section="example"]')).toContainText('delete action');
 
@@ -220,32 +196,8 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     expect((await publishedTemplates(page)).length).toBe(beforeEvents);
     expect(unexpectedRequests).toHaveLength(0);
 
-    // A comparison is read-only. Select can make the exact same change without opening the Workbench.
-    const root = panel.getByRole('checkbox', { name: 'Include branch root in choices' });
-    await expect(root).not.toBeChecked();
-    await root.check();
-    await clickCentred(toggle);
-    await expect(preview.locator('[data-preview-side="captured"] .preview-item-label')).toHaveText([
-      'epithelial cell',
-      'duct epithelial cell',
-    ]);
-    expect(searchRequests.at(-1)?.body['valueConstraints']).toEqual(altVc);
-    expect(JSON.stringify(await currentTemplate(page))).toBe(beforeTemplate);
-    await panel.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(toggle).toHaveCount(0);
-    const after = await currentTemplate(page);
-    const properties = after['properties'] as Record<string, { _valueConstraints: unknown }>;
-    expect(properties['Cell Type']._valueConstraints).toEqual({
-      ...JSON.parse(beforeTemplate).properties['Cell Type']._valueConstraints,
-      classes: [
-        expect.objectContaining({ uri: altVc.classes[0].uri, source: 'CL', version: altVc.classes[0].version }),
-      ],
-    });
-    await card.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
-    await expect(root).toBeChecked();
-    await root.uncheck();
-    await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
-    expect(await currentTemplate(page)).toEqual(after);
+    await expect(panel.locator('.constraint-table').getByRole('checkbox')).toHaveCount(0);
+    expect(searchRequests).toHaveLength(1);
   });
 
   test('union with mixed pins, capped count, pagination, filtered empty sample, local explicit list, 422 and network outage', async ({
@@ -518,13 +470,12 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
       await clickCentred(toggle);
       const preview = card.locator('cetp-controlled-term-preview');
       await expect(preview).toContainText('duct epithelial cell');
-      await preview.getByRole('checkbox', { name: /Compare with branch root added/ }).check();
-      await expect(preview.locator('[data-preview-side="alternative"]')).toContainText('duct epithelial cell');
+      await expect(preview.getByRole('checkbox')).toHaveCount(0);
       await expectSharedFocusRing(preview.getByRole('searchbox', { name: 'Filter sample', exact: true }));
       await expectSharedFocusRing(preview.getByRole('textbox', { name: 'Exact identifier (IRI)', exact: true }));
 
       // Every input in the expanded preview disables spellcheck and autocomplete.
-      for (const input of await preview.locator('input:not([type="checkbox"])').all()) {
+      for (const input of await preview.locator('input').all()) {
         await expect(input).toHaveAttribute('spellcheck', 'false');
         await expect(input).toHaveAttribute('autocomplete', 'off');
       }
@@ -539,7 +490,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
         .boundingBox())!;
       expect(previewBox.y).toBeGreaterThanOrEqual(editBox.y + editBox.height - 1);
 
-      // Focusing the last input can leave the top of the comparison under the sticky host bar.
+      // Focusing the last input can leave the top of the preview under the sticky host bar.
       // Bring the panel back into view before measuring contrast.
       await preview.scrollIntoViewIfNeeded();
       await expectAccessible(page, `constraint preview expanded at ${viewport.name}`);
