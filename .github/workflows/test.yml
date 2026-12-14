@@ -156,7 +156,7 @@ jobs:
       harness-ref: eb521110419a138e5f2bbf7efcbe37cabcd724ef
 
   cef-bundles:
-    name: Prepare released components and the authoring picker
+    name: Fetch the released CEE, CEF and CETP integration bundles
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     # Released packages stay on npmjs. A build from a fixed commit read a lock whose
@@ -181,23 +181,6 @@ jobs:
             > cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
           tar -xzf "cedar-embeddable-term-picker-$cetp_version.tgz" -O package/cedar-embeddable-term-picker.js \
             > cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
-      # Preview and Workbench need unreleased CETP. Only those specs use this build.
-      # Once the released picker supports them, drop this checkout and the authoring override.
-      - name: Check out the picker used for authoring
-        uses: actions/checkout@v4
-        with:
-          repository: metadatacenter/cedar-embeddable-term-picker
-          ref: 835b97710b9c041255f26c26c17e5e4de7558450
-          path: authoring-picker
-          persist-credentials: false
-      - name: Build the authoring picker
-        working-directory: authoring-picker
-        run: |
-          npm ci
-          npm run build:production
-          npm run bundle
-          test -s dist-bundle/cedar-embeddable-term-picker.js
-          sha256sum dist-bundle/cedar-embeddable-term-picker.js
       - name: Record the exact integration inputs
         run: |
           cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
@@ -213,7 +196,6 @@ jobs:
           path: |
             cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
             cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
-            authoring-picker/dist-bundle/cedar-embeddable-term-picker.js
           if-no-files-found: error
           retention-days: 2
 
@@ -226,7 +208,6 @@ jobs:
     timeout-minutes: 25
     env:
       CEDAR_TEST_WORKERS: '2'
-      AUTHORING_PICKER_BUNDLE: ${{ github.workspace }}/authoring-picker/dist-bundle/cedar-embeddable-term-picker.js
       PICKER_BUNDLE: ${{ github.workspace }}/cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
       CEF_BUNDLE: ${{ github.workspace }}/cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
     strategy:
@@ -263,7 +244,7 @@ jobs:
       # files from their bundle references so a new dependent spec cannot be silently omitted.
       - name: Test the shared CED build with the real components
         run: |
-          sha256sum "$CEF_BUNDLE" "$PICKER_BUNDLE" "$AUTHORING_PICKER_BUNDLE" dist-bundle/cedar-embeddable-designer.js
+          sha256sum "$CEF_BUNDLE" "$PICKER_BUNDLE" dist-bundle/cedar-embeddable-designer.js
           specs=$(grep -l -E 'CEF_BUNDLE|PICKER_BUNDLE' browser/tests/*.spec.ts | xargs -n 1 basename | sed 's/\.spec\.ts$//')
           npm run test:browser:prebuilt -- $specs --project=${{ matrix.browser }} --retries=0
       - uses: actions/upload-artifact@v4

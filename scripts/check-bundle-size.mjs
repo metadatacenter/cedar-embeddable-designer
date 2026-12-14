@@ -27,9 +27,9 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// 2026-12-14: CETP owns preview and workbench. CED retains field conversion and validation.
-// Measured 2,094,628 raw / 499,611 gzip and 1,971,975 raw / 406,530 gzip with host fonts.
-// Return the size allocation for the moved features, with a small margin for CI compression.
+// 2026-12-14: CED delegates constraint selection to CETP and retains default validation.
+// Measured 2,093,418 raw / 499,307 gzip and 1,970,765 raw / 406,164 gzip with host fonts.
+// Keep the tighter limits after removing the optional field conversion hooks.
 const LIMITS = {
   [OUT]: { raw: 2_105_000, gzip: 508_000 },
   [HOST_FONTS_OUT]: { raw: 1_983_000, gzip: 415_000 },

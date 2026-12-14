@@ -20,9 +20,7 @@ import { TemplateService } from '../../core/services/template.service';
 import { Field, ControlledTermSet } from '../../core/models/types';
 import { TerminologyService } from '../../core/services/terminology.service';
 import { termPickerAvailable } from '../../core/model/term-picker';
-import { SchemaArtifactValidator } from '../../core/model/cedar-model/value-policy';
-import type { CedChildResult } from '../../ced-public-api';
-import { fieldToJson, fieldArtifactMetadata, readField } from '../../core/model/cedar-template';
+import { fieldToJson } from '../../core/model/cedar-template';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
@@ -69,59 +67,6 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
   pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
 
-  // The picker receives only the field information it can display, never the template or a write handle.
-  readonly pickerContext = computed(() => {
-    const field = this.fieldSignal();
-    if (!field) return undefined;
-    const { name, helpText, atId, artifact, defaultValue } = field;
-    return { name, helpText, atId, artifact, ...(defaultValue.kind === 'iri' ? { defaultValue } : {}) };
-  });
-
-  readonly fieldSource = computed(() => {
-    const source = this.service.childSource();
-    if (!source) return undefined;
-    return {
-      search: async (query: string, options: { signal: AbortSignal }) => {
-        const page = await source.search(query, options);
-        return { results: page.results.filter((result) => result.type === 'field') };
-      },
-      load: (item: CedChildResult, options: { signal: AbortSignal }) => source.load(item, options),
-      open: source.open?.bind(source),
-    };
-  });
-
-  // Reuse the host's standard model reader, writer and schema gate for standalone field files.
-  readonly fieldCodec = {
-    read: (json: string) => {
-      const { type, name, helpText, atId, artifact, controlledTermConstraints } = readField(json);
-      return { type, name, helpText, atId, artifact, controlledTermConstraints };
-    },
-    write: (draft: {
-      name: string;
-      description: string;
-      derivedFrom: string | null;
-      constraints: ControlledTermSet;
-    }) => {
-      const field: Field = {
-        id: 0,
-        type: 'controlledTerms',
-        name: draft.name,
-        helpText: draft.description || undefined,
-        status: 'optional',
-        options: [],
-        defaultValue: { kind: 'none' },
-        allowMultiple: false,
-        controlledTermConstraints: draft.constraints,
-      };
-      if (draft.derivedFrom) field.artifact = { ...fieldArtifactMetadata(field), derivedFrom: draft.derivedFrom };
-      const artifact = fieldToJson(field);
-      const verdict = SchemaArtifactValidator.structure(artifact, 'field');
-      if (!verdict.structurallyValid || !verdict.canSave)
-        throw new Error(verdict.findings.map((f) => f.message).join('; '));
-      return artifact;
-    },
-  };
-
   private orderedConstraints(set: ControlledTermSet): ControlledTermSet {
     // Match the CEF summary's grouping; retain order within each kind.
     const order = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
@@ -158,18 +103,14 @@ export class ControlledTermConfigComponent implements OnChanges {
     // view child resolves only once the overlay has rendered.
     effect(() => this.dialog()?.nativeElement.focus());
     effect(() => {
-      const field = this.fieldSignal();
-      const id = field?.id;
-      const locked = id !== undefined && this.service.definitionLocked(id);
-      if (locked) {
+      const id = this.fieldSignal()?.id;
+      if (id !== undefined && this.service.definitionLocked(id)) {
         this.pending?.cancel();
         this.pending = null;
         this.pickerOpen.set(false);
       }
     });
-    destroyRef.onDestroy(() => {
-      this.pending?.cancel();
-    });
+    destroyRef.onDestroy(() => this.pending?.cancel());
   }
 
   /**

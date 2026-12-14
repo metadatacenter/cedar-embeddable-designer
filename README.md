@@ -97,18 +97,15 @@ bundles to the same asset directory. CEE also registers CEF, which supplies
 individual field controls. These components are loaded separately and are not
 included in the CED bundle.
 
-### Inspecting and reusing controlled choices
+### Editing controlled terms
 
-On an editable controlled field choose **Constraints → Edit**. The embedded
-term picker owns **Select**, **Preview choices** and **Value Set Workbench**.
-The designer supplies the initial constraints, field context, local CEDAR field
-reader and writer, and any repository lookup available to the host.
+Choose **Constraints → Edit** on an editable controlled field. The term picker
+shows the current selection above the search box. Use **Terms** for individual
+answers, **Branches** for descendants, or select ontologies or value sets.
 
-**Apply selected** updates the picker draft. **Done** returns the proposed
-constraints to the designer, which checks the existing default and asks before
-clearing an incompatible one. **Cancel** leaves the field unchanged. See the
-[picker authoring guide](https://github.com/metadatacenter/cedar-embeddable-term-picker/blob/develop/README.md#preview-choices-and-value-set-workbench)
-for preview, comparison, import and export.
+**Done** returns the draft constraints to the designer. The designer checks
+the existing default and asks before clearing an incompatible one.
+**Cancel** leaves the field unchanged.
 
 ### Hosts That Already Supply CEDAR Fonts
 
