@@ -22,6 +22,7 @@ import {
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ControlledTermConfigComponent } from '../controlled-term-config/controlled-term-config.component';
+import { ValueSetWorkbenchComponent } from '../value-set-workbench/value-set-workbench.component';
 
 @Component({
   selector: 'app-field-card',
@@ -35,6 +36,7 @@ import { ControlledTermConfigComponent } from '../controlled-term-config/control
     FormsModule,
     IconComponent,
     ControlledTermConfigComponent,
+    ValueSetWorkbenchComponent,
     DragDropModule,
     CountKeyPipe,
     TranslatePipe,

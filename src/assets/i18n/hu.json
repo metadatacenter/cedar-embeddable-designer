@@ -227,7 +227,87 @@
     "clearDefaultAndApply": "Alapértelmezés törlése és a megkötések alkalmazása",
     "checkingConstraints": "Az alapértelmezés ellenőrzése a megkötések alapján…",
     "defaultNotPermitted": "Ezek a megkötések nem engedik meg a meglévő alapértelmezést. Törölje, majd alkalmazza őket, vagy módosítsa a megkötéseket.",
-    "applyFailed": "A megkötéseket nem sikerült alkalmazni."
+    "applyFailed": "A megkötéseket nem sikerült alkalmazni.",
+    "previewChoices": {
+      "toggle": "Választási lehetőségek előnézete",
+      "regionLabel": "Kontrollált fogalmak előnézete",
+      "versionContextLabel": "Verziókörnyezet",
+      "binding": {
+        "allPinned": "Minden rögzítve",
+        "mixed": "Vegyes rögzített és legfrissebb",
+        "unpinned": "Nem rögzített (legfrissebb)"
+      },
+      "sourceKind": {
+        "ontology": "Ontológia",
+        "branch": "Ág",
+        "valueSet": "Értékkészlet",
+        "class": "Kifejezett fogalom"
+      },
+      "sourcePinned": "Rögzített: {{version}}",
+      "sourcePinnedDated": "Rögzített: {{version}} ({{date}})",
+      "branchDepthUnlimited": "Minden szint",
+      "branchDepthLimited": "{{depth}}. mélységig",
+      "actionsDeleted": {
+        "one": "{{count}} elem kizárva művelettel",
+        "other": "{{count}} elem kizárva művelettel"
+      },
+      "actionsMoved": {
+        "one": "{{count}} elem áthelyezve művelettel",
+        "other": "{{count}} elem áthelyezve művelettel"
+      },
+      "branchRootNote": "Az áglisták kihagyják a gyökérfogalmat; a pontos ellenőrzés elfogadhatja.",
+      "compareRootLabel": "Összehasonlítás a gyökérfogalom osztályként való hozzáadásával (csak memóriában)",
+      "compareReadOnlyNote": "Csak olvasható összehasonlítás. A megkötések és az alapértelmezés változatlanok.",
+      "capturedHeading": "Rögzített megkötés",
+      "alternativeHeading": "Gyökérfogalommal kiegészítve",
+      "defaultHeading": "Kódolt alapértelmezés",
+      "sampleHeading": "Minta lehetőségek",
+      "sampleLocalHeading": "Kifejezett lista (helyi előnézet)",
+      "searchLabel": "Minta szűrése",
+      "searchPlaceholder": "Visszaadott lehetőségek szűrése…",
+      "loadingSample": "Minta betöltése…",
+      "sampleLocalCount": "{{start}}–{{end}} / {{total}} listázott (helyi; nincs szerveren ellenőrizve).",
+      "sampleCount": "{{start}}–{{end}} / {{total}} visszaadott.",
+      "sampleCountCapped": "{{start}}–{{end}} / legalább {{total}} visszaadott (korlátozott, nem teljes).",
+      "sampleCountCappedUnknown": "{{start}}–{{end}} visszaadott (korlátozott, nem teljes).",
+      "sampleCountUnknown": "{{start}}–{{end}} visszaadott (összes darabszám ismeretlen).",
+      "sampleEmpty": "0 visszaadott elem. Az üres eredmény nem igazolja, hogy egy IRI engedélyezett vagy kizárt.",
+      "sampleFilteredEmpty": "Nincs találat. Az üres eredmény nem igazolja, hogy egy IRI engedélyezett vagy kizárt.",
+      "samplePinnedUnavailable": "A rögzített verzió nem érhető el; nem állt vissza a legfrissebbre.",
+      "sampleUnresolvedConstraint": "Az ággyökér vagy értékkészlet nem oldható fel.",
+      "notConfigured": "Nincs beállítva terminológiai végpont.",
+      "sampleUnavailable": "Az élő minta nem érhető el. A megkötések szerkesztése használható marad.",
+      "sampleTimeout": "Az élő minta időtúllépéssel megszakadt. A szerkesztés használható marad.",
+      "retry": "Újra",
+      "previousPage": "Előző",
+      "nextPage": "Következő",
+      "pageNumber": "{{page}}. oldal",
+      "pageBoundReached": "Elérte az oldalkorlátot.",
+      "matchedSynonym": "Egyezés: {{synonyms}}",
+      "exampleHeading": "Pontos azonosító ellenőrzése",
+      "exampleLabel": "Pontos azonosító (IRI)",
+      "examplePlaceholder": "pl. https://example.org/vocab/term",
+      "checkButton": "Ellenőrzés",
+      "checkingVerdict": "Pontos tagság ellenőrzése…",
+      "status": {
+        "returned": "Visszaadva",
+        "listed": "Listázva",
+        "allowed": "Engedélyezett",
+        "excluded": "Kizárt",
+        "unresolved": "Feloldatlan",
+        "unavailable": "Nem elérhető"
+      },
+      "verdict": {
+        "permitted": "A pontos ellenőrzés engedélyezi.",
+        "excludedByAction": "Törlési művelet kizárja.",
+        "outsideConstraints": "Az engedélyezett megkötéseken kívül esik.",
+        "notChecked": "Nincs megkötéshez viszonyítva ellenőrizve.",
+        "unresolvedSource": "A forráskiadás, gyökér vagy szókészlet-azonosító feloldatlan.",
+        "invalidIri": "Adjon meg érvényes abszolút IRI-t.",
+        "localUnverified": "Helyben listázva; végpont nélkül a szókészletbeli létezés nem igazolható.",
+        "serviceUnavailable": "A pontos ellenőrzés nem érhető el."
+      }
+    }
   },
   "defaultValue": {
     "label": "Alapértelmezett érték",
@@ -816,5 +896,128 @@
       "confirm": "Csere"
     },
     "hostArtifact": "A gazdaoldal nem összetevőt adott vissza."
+  },
+  "valueSetWorkbench": {
+    "disclosure": "Értékkészlet",
+    "title": "Értékkészlet-munkapad",
+    "open": "Munkapad megnyitása",
+    "undo": "Utolsó alkalmazás visszavonása",
+    "stale": "A mező módosult. Frissítse alkalmazás előtt.",
+    "refresh": "Frissítés",
+    "draftName": "Vázlat neve (export)",
+    "draftDesc": "Vázlat leírása (export)",
+    "scopeNote": "Csak e mező ellenőrzött fogalmait módosítja.",
+    "empty": "Nincs ellenőrzött fogalom.",
+    "count": {
+      "one": "{{count}} megszorítás",
+      "other": "{{count}} megszorítás"
+    },
+    "sec": {
+      "src": "Forrás",
+      "wrk": "Munkapéldány",
+      "dif": "Összehasonlítás és alkalmazás"
+    },
+    "act": {
+      "reset": "Visszaállítás",
+      "imp": "JSON import",
+      "repo": "Adattár",
+      "paste": "Lista beillesztése",
+      "exp": "Vázlat export",
+      "undoDraft": "Szerkesztés visszavonása",
+      "up": "Fel",
+      "down": "Le",
+      "mUp": "Fel: {{item}}",
+      "mDn": "Le: {{item}}",
+      "rm": "Törlés: {{item}}",
+      "apply": "Kijelöltek alkalmazása"
+    },
+    "prv": {
+      "origin": "Eredet",
+      "id": "Forrás IRI",
+      "noDurable": "Nincs tartós eredetadat.",
+      "unsynced": "Beillesztett fogalmak (nem szinkronizált).",
+      "o": {
+        "current-field": "Ez a mező",
+        "imported-json": "Importált JSON",
+        "repository": "Adattár"
+      }
+    },
+    "imp": {
+      "label": "Önálló mező JSON",
+      "load": "Betöltés",
+      "file": "Fájl kiválasztása",
+      "err": {
+        "invalid": "Érvénytelen vagy olvashatatlan mező JSON.",
+        "notField": "Nem önálló ellenőrzött fogalmú mező.",
+        "literal": "Szöveges listák elkülönülnek a kódolt fogalmaktól."
+      }
+    },
+    "pst": {
+      "help": "Címke, pontos IRI, forrás (tab, vessző vagy |). Szöveges lista elutasítva.",
+      "src": "Alapértelmezett forrás (opcionális)",
+      "label": "Kódolt fogalmak",
+      "review": "Ellenőrzés",
+      "add": "Érvényesek hozzáadása",
+      "added": {
+        "one": "{{count}} fogalom hozzáadva.",
+        "other": "{{count}} fogalom hozzáadva."
+      },
+      "sum": "{{valid}} érvényes · {{dups}} kihagyva · {{errs}} elutasítva",
+      "f": {
+        "empty": "Illesszen be legalább egy sort.",
+        "limit": "Meghaladja a 100 KB / 500 soros korlátot."
+      },
+      "r": {
+        "req": "{{line}}. sor: hiányzó kötelező érték.",
+        "iri": "{{line}}. sor: érvénytelen vagy tiltott IRI.",
+        "bad": "{{line}}. sor: tiltott vagy hibás érték.",
+        "dup": "{{line}}. sor: a(z) {{firstLine}}. sor ismétlése.",
+        "conflict": "{{line}}. sor: ütközik a(z) {{firstLine}}. sorral.",
+        "exists": "{{line}}. sor: már szerepel."
+      }
+    },
+    "exp": {
+      "notice": "Vázlat export (bibo:draft, @id nélkül); nem közzétett. Mentés, verziózás, megosztás és közzététel a Munkaterületen vagy a Verzió lapon.",
+      "dl": "Letöltés",
+      "copy": "Másolás",
+      "copied": "Másolva.",
+      "err": "Az export sikertelen."
+    },
+    "acts": "Műveletek",
+    "kind": {
+      "ontology-term": "Fogalom",
+      "ontology-branch": "Ág",
+      "ontology": "Ontológia",
+      "value-set": "Értékkészlet"
+    },
+    "depth": "{{depth}} mélység",
+    "pin": "Legújabb (nem rögzített)",
+    "dif": {
+      "terms": "Csak fogalmak",
+      "branch": "Ág/ontológia/értékkészlet szabályt tartalmaz; teljes tagsághoz teljes forrás kell.",
+      "dups": {
+        "one": "{{count}} ismétlődés észlelve.",
+        "other": "{{count}} ismétlődés észlelve."
+      },
+      "dupRow": "{{label}} ({{identifier}}): {{occurrences}}×",
+      "same": "Megegyezik ezzel a mezővel.",
+      "sel": "{{selected}} / {{total}} kijelölve · {{kept}} változatlan.",
+      "pin": "Rögzítés: {{before}} → {{after}}",
+      "b": {
+        "added": "Hozzáadva",
+        "removed": "Eltávolítva",
+        "pin": "Rögzítés módosult",
+        "changed": "Módosult"
+      }
+    },
+    "err": {
+      "stale": "A mező módosult vagy zárolt.",
+      "action": "Nem támogatott művelet: „{{action}}”.",
+      "tooLarge": "Legfeljebb 512 000 bájtos JSON-mezőfájlt válasszon.",
+      "boundSource": "A forrás módosításához cserélje a kifejezést az új forrásból származó kifejezésre."
+    },
+    "ann": {
+      "undone": "A(z) {{field}} előző megszorításai visszaállítva."
+    }
   }
 }

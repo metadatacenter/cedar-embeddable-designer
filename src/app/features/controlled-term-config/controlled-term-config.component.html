@@ -26,6 +26,28 @@
     </button>
   }
 </div>
+@if (hasConstraints()) {
+  <div class="preview-disclosure">
+    <button
+      type="button"
+      class="ced-text-action preview-toggle"
+      [disabled]="service.definitionLocked(field.id)"
+      [attr.aria-expanded]="previewOpen()"
+      [attr.aria-controls]="'constraint-preview-' + field.id"
+      (click)="togglePreview()"
+    >
+      <span>{{ 'controlledTerms.previewChoices.toggle' | translate }}</span>
+      <app-icon key="chevron-down" size="small" class="preview-chevron" [class.expanded]="previewOpen()" />
+    </button>
+  </div>
+  @if (previewOpen()) {
+    <app-controlled-term-preview
+      [id]="'constraint-preview-' + field.id"
+      [field]="field"
+      [documentId]="documentIdentity()"
+    />
+  }
+}
 @if (!pickerAvailable() || !terminologyBaseUrl()) {
   <p role="status" class="picker-unavailable">
     {{ 'controlledTerms.editingUnavailable.before' | translate }} <code>&lt;cedar-embeddable-term-picker&gt;</code>

@@ -27,11 +27,14 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// Current CI baseline (2026-10-29): standalone 2,152,849 raw / 511,997 gzip-9 bytes;
-// host fonts 2,030,199 raw / 418,986 gzip-9 bytes (roughly 3 KB raw / 1 KB gzip-9 headroom).
+// 2026-12-13, controlled-term previews and the value set workbench. The two
+// authoring tools ship in each single-file embed, including both languages.
+// Measured standalone 2,196,382 raw / 527,591 gzip-9 bytes and host fonts
+// 2,073,730 raw / 434,798 gzip-9 bytes. Allow for CI zlib variation above.
+// Keep both variants within about 5 KB raw and 3.5 KB gzip of those totals.
 const LIMITS = {
-  [OUT]: { raw: 2_156_000, gzip: 513_000 },
-  [HOST_FONTS_OUT]: { raw: 2_033_700, gzip: 420_000 },
+  [OUT]: { raw: 2_201_000, gzip: 531_000 },
+  [HOST_FONTS_OUT]: { raw: 2_078_700, gzip: 438_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

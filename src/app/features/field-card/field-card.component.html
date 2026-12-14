@@ -161,6 +161,9 @@
           @if (allowsControlledTerms(field.type)) {
             <div>
               <app-controlled-term-config [field]="field"></app-controlled-term-config>
+              @if (!service.definitionLocked(field.id)) {
+                <app-value-set-workbench [field]="field"></app-value-set-workbench>
+              }
             </div>
           }
 

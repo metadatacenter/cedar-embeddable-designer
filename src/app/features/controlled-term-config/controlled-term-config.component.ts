@@ -25,6 +25,8 @@ import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
+import { IconComponent } from '../../shared/components/icon/icon.component';
+import { ControlledTermPreviewComponent } from './controlled-term-preview.component';
 
 @Component({
   selector: 'app-controlled-term-config',
@@ -33,7 +35,7 @@ import { DialogHeaderComponent } from '../../shared/components/dialog-header/dia
   templateUrl: './controlled-term-config.component.html',
   styleUrl: './controlled-term-config.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DialogHeaderComponent, TranslatePipe],
+  imports: [DialogHeaderComponent, IconComponent, ControlledTermPreviewComponent, TranslatePipe],
 })
 export class ControlledTermConfigComponent implements OnChanges {
   readonly displayName = fieldDisplayName;
@@ -45,7 +47,10 @@ export class ControlledTermConfigComponent implements OnChanges {
   readonly terminologyBaseUrl = this.terminology.baseUrl;
   readonly pickerAvailable = signal(termPickerAvailable());
   readonly pickerOpen = signal(false);
+  readonly previewOpen = signal(false);
   private readonly fieldSignal = signal<Field | undefined>(undefined);
+  readonly hasConstraints = computed(() => !!this.fieldSignal()?.controlledTermConstraints?.constraints.length);
+  readonly documentIdentity = computed(() => this.service.session.document().id);
   readonly checking = computed(() => {
     const id = this.fieldSignal()?.id;
     return id !== undefined && this.service.validation.isChecking(id, 'controlledTerms');
@@ -102,15 +107,26 @@ export class ControlledTermConfigComponent implements OnChanges {
     // Runs when the dialog appears, which is after the click that opened it: the
     // view child resolves only once the overlay has rendered.
     effect(() => this.dialog()?.nativeElement.focus());
+    let previewScope: string | null = null;
     effect(() => {
-      const id = this.fieldSignal()?.id;
-      if (id !== undefined && this.service.definitionLocked(id)) {
+      const field = this.fieldSignal();
+      const id = field?.id;
+      const locked = id !== undefined && this.service.definitionLocked(id);
+      if (locked) {
         this.pending?.cancel();
         this.pending = null;
         this.pickerOpen.set(false);
       }
+      const nextScope = `${this.documentIdentity()}:${id ?? ''}:${field?.atId ?? ''}`;
+      if (locked || !this.hasConstraints() || (previewScope !== null && previewScope !== nextScope)) {
+        this.previewOpen.set(false);
+      }
+      previewScope = nextScope;
     });
-    destroyRef.onDestroy(() => this.pending?.cancel());
+    destroyRef.onDestroy(() => {
+      this.pending?.cancel();
+      this.previewOpen.set(false);
+    });
   }
 
   /**
@@ -149,6 +165,11 @@ export class ControlledTermConfigComponent implements OnChanges {
     } catch {
       this.summaryArtifact = null;
     }
+  }
+
+  togglePreview(): void {
+    if (this.service.definitionLocked(this.field.id) || !this.hasConstraints()) return;
+    this.previewOpen.update((open) => !open);
   }
 
   openPicker(): void {
