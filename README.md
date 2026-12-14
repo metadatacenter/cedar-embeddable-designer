@@ -99,21 +99,16 @@ included in the CED bundle.
 
 ### Inspecting and reusing controlled choices
 
-In a controlled field's **Constraints** tab, expand **Preview choices** to sample
-the current constraints, check an exact identifier, or check the coded default.
-A branch can admit its root even when the list omits it. For eligible branches,
-compare the list with the root explicitly added. This comparison only changes the
-preview. The host's terminology endpoint supplies the sample and membership
-checks. A simple explicit list can be inspected locally without verifying its
-terms against a vocabulary.
+On an editable controlled field choose **Constraints → Edit**. The embedded
+term picker owns **Select**, **Preview choices** and **Value Set Workbench**.
+The designer supplies the initial constraints, field context, local CEDAR field
+reader and writer, and any repository lookup available to the host.
 
-For an editable controlled field, expand **Value set** and choose **Open workbench**.
-Review imported standalone CEDAR field JSON or pasted coded terms in a draft.
-The import limit is 512,000 bytes. The paste limit is 500 rows and 100,000 bytes.
-Choose which changes to apply and check any effect on the default. Applying changes
-edits the local field. You can undo that application while the target is unchanged.
-Cancel discards the draft. Export creates a new draft field without publishing it.
-A host with a child source can also supply reusable fields from the repository.
+**Apply selected** updates the picker draft. **Done** returns the proposed
+constraints to the designer, which checks the existing default and asks before
+clearing an incompatible one. **Cancel** leaves the field unchanged. See the
+[picker authoring guide](https://github.com/metadatacenter/cedar-embeddable-term-picker/blob/develop/README.md#preview-choices-and-value-set-workbench)
+for preview, comparison, import and export.
 
 ### Hosts That Already Supply CEDAR Fonts
 

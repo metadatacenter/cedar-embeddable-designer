@@ -27,14 +27,12 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// 2026-12-13, controlled-term previews and the value set workbench. The two
-// authoring tools ship in each single-file embed, including both languages.
-// Measured standalone 2,199,314 raw / 527,828 gzip-9 bytes and host fonts
-// 2,076,662 raw / 435,106 gzip-9 bytes. Allow for CI zlib variation above.
-// Keep both variants within about 2 KB raw and 3.5 KB gzip of those totals.
+// 2026-12-14: CETP owns preview and workbench. CED retains field conversion and validation.
+// Measured 2,094,628 raw / 499,611 gzip and 1,971,975 raw / 406,530 gzip with host fonts.
+// Return the size allocation for the moved features, with a small margin for CI compression.
 const LIMITS = {
-  [OUT]: { raw: 2_201_000, gzip: 531_000 },
-  [HOST_FONTS_OUT]: { raw: 2_078_700, gzip: 438_000 },
+  [OUT]: { raw: 2_105_000, gzip: 508_000 },
+  [HOST_FONTS_OUT]: { raw: 1_983_000, gzip: 415_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

@@ -59,27 +59,3 @@ cedar-embeddable-field {
 .picker-status {
   padding: var(--cedar-space-3);
 }
-.preview-disclosure {
-  display: flex;
-  align-items: center;
-  margin-bottom: var(--cedar-space-1);
-}
-.preview-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--cedar-space-1);
-  padding: 0;
-}
-.preview-toggle:focus-visible {
-  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
-}
-.preview-toggle:disabled {
-  opacity: var(--cedar-control-disabled-opacity);
-  cursor: default;
-}
-.preview-chevron {
-  transition: transform var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
-}
-.preview-chevron.expanded {
-  transform: rotate(180deg);
-}

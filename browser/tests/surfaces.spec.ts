@@ -148,11 +148,6 @@ scenarios.constraints = async (page) => {
   await termField(page);
   await page.getByRole('button', { name: 'Edit controlled-term constraints', exact: true }).click();
 };
-scenarios['value-set-workbench'] = async (page) => {
-  await termField(page);
-  await page.locator('app-value-set-workbench summary').click();
-  await page.getByRole('button', { name: 'Open workbench', exact: true }).click();
-};
 scenarios['default-term'] = async (page) => {
   await termField(page);
   await page.getByRole('button', { name: 'Edit default term', exact: true }).click();

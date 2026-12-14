@@ -44,7 +44,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumError": "2201000"
+                  "maximumError": "2105000"
                 },
                 {
                   "type": "anyComponentStyle",
