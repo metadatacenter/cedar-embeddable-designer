@@ -55,7 +55,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     page,
   }) => {
     const designer = await openDesigner(page);
-    await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+    await page.addScriptTag({ path: process.env.AUTHORING_PICKER_BUNDLE ?? process.env.PICKER_BUNDLE! });
     const templateA = makeTemplateJson('Study A', [
       sampleControlledField({ id: 1, name: 'Diagnosis A1', deploymentName: 'Diagnosis A1' }),
       sampleControlledField({
@@ -272,7 +272,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     });
 
     const designer = await openDesigner(page);
-    await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+    await page.addScriptTag({ path: process.env.AUTHORING_PICKER_BUNDLE ?? process.env.PICKER_BUNDLE! });
     const template = makeTemplateJson('Default Validation Study', [
       sampleControlledField({
         defaultValue: { kind: 'iri', iri: 'http://purl.obolibrary.org/obo/DOID_162', label: 'cancer' },
@@ -333,7 +333,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
   test('375px narrow viewport layout and WCAG 2.2 AA accessibility', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     const designer = await openDesigner(page);
-    await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+    await page.addScriptTag({ path: process.env.AUTHORING_PICKER_BUNDLE ?? process.env.PICKER_BUNDLE! });
     const template = makeTemplateJson('Mobile Study', [sampleControlledField()]);
     await page.evaluate((value) => {
       (document.querySelector('cedar-embeddable-designer') as unknown as { template: unknown }).template = value;

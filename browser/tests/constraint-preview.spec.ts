@@ -30,7 +30,7 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
 
   async function loadControlledTemplate(page: Page, fields: Field[], query = '') {
     const designer = await openDesigner(page, query);
-    await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+    await page.addScriptTag({ path: process.env.AUTHORING_PICKER_BUNDLE ?? process.env.PICKER_BUNDLE! });
     const template = makeTemplate(fields);
     await page.evaluate((value) => {
       (document.querySelector('cedar-embeddable-designer') as unknown as { template: unknown }).template = value;
@@ -219,6 +219,33 @@ test.describe('CETP authoring in CED', { tag: NEEDS_PICKER }, () => {
     expect(JSON.stringify(await currentTemplate(page))).toBe(beforeTemplate);
     expect((await publishedTemplates(page)).length).toBe(beforeEvents);
     expect(unexpectedRequests).toHaveLength(0);
+
+    // A comparison is read-only. Select can make the exact same change without opening the Workbench.
+    const root = panel.getByRole('checkbox', { name: 'Include branch root in choices' });
+    await expect(root).not.toBeChecked();
+    await root.check();
+    await clickCentred(toggle);
+    await expect(preview.locator('[data-preview-side="captured"] .preview-item-label')).toHaveText([
+      'epithelial cell',
+      'duct epithelial cell',
+    ]);
+    expect(searchRequests.at(-1)?.body['valueConstraints']).toEqual(altVc);
+    expect(JSON.stringify(await currentTemplate(page))).toBe(beforeTemplate);
+    await panel.getByRole('button', { name: 'Done', exact: true }).click();
+    await expect(toggle).toHaveCount(0);
+    const after = await currentTemplate(page);
+    const properties = after['properties'] as Record<string, { _valueConstraints: unknown }>;
+    expect(properties['Cell Type']._valueConstraints).toEqual({
+      ...JSON.parse(beforeTemplate).properties['Cell Type']._valueConstraints,
+      classes: [
+        expect.objectContaining({ uri: altVc.classes[0].uri, source: 'CL', version: altVc.classes[0].version }),
+      ],
+    });
+    await card.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
+    await expect(root).toBeChecked();
+    await root.uncheck();
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click();
+    expect(await currentTemplate(page)).toEqual(after);
   });
 
   test('union with mixed pins, capped count, pagination, filtered empty sample, local explicit list, 422 and network outage', async ({
