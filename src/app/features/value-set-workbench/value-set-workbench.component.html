@@ -140,10 +140,18 @@
                   (input)="wb.discardPendingInput(); text.set(val($event))"
                 ></textarea>
                 <div class="bar">
-                  <button type="button" [hidden]="panel() !== 'import'" (click)="importNow()">{{ v('imp.load') }}</button>
+                  <button type="button" [hidden]="panel() !== 'import'" (click)="importNow()">
+                    {{ v('imp.load') }}
+                  </button>
                   <label class="file" [hidden]="panel() !== 'import'">
                     <span>{{ v('imp.file') }}</span>
-                    <input type="file" spellcheck="false" autocomplete="off" accept=".json,application/json" (change)="onFile($event)" />
+                    <input
+                      type="file"
+                      spellcheck="false"
+                      autocomplete="off"
+                      accept=".json,application/json"
+                      (change)="onFile($event)"
+                    />
                   </label>
                   <button type="button" [hidden]="panel() !== 'paste'" (click)="wb.reviewCodedPaste(text(), src())">
                     {{ v('pst.review') }}
@@ -165,7 +173,13 @@
                 </div>
                 @if (panel() === 'paste' && wb.pasteReview(); as rev) {
                   <p class="muted" [hidden]="!!rev.fatalError">
-                    {{ v('pst.sum', { valid: rev.validRows.length, dups: rev.duplicates.length, errs: rev.errors.length }) }}
+                    {{
+                      v('pst.sum', {
+                        valid: rev.validRows.length,
+                        dups: rev.duplicates.length,
+                        errs: rev.errors.length,
+                      })
+                    }}
                   </p>
                   <ul class="iss" [hidden]="!pasteIssues().length">
                     @for (m of pasteIssues(); track $index) {

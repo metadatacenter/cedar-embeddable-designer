@@ -116,31 +116,34 @@ test('collapsed disclosure on editable fields, keyboard operation, and zero UI o
   await expect(card.locator('app-value-set-workbench')).toHaveCount(0);
 
   // Published controlled field -> zero workbench UI mounted even when designer is editable
-  await page.evaluate((publishedTpl) => {
-    const el = document.querySelector('cedar-embeddable-designer') as unknown as {
-      readOnly: boolean;
-      template: unknown;
-    };
-    el.readOnly = false;
-    el.template = publishedTpl;
-  }, makeTemplateJson('Published Field Study', [
-    sampleControlledField({
-      atId: 'https://repo.metadatacenter.org/template-fields/published-field-1',
-      artifact: {
-        title: 'Published Diagnosis',
-        description: '',
-        schemaVersion: '1.6.0',
-        version: '1.0.0',
-        publicationStatus: 'bibo:published',
-        createdOn: '2026-01-01T00:00:00Z',
-        createdBy: 'https://metadatacenter.org/users/1',
-        modifiedOn: '2026-01-01T00:00:00Z',
-        modifiedBy: 'https://metadatacenter.org/users/1',
-        derivedFrom: null,
-        previousVersion: null,
-      },
-    }),
-  ]));
+  await page.evaluate(
+    (publishedTpl) => {
+      const el = document.querySelector('cedar-embeddable-designer') as unknown as {
+        readOnly: boolean;
+        template: unknown;
+      };
+      el.readOnly = false;
+      el.template = publishedTpl;
+    },
+    makeTemplateJson('Published Field Study', [
+      sampleControlledField({
+        atId: 'https://repo.metadatacenter.org/template-fields/published-field-1',
+        artifact: {
+          title: 'Published Diagnosis',
+          description: '',
+          schemaVersion: '1.6.0',
+          version: '1.0.0',
+          publicationStatus: 'bibo:published',
+          createdOn: '2026-01-01T00:00:00Z',
+          createdBy: 'https://metadatacenter.org/users/1',
+          modifiedOn: '2026-01-01T00:00:00Z',
+          modifiedBy: 'https://metadatacenter.org/users/1',
+          derivedFrom: null,
+          previousVersion: null,
+        },
+      }),
+    ]),
+  );
   await openSettings(designer.locator('app-field-card').first());
   await expect(designer.locator('app-value-set-workbench')).toHaveCount(0);
 });
@@ -341,7 +344,9 @@ test('end-to-end import with pin diff & duplicate, selective adopt, safe paste, 
   expect(JSON.stringify(await currentTemplate(page))).toBe(templateBeforeCancel);
 });
 
-test('invalid default refusal, explicit Clear default and apply, Undo last apply, and mid-edit lock', async ({ page }) => {
+test('invalid default refusal, explicit Clear default and apply, Undo last apply, and mid-edit lock', async ({
+  page,
+}) => {
   await page.route('**/fake-terminology/bioportal/validate-term', (route) => {
     const body = route.request().postDataJSON() as { valueConstraints?: { branches?: unknown[] } };
     const allows = (body.valueConstraints?.branches?.length ?? 0) > 0;
