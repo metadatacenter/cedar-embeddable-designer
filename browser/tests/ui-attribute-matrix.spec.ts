@@ -764,7 +764,7 @@ test.describe('what a sibling component contributes', () => {
       const panel = card(page).locator('app-controlled-term-config');
       const before = await currentTemplate(page);
 
-      await clickCentred(panel.getByRole('button', { name: /Edit controlled-term constraints/ }));
+      await clickCentred(panel.getByRole('button', { name: /Select controlled-term constraints/ }));
       await page.locator('#stub-pick').click();
 
       await expect
@@ -793,7 +793,7 @@ test.describe('what a sibling component contributes', () => {
           .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) }),
       );
       const panel = designer.locator('[id^=field-card-]').last().locator('app-controlled-term-config');
-      await clickCentred(panel.getByRole('button', { name: /Edit controlled-term constraints/ }));
+      await clickCentred(panel.getByRole('button', { name: /Select controlled-term constraints/ }));
       await expect(designer.locator('[role=dialog]')).toBeVisible();
 
       /*
@@ -829,7 +829,7 @@ test.describe('what a sibling component contributes', () => {
       // Escape closes it and gives focus back, rather than dropping the author at the top.
       await page.keyboard.press('Escape');
       await expect(designer.locator('[role=dialog]')).toHaveCount(0);
-      await expect(panel.getByRole('button', { name: /Edit controlled-term constraints/ })).toBeFocused();
+      await expect(panel.getByRole('button', { name: /Select controlled-term constraints/ })).toBeFocused();
     });
 
     test(`the card holds its shape with CEF inside it at ${width}`, { tag: NEEDS_CEF }, async ({ page }) => {

@@ -336,7 +336,7 @@ async function addConstraint(
 ) {
   // The settings are still folded on a new field, so they are opened at the tab that holds the button.
   await openSettings(card, 'Constraints');
-  await clickCentred(card.getByRole('button', { name: 'Edit controlled-term constraints' }));
+  await clickCentred(card.getByRole('button', { name: 'Select controlled-term constraints' }));
   await expect(designer.getByRole('dialog', { name: 'Controlled-term constraints' })).toBeVisible();
   if (scan) await expectAccessible(page, 'constraint dialog');
   await designer.locator('#stub-pick').click();
@@ -346,7 +346,7 @@ async function addDefault(page: Page, field: Awaited<ReturnType<typeof controlle
   await addConstraint(page, field, false);
   const { designer, card } = field;
   await clickCentred(card.getByRole('tab', { name: 'Constraints', exact: true }));
-  await clickCentred(card.getByRole('button', { name: 'Edit default term' }));
+  await clickCentred(card.getByRole('button', { name: 'Select default term' }));
   await expect(designer.getByRole('dialog', { name: 'Choose default term' })).toBeVisible();
   if (scan) await expectAccessible(page, 'default-term dialog');
   await designer.locator('#stub-pick').click();

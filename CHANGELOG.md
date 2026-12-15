@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.10] - 2026-12-14
+
+Aligns with `cedar-model-typescript-library@1.0.38`.
+
+### Added
+
+- Previews controlled-term choices inside the designer, and lets authors review edits to reusable value sets before saving them.
+- Shows a read-only preview of the selected ontology branch.
+
+### Changed
+
+- Delegates controlled-term choice editing to the embeddable term picker.
+- Labels the vocabulary and default-term actions "Select", and opens them with an empty search.
+- Counts constraints separately from their expandable details.
+- Applies the shared CEDAR authoring, focus and dialog styles to the workbench, adopts the newest design tokens, and turns off browser autocomplete in CEDAR search fields.
+
 ## [1.0.9] - 2026-12-12
 
 Aligns with `cedar-model-typescript-library@1.0.38`.

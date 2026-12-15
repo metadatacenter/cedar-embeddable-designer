@@ -27,11 +27,12 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// Current CI baseline (2026-10-29): standalone 2,152,849 raw / 511,997 gzip-9 bytes;
-// host fonts 2,030,199 raw / 418,986 gzip-9 bytes (roughly 3 KB raw / 1 KB gzip-9 headroom).
+// 2026-12-14: CED delegates constraint selection to CETP and retains default validation.
+// Measured 2,093,418 raw / 499,307 gzip and 1,970,765 raw / 406,164 gzip with host fonts.
+// Keep the tighter limits after removing the optional field conversion hooks.
 const LIMITS = {
-  [OUT]: { raw: 2_156_000, gzip: 513_000 },
-  [HOST_FONTS_OUT]: { raw: 2_033_700, gzip: 420_000 },
+  [OUT]: { raw: 2_105_000, gzip: 508_000 },
+  [HOST_FONTS_OUT]: { raw: 1_983_000, gzip: 415_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

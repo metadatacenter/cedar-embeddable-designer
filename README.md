@@ -97,6 +97,16 @@ bundles to the same asset directory. CEE also registers CEF, which supplies
 individual field controls. These components are loaded separately and are not
 included in the CED bundle.
 
+### Editing controlled terms
+
+Choose **Constraints → Edit** on an editable controlled field. The term picker
+shows the current selection above the search box. Use **Terms** for individual
+answers, **Branches** for descendants, or select ontologies or value sets.
+
+**Done** returns the draft constraints to the designer. The designer checks
+the existing default and asks before clearing an incompatible one.
+**Cancel** leaves the field unchanged.
+
 ### Hosts That Already Supply CEDAR Fonts
 
 The default bundle includes CEDAR Roboto 400 and 500. Hosts that register those

@@ -2,7 +2,7 @@
   "name": "cedar-embeddable-designer",
   "description": "A reusable Web Component for designing CEDAR metadata templates.",
   "license": "BSD-2-Clause",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "engines": {
     "node": "^24.15.0"
   },
@@ -52,7 +52,7 @@
   },
   "private": true,
   "dependencies": {
-    "@angular/cdk": "22.3.0",
+    "@angular/cdk": "22.3.3",
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
@@ -66,11 +66,11 @@
     "zone.js": "~0.16.3"
   },
   "devDependencies": {
-    "@angular/build": "22.3.0",
-    "@angular/cli": "22.3.0",
+    "@angular/build": "22.3.1",
+    "@angular/cli": "22.3.1",
     "@angular/compiler-cli": "^22.3.0",
     "@eslint/js": "^10.0.1",
-    "@org.metadatacenter/cedar-design-tokens": "0.1.0-dev.20261212.2117dc01",
+    "@org.metadatacenter/cedar-design-tokens": "0.1.0-dev.20261214.66119c48",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.13.3",
     "@vitest/coverage-v8": "^5.1.2",

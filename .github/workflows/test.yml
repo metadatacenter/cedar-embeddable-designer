@@ -164,8 +164,8 @@ jobs:
     # Each package carries the bundle its own release built and verified: CEE's is the CEF
     # bundle, and CETP's is the term picker's.
     env:
-      CEE_VERSION: '2.0.43'
-      CETP_VERSION: '1.0.4'
+      CEE_VERSION: '2.0.48'
+      CETP_VERSION: '1.0.12'
     steps:
       - uses: actions/setup-node@v4
         with:

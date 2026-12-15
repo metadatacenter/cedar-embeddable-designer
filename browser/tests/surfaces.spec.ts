@@ -146,11 +146,11 @@ async function termField(page: Page) {
 }
 scenarios.constraints = async (page) => {
   await termField(page);
-  await page.getByRole('button', { name: 'Edit controlled-term constraints', exact: true }).click();
+  await page.getByRole('button', { name: 'Select controlled-term constraints', exact: true }).click();
 };
 scenarios['default-term'] = async (page) => {
   await termField(page);
-  await page.getByRole('button', { name: 'Edit default term', exact: true }).click();
+  await page.getByRole('button', { name: 'Select default term', exact: true }).click();
 };
 scenarios['field-library'] = async (page) => {
   const d = await openDesigner(page);

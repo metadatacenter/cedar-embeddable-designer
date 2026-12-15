@@ -206,7 +206,7 @@ test('choosing an allowed term leaves the default visibly empty and absent from 
   const controlBox = (await control.boundingBox())!;
   const noticeBox = (await notice.boundingBox())!;
   expect(noticeBox.x).toBeCloseTo(controlBox.x, 0);
-  await page.getByRole('button', { name: 'Edit controlled-term constraints' }).click();
+  await page.getByRole('button', { name: 'Select controlled-term constraints' }).click();
   await page.locator('#stub-pick').click();
   await expect.poll(async () => (await constraints(page))['classes']).toHaveLength(1);
   const summary = page.locator('app-controlled-term-config');
@@ -260,11 +260,11 @@ test('controlled default uses the term picker and verifies field membership', as
   );
   // A standalone field is optional; requiredness belongs to its authored deployment.
   expectedConstraints = { ...(await constraints(page)), requiredValue: false };
-  const chooser = control.getByRole('button', { name: 'Edit default term' });
+  const chooser = control.getByRole('button', { name: 'Select default term' });
   const defaultInput = control.getByRole('textbox', { name: 'Default value', exact: true });
   await expect(defaultInput).toHaveValue('');
   expect((await constraints(page))['defaultValue']).toBeUndefined();
-  const constraintEdit = page.getByRole('button', { name: 'Edit controlled-term constraints' });
+  const constraintEdit = page.getByRole('button', { name: 'Select controlled-term constraints' });
   for (const property of ['fontSize', 'fontWeight', 'color', 'lineHeight', 'textUnderlineOffset'] as const) {
     const expected = await constraintEdit.evaluate((node, key) => getComputedStyle(node)[key], property);
     await expect.poll(() => chooser.evaluate((node, key) => getComputedStyle(node)[key], property)).toBe(expected);
@@ -281,7 +281,7 @@ test('controlled default uses the term picker and verifies field membership', as
   const actionBox = (await chooser.boundingBox())!;
   expect(actionBox.x).toBeGreaterThanOrEqual(valueBox.x + valueBox.width);
   expect(Math.abs(actionBox.y + actionBox.height / 2 - valueBox.y - valueBox.height / 2)).toBeLessThan(2);
-  await control.getByRole('button', { name: 'Edit default term' }).click();
+  await control.getByRole('button', { name: 'Select default term' }).click();
   await control.locator('#stub-pick').click();
   await expect
     .poll(async () => (await constraints(page))['defaultValue'])
@@ -337,7 +337,7 @@ for (const status of ['unavailable', 'notChecked'] as const) {
       await expect.poll(async () => (await report()).valid).toBe(true);
       await expect(page.locator('.validation-summary')).toHaveCount(0);
       if (controlled) {
-        await control.getByRole('button', { name: 'Edit default term' }).click();
+        await control.getByRole('button', { name: 'Select default term' }).click();
         await control.locator('#stub-pick').click();
         await expect(control.locator('#stub-pick')).toHaveCount(0);
       } else {
@@ -404,7 +404,7 @@ test('a known invalid controlled default is rejected by selection and blocks an 
     },
     '?picker=stub',
   );
-  await control.getByRole('button', { name: 'Edit default term' }).click();
+  await control.getByRole('button', { name: 'Select default term' }).click();
   await control.locator('#stub-pick').click();
   await expect(control).toContainText('not permitted');
   expect((await constraints(page))['defaultValue']).toBeUndefined();
@@ -551,7 +551,7 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   });
   expectedConstraints = { ...(await constraints(page)), requiredValue: false };
   await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
-  await control.getByRole('button', { name: 'Edit default term' }).click();
+  await control.getByRole('button', { name: 'Select default term' }).click();
   const picker = control.locator('cedar-embeddable-term-picker');
   const dialog = control.getByRole('dialog', { name: 'Choose default term' });
   await expect(dialog).toBeVisible();

@@ -55,7 +55,7 @@ async function controlledTermsField(page: Page): Promise<Locator> {
 /** Open the constraint dialog and have the stub picker apply its set: the existing one plus one term. */
 async function pickConstraint(page: Page, field: Locator): Promise<void> {
   await openSettings(field);
-  await clickCentred(field.getByRole('button', { name: 'Edit controlled-term constraints' }));
+  await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
   await page.locator(DESIGNER).locator('#stub-pick').click();
 }
 
@@ -67,7 +67,7 @@ test('an applied constraint set says how many constraints the field now has', as
   await pickConstraint(page, field);
   await expect(region(designer)).toHaveText('Disease now has 2 constraints.');
   await openSettings(field);
-  await clickCentred(field.getByRole('button', { name: 'Edit controlled-term constraints' }));
+  await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
   await designer.locator('cedar-embeddable-term-picker').evaluate((picker) =>
     picker.dispatchEvent(
       new CustomEvent('constraintsSelected', {
@@ -123,7 +123,7 @@ test('a chosen default term is named', async ({ page }) => {
   );
   await pickConstraint(page, field);
   await openSettings(field);
-  await clickCentred(field.getByRole('button', { name: 'Edit default term' }));
+  await clickCentred(field.getByRole('button', { name: 'Select default term' }));
   await page.locator(DESIGNER).locator('#stub-pick').click();
   await expect(region(page.locator(DESIGNER))).toHaveText('Default set to cancer.');
 });
