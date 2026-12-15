@@ -300,14 +300,14 @@ test(
     }
     await panel.getByRole('button', { name: 'Select controlled-term constraints' }).click();
     const picker = panel.locator('cedar-embeddable-term-picker');
-    await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
+    await expect(picker.locator('.constraint-table').first().locator('.constraint-toggle')).toHaveCount(2);
     await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
     await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(picker).toHaveCount(0);
     const cancelled = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as { ontologies: unknown[] };
     expect(cancelled.ontologies).toHaveLength(2);
     await panel.getByRole('button', { name: 'Select controlled-term constraints' }).click();
-    await expect(picker.locator('.constraint-table').first().locator('tbody tr')).toHaveCount(2);
+    await expect(picker.locator('.constraint-table').first().locator('.constraint-toggle')).toHaveCount(2);
 
     await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
     await picker.getByRole('button', { name: 'Done', exact: true }).click();
