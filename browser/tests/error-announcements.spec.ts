@@ -157,12 +157,12 @@ test('a warning that arrives with an announced action is said after it', async (
     .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) });
   await field.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Disease');
   await openSettings(field);
-  await clickCentred(field.getByRole('button', { name: 'Edit controlled-term constraints' }));
+  await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
   await designer.locator('#stub-pick').click();
   await openSettings(field);
   // The fake terminology server cannot verify the term, so the default arrives with a warning that
   // only the summary lists.
-  await clickCentred(field.getByRole('button', { name: 'Edit default term' }));
+  await clickCentred(field.getByRole('button', { name: 'Select default term' }));
   await designer.locator('#stub-pick').click();
   await expect(designer.locator('.validation-summary summary')).toHaveText('Validation issues (1)');
   await expect(region(designer)).toHaveText('Default set to cancer. Validation issues (1)');

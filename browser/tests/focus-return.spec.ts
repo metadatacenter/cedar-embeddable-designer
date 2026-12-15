@@ -202,9 +202,9 @@ async function giveDefault(page: Page): Promise<void> {
 }
 
 test.describe('the constraint dialog', () => {
-  test('an accepted Apply returns focus to Edit', async ({ page }) => {
+  test('an accepted Apply returns focus to Select', async ({ page }) => {
     const field = await controlledTermsField(page);
-    const edit = field.getByRole('button', { name: 'Edit controlled-term constraints' });
+    const edit = field.getByRole('button', { name: 'Select controlled-term constraints' });
     await edit.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => focusedControl(page)).toBe('dialog "Controlled-term constraints"');
@@ -213,12 +213,12 @@ test.describe('the constraint dialog', () => {
     await expect(edit).toBeFocused();
   });
 
-  test('a rejected Apply keeps focus in the dialog, and Clear default and apply returns it to Edit', async ({
+  test('a rejected Apply keeps focus in the dialog, and Clear default and apply returns it to Select', async ({
     page,
   }) => {
     const field = await controlledTermsField(page);
     const designer = page.locator(DESIGNER);
-    await clickCentred(field.getByRole('button', { name: 'Edit controlled-term constraints' }));
+    await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
     await designer.locator('#stub-pick').click();
     await rejectEveryTerm(page);
     await giveDefault(page);
@@ -226,7 +226,7 @@ test.describe('the constraint dialog', () => {
       .locator('app-field-card')
       .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) });
     await openSettings(reopened);
-    const edit = reopened.getByRole('button', { name: 'Edit controlled-term constraints' });
+    const edit = reopened.getByRole('button', { name: 'Select controlled-term constraints' });
     await edit.focus();
     await page.keyboard.press('Enter');
     const pick = designer.locator('#stub-pick');
@@ -240,9 +240,9 @@ test.describe('the constraint dialog', () => {
     await expect(edit).toBeFocused();
   });
 
-  test('Escape closes it and returns focus to Edit', async ({ page }) => {
+  test('Escape closes it and returns focus to Select', async ({ page }) => {
     const field = await controlledTermsField(page);
-    const edit = field.getByRole('button', { name: 'Edit controlled-term constraints' });
+    const edit = field.getByRole('button', { name: 'Select controlled-term constraints' });
     await edit.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => focusedControl(page)).toBe('dialog "Controlled-term constraints"');
@@ -256,15 +256,15 @@ test.describe('the default-term dialog', () => {
   /** The Disease field with one constraint, so its default can be a term. */
   async function withConstraint(page: Page): Promise<Locator> {
     const field = await controlledTermsField(page);
-    await clickCentred(field.getByRole('button', { name: 'Edit controlled-term constraints' }));
+    await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
     await page.locator(DESIGNER).locator('#stub-pick').click();
     await openSettings(field);
     return field;
   }
 
-  test('choosing a term returns focus to Edit default term', async ({ page }) => {
+  test('choosing a term returns focus to Select default term', async ({ page }) => {
     const field = await withConstraint(page);
-    const edit = field.getByRole('button', { name: 'Edit default term' });
+    const edit = field.getByRole('button', { name: 'Select default term' });
     await edit.focus();
     await page.keyboard.press('Enter');
     await expect.poll(() => focusedControl(page)).toBe('dialog "Choose default term"');
@@ -273,10 +273,10 @@ test.describe('the default-term dialog', () => {
     await expect(edit).toBeFocused();
   });
 
-  test('a rejected term keeps focus in the dialog, and Escape returns it to Edit default term', async ({ page }) => {
+  test('a rejected term keeps focus in the dialog, and Escape returns it to Select default term', async ({ page }) => {
     const field = await withConstraint(page);
     await rejectEveryTerm(page);
-    const edit = field.getByRole('button', { name: 'Edit default term' });
+    const edit = field.getByRole('button', { name: 'Select default term' });
     await edit.focus();
     await page.keyboard.press('Enter');
     const pick = page.locator(DESIGNER).locator('#stub-pick');

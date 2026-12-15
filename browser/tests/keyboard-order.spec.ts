@@ -459,13 +459,13 @@ async function controlledTermsField(page: Page) {
 
 test('the constraint and default-term dialogs open on themselves and keep Tab inside', async ({ page }) => {
   const card = await controlledTermsField(page);
-  await card.getByRole('button', { name: 'Edit controlled-term constraints' }).focus();
+  await card.getByRole('button', { name: 'Select controlled-term constraints' }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => focusedControl(page)).toBe('dialog "Controlled-term constraints"');
   expect(await tabSequence(page, 3)).toEqual(['button "Close"', 'button "pick a term"', 'button "Close"']);
   await page.locator(DESIGNER).locator('#stub-pick').click();
   await openSettings(card);
-  await card.getByRole('button', { name: 'Edit default term' }).focus();
+  await card.getByRole('button', { name: 'Select default term' }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => focusedControl(page)).toBe('dialog "Choose default term"');
   expect(await tabSequence(page, 3)).toEqual([
