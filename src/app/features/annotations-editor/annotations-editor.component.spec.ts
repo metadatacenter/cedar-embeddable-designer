@@ -1,4 +1,3 @@
-import { expectedYamlProjection } from '../../core/model/cedar-model/container-writer';
 import { buildContainer, readContainer, templateToJson, templateToYaml } from '../../core/model/cedar-template';
 import { TestBed } from '@angular/core/testing';
 import { AnnotationsEditorComponent } from './annotations-editor.component';
@@ -61,9 +60,7 @@ for (const kind of ['field', 'template', 'element'] as const) {
       expect(json).toContain('Reviewed');
       const artifact = service.templateJson();
       for (const source of [artifact, templateToYaml(service.template())]) {
-        expect(templateToJson(buildContainer(readContainer(source)))).toEqual(
-          typeof source === 'string' ? expectedYamlProjection(artifact, source) : artifact,
-        );
+        expect(templateToJson(buildContainer(readContainer(source)))).toEqual(artifact);
       }
 
       editor.remove(1);

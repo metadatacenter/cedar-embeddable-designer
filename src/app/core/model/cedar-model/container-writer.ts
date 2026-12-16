@@ -188,37 +188,6 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
     : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
 }
 
-/** Current writers mark inline date precision, so the entire JSON document must survive.
- * The pinned legacy writer can only reopen unmarked calendar dates as UI settings. */
-export function expectedYamlProjection(document: JsonNode, yaml: string): JsonNode {
-  return /^ *temporalRules: true$/m.test(yaml) ? document : legacyDateProjection(document);
-}
-
-function legacyDateProjection(document: JsonNode): JsonNode {
-  const properties = document['properties'] as Record<string, JsonNode> | undefined;
-  if (!properties) return document;
-  const projected = { ...properties };
-  for (const [key, child] of Object.entries(properties)) {
-    const field = (child['items'] ?? child) as JsonNode;
-    const ui = field['_ui'] as JsonNode | undefined;
-    if (!ui) continue;
-    const rules = field['_valueConstraints'] as JsonNode | undefined;
-    let updated = field;
-    if (
-      ui['inputType'] === 'temporal' &&
-      rules &&
-      !field['_valueConstraintRef'] &&
-      ['year', 'month', 'day'].includes(String(rules['temporalGranularity'])) &&
-      !('temporalGranularity' in ui)
-    ) {
-      const { temporalGranularity, ...rest } = rules;
-      updated = { ...field, _ui: { ...ui, temporalGranularity }, _valueConstraints: rest };
-    } else if (!ui['inputType']) updated = legacyDateProjection(field);
-    projected[key] = field === child ? updated : { ...child, items: updated };
-  }
-  return { ...document, properties: projected };
-}
-
 /**
  * The template as YAML, or a refusal.
  *
@@ -260,7 +229,7 @@ export function templateToYaml(template: Template | TemplateElement): string {
         );
       return JSON.stringify(value);
     };
-    if (canonical(expectedYamlProjection(templateToJson(template), yaml)) !== canonical(templateToJson(restored))) {
+    if (canonical(templateToJson(template)) !== canonical(templateToJson(restored))) {
       throw new LocalizedError(message('errors.yaml.lossy'));
     }
   }

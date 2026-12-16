@@ -1,4 +1,3 @@
-import { expectedYamlProjection } from './cedar-model/container-writer';
 /**
  * Contract tests for the CEDAR model adapter's template and field serialization.
  *
@@ -203,7 +202,7 @@ describe('field types', () => {
     const yaml = templateToYaml(buildTemplate(state));
     const viaYaml = readTemplate(yaml);
 
-    expect(templateToJson(viaYaml)).toEqual(expectedYamlProjection(written, yaml));
+    expect(templateToJson(viaYaml)).toEqual(written);
   });
 
   /**
@@ -609,11 +608,15 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
-  it('requires marked dates to retain the original rule location, including repeated fields', () => {
-    const written = templateToJson(buildTemplate(state));
-    const yaml = '  granularity: day\n  temporalRules: true\n';
-    expect(expectedYamlProjection(written, yaml)).toEqual(written);
-    expect(expectedYamlProjection(written, '  granularity: day\n')).not.toEqual(written);
+  it('marks repeated inline dates in YAML and leaves legacy dates unmarked', () => {
+    for (const legacyTemporal of [undefined, 'ui'] as const) {
+      const built = buildTemplate(
+        templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal })),
+      );
+      const yaml = templateToYaml(built);
+      expect(yaml.includes('temporalRules: true')).toBe(!legacyTemporal);
+      expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(built));
+    }
   });
 
   it('reads back the YAML it wrote', () => {
@@ -621,7 +624,7 @@ describe('round trips', () => {
     const yaml = templateToYaml(built);
     const reread = readTemplate(yaml);
 
-    expect(templateToJson(reread)).toEqual(expectedYamlProjection(templateToJson(built), yaml));
+    expect(templateToJson(reread)).toEqual(templateToJson(built));
   });
 
   /**
@@ -637,7 +640,7 @@ describe('round trips', () => {
     const yaml = templateToYaml(built);
     const fromYaml = readTemplate(yaml);
 
-    expect(templateToJson(fromYaml)).toEqual(expectedYamlProjection(templateToJson(fromJson), yaml));
+    expect(templateToJson(fromYaml)).toEqual(templateToJson(fromJson));
   });
 
   it('returns to the state the designer came from', () => {
@@ -739,9 +742,7 @@ describe('typed field defaults', () => {
       const opened = toDesignerTemplate(readTemplate(source));
       expect(opened.fields[0].temporal).toEqual(f.temporal);
       expect(opened.fields[0].defaultValue).toEqual(f.defaultValue);
-      expect(templateToJson(buildTemplate(opened))).toEqual(
-        typeof source === 'string' ? expectedYamlProjection(templateToJson(model), source) : templateToJson(model),
-      );
+      expect(templateToJson(buildTemplate(opened))).toEqual(templateToJson(model));
     }
   });
 });
