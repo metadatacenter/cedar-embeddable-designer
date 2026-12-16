@@ -124,9 +124,17 @@ export type FieldDefaultValue =
   | { kind: 'none' }
   | { kind: 'literal'; value: string }
   | { kind: 'number'; value: number | string }
+  | { kind: 'duration'; value: string }
   | { kind: 'temporal'; value: string }
   | { kind: 'iri'; iri: string; label: string | null }
   | { kind: 'literals'; values: string[] };
+
+export interface DurationSettings {
+  coarsestGranularity: string | null;
+  finestGranularity: string | null;
+  minValue: string | null;
+  maxValue: string | null;
+}
 
 export interface TemporalSettings {
   type: 'xsd:date' | 'xsd:time' | 'xsd:dateTime';
@@ -198,6 +206,8 @@ export interface Field {
   defaultValue: FieldDefaultValue;
   /** Preserve the scalar form of an imported choice default until explicitly changed. */
   importedChoiceDefault?: string;
+  duration?: DurationSettings;
+  legacyTemporal?: 'ui' | 'absentZone';
   temporal?: TemporalSettings;
   numeric?: NumericSettings;
   textConstraints?: { minLength: number | null; maxLength: number | null; regex: string | null };
@@ -271,6 +281,7 @@ export const FIELD_TYPES: Record<string, FieldTypeText> = {
   singleChoiceList: fieldType('fieldTypes.singleChoiceList.label', 'fieldTypes.singleChoiceList.preview'),
   multipleChoiceList: fieldType('fieldTypes.multipleChoiceList.label', 'fieldTypes.multipleChoiceList.preview'),
   date: fieldType('fieldTypes.date.label', 'fieldTypes.date.preview'),
+  duration: fieldType('fieldTypes.duration.label', 'fieldTypes.duration.preview'),
   time: fieldType('fieldTypes.time.label', 'fieldTypes.time.preview'),
   email: fieldType('fieldTypes.email.label', 'fieldTypes.email.preview'),
   link: fieldType('fieldTypes.link.label', 'fieldTypes.link.preview'),

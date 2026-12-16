@@ -11,6 +11,7 @@ interface SettingGroup {
 }
 const groups: SettingGroup[] = [
   { setting: 'textConstraints', tab: SETTINGS_TABS.constraints, keys: ['textConstraints'] },
+  { setting: 'duration', tab: SETTINGS_TABS.constraints, keys: ['duration'] },
   { setting: 'numeric', tab: SETTINGS_TABS.constraints, keys: ['numeric'] },
   { setting: 'temporal', tab: SETTINGS_TABS.constraints, keys: ['temporal'] },
   { setting: 'media', tab: SETTINGS_TABS.content, keys: ['width', 'height'] },
@@ -80,6 +81,7 @@ function computeNonRegexIssues(field: Field, t: Translate): readonly FieldIssue[
         : failureRule(failure, {
             value: field.defaultValue,
             type: field.type,
+            duration: defaults.duration,
             numeric: defaults.numeric,
             temporal: defaults.temporal,
             text: defaults.textConstraints,

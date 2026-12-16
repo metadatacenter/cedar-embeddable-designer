@@ -277,6 +277,13 @@ const conflicts: ConflictCase[] = [
     relaxed: { textConstraints: { minLength: null, maxLength: null, regex: null } },
   },
   {
+    name: 'duration default has fractional hours',
+    field: field('duration'),
+    rawDefault: 'PT1.5H',
+    invalid: { kind: 'duration', value: 'PT1.5H' },
+    correction: { kind: 'duration', value: 'PT1H30M' },
+  },
+  {
     name: 'date default has invalid day',
     field: {
       ...field('date'),

@@ -973,6 +973,22 @@ export class TemplateService {
     if (!this.access.readOnly() && !parentOf(this.session.document(), id)) return this.i18n.t('errors.elementMissing');
     if (!this.access.canChange(id, Object.keys(changes))) return this.i18n.t('errors.publishedReadOnly');
     const current = this.fieldsFor(id)().find((field) => field.id === id);
+    if (current?.valueConstraintBinding) {
+      const next = changes.temporal;
+      const previous = current.temporal;
+      if (
+        'valueConstraintBinding' in changes ||
+        'legacyTemporal' in changes ||
+        'duration' in changes ||
+        (changes.type !== undefined && changes.type !== current.type) ||
+        ('temporal' in changes &&
+          (!next ||
+            next.type !== previous?.type ||
+            (!current.legacyTemporal &&
+              (next.granularity !== previous.granularity || next.timezoneEnabled !== previous.timezoneEnabled))))
+      )
+        return this.i18n.t('errors.publishedReadOnly');
+    }
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))
       return this.i18n.t('errors.pageBreakPlacement');
     const { setting, tab } = fieldSetting(changes);

@@ -11,7 +11,7 @@ import {
 import { undescribedFieldToJson } from '../../core/model/cedar-template';
 import { Field, FIELD_TYPES, FieldDefaultValue } from '../../core/models/types';
 import { TemplateService } from '../../core/services/template.service';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
 /** CEF owns the specification wording and appearance, just as it does in read-only CEE. */

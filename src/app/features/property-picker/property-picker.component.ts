@@ -17,7 +17,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
 @Component({

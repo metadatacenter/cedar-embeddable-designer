@@ -2,7 +2,7 @@ import { ArtifactNameDirective } from '../../shared/artifact-name.directive';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { annotationError } from '../../core/model/annotations';

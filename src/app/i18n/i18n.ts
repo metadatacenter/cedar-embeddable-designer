@@ -1,32 +1,29 @@
-import { Provider } from '@angular/core';
-import { TranslateLoader, TranslationObject, provideTranslateService } from '@ngx-translate/core';
-import { Observable, of } from 'rxjs';
-import { DEFAULT_LANGUAGE, TRANSLATIONS, normalizeLanguage } from './messages';
+import { Pipe, PipeTransform, Provider, inject } from '@angular/core';
+import { CedLanguageService } from './ced-language.service';
+import { CedLanguage, MessageParams } from './messages';
 
-/** Serves the bundled maps, so choosing a language never makes a request. */
-export class BundledTranslateLoader implements TranslateLoader {
-  getTranslation(language: string): Observable<TranslationObject> {
-    return of(TRANSLATIONS[normalizeLanguage(language)]);
-  }
+/** Keep the language local to each designer, including when two share a page. */
+export function provideCedTranslations(): Provider[] {
+  return [CedLanguageService];
 }
 
-/**
- * One translation service, with the bundled maps and English as its fallback.
- *
- * Each designer element lists these providers itself, beside `CedLanguageService`, so
- * every element on a page owns its language. Two designers set to different languages
- * then never share the state that decides which one is current.
- */
-export function provideCedTranslations(): Provider[] {
-  return provideTranslateService({
-    /*
-     * A class provider written out, not `provideTranslateLoader`. That helper decides
-     * between `useClass` and `useFactory` by reading the class's source text, and the
-     * minified build prints a class without the space the test looks for, so the
-     * loader was called as a factory and the element failed to start.
-     */
-    loader: { provide: TranslateLoader, useClass: BundledTranslateLoader },
-    lang: DEFAULT_LANGUAGE,
-    fallbackLang: DEFAULT_LANGUAGE,
-  });
+/** Read the language signal even when the template's key is constant. */
+@Pipe({ name: 'translate', pure: false })
+export class TranslatePipe implements PipeTransform {
+  private readonly i18n = inject(CedLanguageService);
+  private language?: CedLanguage;
+  private key?: string;
+  private text = '';
+
+  transform(key: string, params?: MessageParams): string {
+    // Cache static labels only. Interpolated values may change in place.
+    if (params) return this.i18n.t(key, params);
+    const language = this.i18n.language();
+    if (language !== this.language || key !== this.key) {
+      this.language = language;
+      this.key = key;
+      this.text = this.i18n.t(key);
+    }
+    return this.text;
+  }
 }

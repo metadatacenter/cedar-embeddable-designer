@@ -375,6 +375,25 @@
     "chooseType": "Choose field type"
   },
   "fieldSettings": {
+    "duration": {
+      "coarsestGranularity": "Coarsest granularity",
+      "finestGranularity": "Finest granularity",
+      "unrestricted": "Unrestricted",
+      "minValue": "Minimum value",
+      "maxValue": "Maximum value",
+      "sign": "Sign",
+      "year": "Years",
+      "month": "Months",
+      "day": "Days",
+      "hour": "Hours",
+      "minute": "Minutes",
+      "second": "Seconds",
+      "invalid": "Enter whole numbers except for permitted fractional seconds.",
+      "below": "The default is below the minimum.",
+      "above": "The default exceeds the maximum.",
+      "incomparable": "The default cannot be compared with the duration limit.",
+      "inexact": "This amount cannot be expressed with the selected units."
+    },
     "label": "Field settings",
     "expand": "Expand field settings",
     "collapse": "Collapse field settings",
@@ -454,6 +473,7 @@
       "label": "Multi-select List",
       "preview": "Choose several from a list"
     },
+    "duration": { "label": "Duration", "preview": "1 day, 2 hours" },
     "date": {
       "label": "Date",
       "preview": "Date"

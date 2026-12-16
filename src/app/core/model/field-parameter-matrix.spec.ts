@@ -75,7 +75,7 @@ function afterRoundTrip(state: DesignerTemplate, form: 'json' | 'yaml'): Designe
 
 describe('the matrix admits the cells it should', () => {
   it('crosses every palette type with the parameters that type carries', () => {
-    expect(paletteTypes.length).toBe(26);
+    expect(paletteTypes.length).toBe(27);
     // Static types and attribute-value carry neither a status nor a chosen
     // cardinality, so their rows are shorter, and deliberately so.
     expect(cells.length).toBeLessThan(paletteTypes.length * PARAMETERS.length);

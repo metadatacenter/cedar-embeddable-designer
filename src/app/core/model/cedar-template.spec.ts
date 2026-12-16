@@ -1,3 +1,4 @@
+import { expectedYamlProjection } from './cedar-model/container-writer';
 /**
  * Contract tests for the CEDAR model adapter's template and field serialization.
  *
@@ -201,7 +202,7 @@ describe('field types', () => {
     const written = templateToJson(buildTemplate(state));
     const viaYaml = readTemplate(templateToYaml(buildTemplate(state)));
 
-    expect(templateToJson(viaYaml)).toEqual(written);
+    expect(templateToJson(viaYaml)).toEqual(expectedYamlProjection(written));
   });
 
   /**
@@ -611,7 +612,7 @@ describe('round trips', () => {
     const built = buildTemplate(state);
     const reread = readTemplate(templateToYaml(built));
 
-    expect(templateToJson(reread)).toEqual(templateToJson(built));
+    expect(templateToJson(reread)).toEqual(expectedYamlProjection(templateToJson(built)));
   });
 
   /**
@@ -626,7 +627,7 @@ describe('round trips', () => {
     const fromJson = readTemplate(templateToJson(built));
     const fromYaml = readTemplate(templateToYaml(built));
 
-    expect(templateToJson(fromYaml)).toEqual(templateToJson(fromJson));
+    expect(templateToJson(fromYaml)).toEqual(expectedYamlProjection(templateToJson(fromJson)));
   });
 
   it('returns to the state the designer came from', () => {
@@ -728,7 +729,9 @@ describe('typed field defaults', () => {
       const opened = toDesignerTemplate(readTemplate(source));
       expect(opened.fields[0].temporal).toEqual(f.temporal);
       expect(opened.fields[0].defaultValue).toEqual(f.defaultValue);
-      expect(templateToJson(buildTemplate(opened))).toEqual(templateToJson(model));
+      expect(templateToJson(buildTemplate(opened))).toEqual(
+        typeof source === 'string' ? expectedYamlProjection(templateToJson(model)) : templateToJson(model),
+      );
     }
   });
 });

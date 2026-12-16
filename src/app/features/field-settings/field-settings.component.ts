@@ -1,3 +1,4 @@
+import { DurationInputComponent, durationUnits } from './duration-input.component';
 import { WrappingNameDirective } from '../../shared/wrapping-name.directive';
 import { isBlank } from '../../core/model/cedar-model/text-policy';
 import { JsonSourcePolicy } from '../../core/model/cedar-template';
@@ -26,7 +27,7 @@ import {
   TemplateRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS, settingsTabKey } from '../../shared/settings-tabs';
 import { Field } from '../../core/models/types';
@@ -46,6 +47,7 @@ import { TemplateService } from '../../core/services/template.service';
 @Component({
   selector: 'app-field-settings',
   imports: [
+    DurationInputComponent,
     NgTemplateOutlet,
     WrappingNameDirective,
     IconComponent,
@@ -177,6 +179,46 @@ export class FieldSettingsComponent implements OnChanges {
     decimalPlaces: null,
     unit: null,
   };
+  readonly durationUnits = durationUnits;
+  readonly endpoints = ['coarsestGranularity', 'finestGranularity'] as const;
+  readonly bounds = ['minValue', 'maxValue'] as const;
+  duration: NonNullable<Field['duration']> = {
+    coarsestGranularity: null,
+    finestGranularity: null,
+    minValue: null,
+    maxValue: null,
+  };
+  durationDraft(key: string) {
+    const value = this.service.validation.inputValue(this.field.id, 'duration.' + key);
+    return typeof value === 'string' ? value : undefined;
+  }
+  setDurationDraft(key: string, draft?: string) {
+    this.service.validation.setInputError(
+      this.field.id,
+      'duration.' + key,
+      draft ? this.i18n.t('fieldSettings.duration.invalid') : null,
+      'Constraints',
+      draft,
+    );
+  }
+  saveDuration(key: keyof NonNullable<Field['duration']>, value: string | null) {
+    if (this.definitionLocked || this.field.valueConstraintBinding) return;
+    this.setDurationDraft(key);
+    this.duration = { ...this.duration, [key]: value || null };
+    this.service.updateFieldSettings(this.field.id, { duration: { ...this.duration } });
+  }
+  get durationDefault() {
+    const value = this.service.editingField(this.field).defaultValue;
+    return value.kind === 'duration' ? value.value : null;
+  }
+  saveDurationDefault(value: string | null) {
+    if (this.definitionLocked) return;
+    this.setDurationDraft('defaultValue');
+    this.service.updateDefaultValue(this.field.id, value === null ? { kind: 'none' } : { kind: 'duration', value });
+  }
+  get durationError() {
+    return this.service.settingError(this.field.id, 'defaultValue');
+  }
   temporal: NonNullable<Field['temporal']> = {
     type: 'xsd:date',
     granularity: 'day',
@@ -209,7 +251,17 @@ export class FieldSettingsComponent implements OnChanges {
       }
       const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
       // A panel holding several settings marks each one's controls, so an issue reaches its own.
-      const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(issue.setting)}"]`) ?? panel;
+      const setting = issue.setting.replace(/^duration\./, '');
+      const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(setting)}"]`) ?? panel;
+      if (
+        this.field.type === 'duration' &&
+        (setting === 'defaultValue' || this.bounds.some((bound) => bound === setting))
+      ) {
+        const input =
+          group?.querySelector<HTMLElement>('input[aria-invalid=true]') ?? group?.querySelector<HTMLElement>('input');
+        input?.focus({ preventScroll: true });
+        return;
+      }
       const control =
         issue.setting === 'defaultValue'
           ? panel?.querySelector<HTMLElement>(
@@ -242,6 +294,7 @@ export class FieldSettingsComponent implements OnChanges {
             issue.nodeId === this.field.id &&
             issue.setting !== 'name' &&
             issue.setting !== 'key' &&
+            !issue.setting.startsWith('duration.') &&
             issue.setting !== 'defaultValue' &&
             issue.setting !== 'language' &&
             issue.setting !== 'controlledTerms' &&
@@ -331,6 +384,11 @@ export class FieldSettingsComponent implements OnChanges {
     this.numeric = take('numeric', this.numeric, {
       ...(editing.numeric ?? { type: 'xsd:decimal', min: null, max: null, decimalPlaces: null, unit: null }),
     });
+    this.duration = take(
+      'duration',
+      this.duration,
+      editing.duration ?? { coarsestGranularity: null, finestGranularity: null, minValue: null, maxValue: null },
+    );
     this.temporal = take('temporal', this.temporal, {
       ...(editing.temporal ?? {
         type: editing.type === 'time' ? 'xsd:time' : 'xsd:date',

@@ -2,7 +2,7 @@ import { PALETTE_FIELD_TYPES } from '../../../core/models/types';
 import { Component, inject, output, ChangeDetectionStrategy } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../../i18n/i18n';
 import { TemplateService } from '../../../core/services/template.service';
 import { PresetDefinition } from '../../../core/models/types';
 import { IconComponent } from '../../../shared/components/icon/icon.component';

@@ -25,7 +25,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { PickedConstraint } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { valueLanguage } from '../../core/model/value-language';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { trapTab } from '../../shared/focus-trap';
 

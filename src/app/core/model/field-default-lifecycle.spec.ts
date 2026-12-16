@@ -60,6 +60,7 @@ const DEFAULTS: Record<string, DefaultPair> = {
   checkboxes: { first: literals('Alpha'), second: literals('Beta') },
   multipleChoiceList: { first: literals('Alpha'), second: literals('Alpha', 'Beta') },
   number: { first: { kind: 'number', value: 0 }, second: { kind: 'number', value: 7 } },
+  duration: { first: { kind: 'duration', value: 'P1DT2H' }, second: { kind: 'duration', value: 'PT0.250S' } },
   date: { first: { kind: 'temporal', value: '2026-09-09' }, second: { kind: 'temporal', value: '2026-10-01' } },
   time: { first: { kind: 'temporal', value: '14:30' }, second: { kind: 'temporal', value: '09:15' } },
   link: { first: iri('https://example.org/value'), second: iri('https://example.org/other') },

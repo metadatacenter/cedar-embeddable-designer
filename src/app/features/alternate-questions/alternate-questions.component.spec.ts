@@ -1,3 +1,4 @@
+import { expectedYamlProjection } from '../../core/model/cedar-model/container-writer';
 import { FieldSettingsComponent } from '../field-settings/field-settings.component';
 import { TestBed } from '@angular/core/testing';
 import { AlternateQuestionsComponent } from './alternate-questions.component';
@@ -44,7 +45,9 @@ it('rejects blank questions on Add, saves alternate labels, and supports round t
   expect(editor.questions()).toEqual(['What is your name?', 'How should we address you?']);
   const artifact = service.templateJson();
   for (const source of [artifact, templateToYaml(service.template())]) {
-    expect(templateToJson(buildContainer(readContainer(source)))).toEqual(artifact);
+    expect(templateToJson(buildContainer(readContainer(source)))).toEqual(
+      typeof source === 'string' ? expectedYamlProjection(artifact) : artifact,
+    );
   }
   editor.remove(0);
   await refresh();

@@ -2,7 +2,7 @@ import { validAbsoluteIri } from '../../core/model/cedar-model/iri-syntax';
 import { trimIriInputPadding } from '../../core/model/cedar-model/iri-syntax';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
 let nextManualIriId = 0;

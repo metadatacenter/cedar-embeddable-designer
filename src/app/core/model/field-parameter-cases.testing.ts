@@ -293,6 +293,12 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
     set: () => ({ textConstraints: { minLength: null, maxLength: null, regex: '^[A-Z]+$' } }),
     read: (field) => field.textConstraints?.regex,
   },
+  durationRules: {
+    set: () => ({
+      duration: { minValue: 'PT0S', maxValue: 'P2D', coarsestGranularity: 'hour', finestGranularity: 'minute' },
+    }),
+    read: (field) => field.duration,
+  },
   numericBounds: {
     set: () => ({ numeric: numeric({ min: 1, max: 10 }) }),
     read: (field) => [field.numeric?.min, field.numeric?.max],

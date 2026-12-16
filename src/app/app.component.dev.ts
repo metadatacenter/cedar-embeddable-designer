@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, CUSTOM_ELEMENTS_SCHEMA, signal } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from './i18n/i18n';
 import { CedConfig } from './ced-public-api';
 import { LocalizedError, message } from './i18n/messages';
 

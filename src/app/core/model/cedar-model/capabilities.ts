@@ -43,6 +43,7 @@ type DeploymentKind = 'plain' | 'alwaysSingle' | 'alwaysMultiple' | 'static';
 export type FieldParameter =
   | 'textLength'
   | 'textPattern'
+  | 'durationRules'
   | 'numericBounds'
   | 'numericPrecision'
   | 'numericType'
@@ -60,11 +61,12 @@ export type FieldParameter =
 export const PARAMETER_SETTERS: Record<FieldParameter, readonly string[]> = {
   textLength: ['withMinLength', 'withMaxLength'],
   textPattern: ['withRegex'],
+  durationRules: ['withMinValue', 'withMaxValue', 'withCoarsestGranularity', 'withFinestGranularity'],
   numericBounds: ['withMinValue', 'withMaxValue'],
   numericPrecision: ['withDecimalPlaces'],
   numericType: ['withNumberType'],
   numericUnit: ['withUnitOfMeasure'],
-  temporalPrecision: ['withTemporalType', 'withTemporalGranularity'],
+  temporalPrecision: ['withConstraintRules', 'withTemporalType', 'withTemporalGranularity'],
   temporalTimezone: ['withTimezoneEnabled'],
   temporalTimeFormat: ['withInputTimeFormat'],
   mediaDimensions: ['withWidth', 'withHeight'],
@@ -136,6 +138,13 @@ export const FIELD_DESCRIPTORS: Record<string, FieldDescriptor> = {
     build: () => CedarBuilders.multipleChoiceListFieldBuilder(),
     deployment: 'alwaysMultiple',
     options: (builder, label, selected) => (builder as MultipleChoiceListFieldBuilder).addListOption(label, selected),
+  },
+  duration: {
+    defaultKind: 'duration',
+    cedarType: CedarFieldType.DURATION,
+    build: () => CedarBuilders.durationFieldBuilder(),
+    deployment: 'plain',
+    parameters: ['durationRules'],
   },
   date: {
     defaultKind: 'temporal',

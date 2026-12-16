@@ -112,7 +112,7 @@ describe('temporal default diagnostics', () => {
     ['xsd:dateTime', 'minute', '2026-04-31T12:00', 'defaultValue.temporal.date'],
     ['xsd:dateTime', 'minute', '2026-04-30T25:00', 'defaultValue.temporal.time'],
     ['xsd:dateTime', 'minute', '2026-04-30 12:00', 'defaultValue.temporal.pattern'],
-    ['xsd:dateTime', 'minute', '2026-04-30T12:00:00', 'defaultValue.temporal.precision'],
+    ['xsd:dateTime', 'minute', '2026-04-30T12:00:01', 'defaultValue.temporal.precision'],
     ['xsd:dateTime', 'day', '2026-04-30T12:00', 'defaultValue.temporal.pattern'],
     ['xsd:dateTime', 'hour', '2026-04', 'defaultValue.temporal.pattern'],
     ['xsd:dateTime', 'day', '2026-04-31', 'defaultValue.temporal.date'],
@@ -121,7 +121,7 @@ describe('temporal default diagnostics', () => {
     ['xsd:date', 'month', '2024-02-29', 'defaultValue.temporal.precision'],
     ['xsd:date', 'month', '2000-02-29', 'defaultValue.temporal.precision'],
     ['xsd:time', 'hour', '23:30', 'defaultValue.temporal.precision'],
-    ['xsd:time', 'minute', '12:59:00', 'defaultValue.temporal.precision'],
+    ['xsd:time', 'minute', '12:59:01', 'defaultValue.temporal.precision'],
     ['xsd:time', 'minute', '12:00:59', 'defaultValue.temporal.precision'],
     ['xsd:time', 'decimalSecond', '12:00:01.5+15:00', 'defaultValue.temporal.offset'],
   ] as const)('explains a %s %s default %s as %s', (type, granularity, value, expected) => {
@@ -134,6 +134,8 @@ describe('temporal default diagnostics', () => {
     ['xsd:time', 'minute', '12:00+14:00'],
     ['xsd:time', 'minute', '12:00-13:59'],
     ['xsd:time', 'minute', '12:00Z'],
+    ['xsd:time', 'minute', '12:59:00'],
+    ['xsd:dateTime', 'minute', '2026-04-30T12:00:00'],
     ['xsd:dateTime', 'day', '2026-04-30'],
     ['xsd:dateTime', 'hour', '2026-04-30T12'],
   ] as const)('accepts a %s %s default %s', (type, granularity, value) => {
@@ -155,7 +157,11 @@ describe('temporal default diagnostics', () => {
     );
     const time = defaultField({ type: 'time' });
     expect(temporalDefaultError(time, { kind: 'temporal', value: '10:00' }, key)).toBeNull();
-    expect(temporalDefaultError(time, { kind: 'temporal', value: '10:00:00' }, key)).toBe(
+    expect(temporalDefaultError(time, { kind: 'temporal', value: '10:00:00' }, key)).toBeNull();
+    expect(temporalDefaultError({ ...time, legacyTemporal: 'ui' }, { kind: 'temporal', value: '10:00:00' }, key)).toBe(
+      'defaultValue.temporal.precision',
+    );
+    expect(temporalDefaultError(time, { kind: 'temporal', value: '10:00:01' }, key)).toBe(
       'defaultValue.temporal.precision',
     );
     expect(temporalDefaultError(time, { kind: 'temporal', value: '10:00Z' }, key)).toBe(

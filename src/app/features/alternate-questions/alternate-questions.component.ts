@@ -1,7 +1,7 @@
 import { isBlank, trimInputPadding } from '../../core/model/cedar-model/text-policy';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { ContainerDraft } from '../../core/model/container-draft';
 import { Field } from '../../core/models/types';

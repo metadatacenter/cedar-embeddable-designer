@@ -41,9 +41,8 @@ import { Field, FIELD_TYPES } from '../core/models/types';
 import { FieldCardComponent } from '../features/field-card/field-card.component';
 import { FieldTypePickerComponent } from '../features/field-type-picker/field-type-picker.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
-import { TranslatePipe } from '@ngx-translate/core';
 import { CedLanguageService } from '../i18n/ced-language.service';
-import { provideCedTranslations } from '../i18n/i18n';
+import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
 
 /** The same field controls CED uses, with one field document and no repository policy. */
 @Component({
@@ -59,7 +58,6 @@ import { provideCedTranslations } from '../i18n/i18n';
   // Each element owns its translation service, and therefore its language.
   providers: [
     ...provideCedTranslations(),
-    CedLanguageService,
     FieldLibraryService,
     TemplateService,
     ChildVersionService,

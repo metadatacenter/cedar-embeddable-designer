@@ -20,7 +20,7 @@ import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TemplateService } from '../../core/services/template.service';
 import { Field, CustomField } from '../../core/models/types';
 import { IconComponent } from '../../shared/components/icon/icon.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CountKeyPipe } from '../../i18n/count-key.pipe';
 import { CLICK_SLOP, nextPresetSize } from '../../shared/preset-sizes';
 

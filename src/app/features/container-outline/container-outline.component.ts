@@ -5,7 +5,7 @@ import { ContainerDraft, ChildNode, fieldView, findContainer } from '../../core/
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { TemplateService } from '../../core/services/template.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CountKeyPipe } from '../../i18n/count-key.pipe';
 
 @Component({

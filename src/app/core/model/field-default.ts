@@ -1,6 +1,6 @@
 import { Field, FieldDefaultValue } from '../models/types';
 import { Translate, english } from '../../i18n/messages';
-import { FieldValuePolicy } from './cedar-model/value-policy';
+import { DurationPolicy, FieldValuePolicy } from './cedar-model/value-policy';
 
 export function defaultFormatError(field: Field, value: FieldDefaultValue, t: Translate = english): string | null {
   if (
@@ -16,6 +16,17 @@ export function defaultFormatError(field: Field, value: FieldDefaultValue, t: Tr
       'template',
     );
     if (findings.length) return t(field.type === 'email' ? 'defaultValue.invalidEmail' : 'defaultValue.invalidPhone');
+  }
+  if (value.kind === 'duration') {
+    const issue = DurationPolicy.validate(value.value, field.duration)[0];
+    if (!issue) return null;
+    if (issue.code === 'durationGranularity') return t('fieldSettings.duration.inexact');
+    if (issue.code === 'minValue' || issue.code === 'maxValue') {
+      const bound = field.duration?.[issue.code];
+      if (bound && DurationPolicy.compare(value.value, bound) === null) return t('fieldSettings.duration.incomparable');
+      return t(issue.code === 'minValue' ? 'fieldSettings.duration.below' : 'fieldSettings.duration.above');
+    }
+    return t('defaultValue.invalid');
   }
   return temporalDefaultError(field, value, t);
 }
@@ -58,6 +69,8 @@ export function defaultToCef(field: Field): FieldDefaultValue {
   if (type === 'xsd:dateTime' && granularity === 'day') return { kind: 'temporal', value: `${text}T00:00:00` };
   const offset = /(?:Z|[+-]\d{2}:\d{2})$/.exec(text)?.[0] ?? '';
   const base = offset ? text.slice(0, -offset.length) : text;
+  // Migrated clock defaults may already include padded minutes and seconds.
+  if (/\d{2}:\d{2}:\d{2}$/.test(base)) return value;
   const padding = granularity === 'hour' ? ':00:00' : granularity === 'minute' ? ':00' : '';
   return { kind: 'temporal', value: base + padding + offset };
 }
@@ -71,14 +84,11 @@ export function defaultToCef(field: Field): FieldDefaultValue {
 export function temporalDefaultError(field: Field, value: FieldDefaultValue, t: Translate = english): string | null {
   if (value.kind !== 'temporal') return null;
   const { type, granularity } = settings(field);
+  const rules = { temporalGranularity: granularity, timezoneEnabled: field.temporal?.timezoneEnabled };
   const findings = FieldValuePolicy.validate(
     {
-      _ui: {
-        inputType: 'temporal',
-        temporalGranularity: granularity,
-        timezoneEnabled: field.temporal?.timezoneEnabled,
-      },
-      _valueConstraints: { temporalType: type },
+      _ui: { inputType: 'temporal', ...(field.legacyTemporal ? rules : {}) },
+      _valueConstraints: { temporalType: type, ...(field.legacyTemporal ? {} : rules) },
     },
     value.value,
     '',

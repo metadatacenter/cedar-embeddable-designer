@@ -38,6 +38,7 @@ import {
   Template,
   TemplateElement,
   TemplateField,
+  DurationField,
   TemporalField,
   TemporalType,
   TextArea,
@@ -129,6 +130,11 @@ function optionsOf(field: TemplateField): string[] {
   return literals ? literals.map((literal) => literal.label) : [];
 }
 
+function durationSettings(field: DurationField) {
+  const { minValue, maxValue, coarsestGranularity, finestGranularity } = field.valueConstraints;
+  return { minValue, maxValue, coarsestGranularity, finestGranularity };
+}
+
 function defaultOf(field: TemplateField): FieldDefaultValue {
   const descriptor = descriptorOf(paletteTypeOf(field));
   const constraints = (
@@ -154,6 +160,7 @@ function defaultOf(field: TemplateField): FieldDefaultValue {
   if (value instanceof Iri) return { kind: 'iri', iri: value.getValue() ?? '', label: null };
   if (typeof value === 'number' || ExactDecimal.isExact(value))
     return { kind: 'number', value: typeof value === 'number' ? value : String(value) };
+  if (typeof value === 'string' && descriptor.defaultKind === 'duration') return { kind: 'duration', value };
   if (typeof value === 'string')
     return descriptor.defaultKind === 'temporal' ? { kind: 'temporal', value } : { kind: 'literal', value };
   return { kind: 'none' };
@@ -239,6 +246,14 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
         ? ((field as unknown as { valueConstraints: { defaultValue: string | null } }).valueConstraints.defaultValue ??
           undefined)
         : undefined,
+      duration: field.cedarFieldType === CedarFieldType.DURATION ? durationSettings(field as DurationField) : undefined,
+      legacyTemporal:
+        field.cedarFieldType === CedarFieldType.TEMPORAL &&
+        !(field as TemporalField).valueConstraints.temporalGranularity.getValue()
+          ? (field as TemporalField).timezoneEnabled === null
+            ? 'absentZone'
+            : 'ui'
+          : undefined,
       temporal:
         field.cedarFieldType === CedarFieldType.TEMPORAL
           ? {
@@ -440,7 +455,7 @@ export function readContainer(source: string | object): ContainerDraft {
 }
 
 /**
- * Numeric/temporal readers validate defaults against their constraints while
+ * Numeric, temporal and duration readers validate defaults against their constraints while
  * reading, and every reader refuses a default IRI it cannot hold. Authoring must
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
@@ -465,7 +480,7 @@ const IRI_INPUT_TYPES = new Set([
 function deferredDefault(source: JsonNode): DeferredDefault | undefined {
   const type = (source['_ui'] as JsonNode | undefined)?.['inputType'];
   const value = (source['_valueConstraints'] as JsonNode | undefined)?.['defaultValue'];
-  if (type === 'temporal' && typeof value === 'string') return value;
+  if (typeof value === 'string' && (type === 'temporal' || (type === 'duration' && value !== ''))) return value;
   if (type === 'numeric' && (typeof value === 'number' || typeof value === 'string' || ExactDecimal.isExact(value))) {
     try {
       return editableNumber(NumericPolicy.value(value)) ?? undefined;
@@ -552,6 +567,12 @@ function restoreDeclaredDefaults(
       const field = model as NumericField;
       return ModelCopies.withChanges(field, {
         valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: NumericPolicy.value(value) }),
+      });
+    }
+    if (model.cedarFieldType === CedarFieldType.DURATION && typeof value === 'string') {
+      const field = model as DurationField;
+      return ModelCopies.withChanges(field, {
+        valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: value }),
       });
     }
     if (model.cedarFieldType === CedarFieldType.TEMPORAL && typeof value === 'string') {

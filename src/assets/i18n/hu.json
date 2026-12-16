@@ -375,6 +375,25 @@
     "chooseType": "Mezőtípus kiválasztása"
   },
   "fieldSettings": {
+    "duration": {
+      "coarsestGranularity": "Legnagyobb időegység",
+      "finestGranularity": "Legkisebb időegység",
+      "unrestricted": "Korlátlan",
+      "minValue": "Legkisebb érték",
+      "maxValue": "Legnagyobb érték",
+      "sign": "Előjel",
+      "year": "Évek",
+      "month": "Hónapok",
+      "day": "Napok",
+      "hour": "Órák",
+      "minute": "Percek",
+      "second": "Másodpercek",
+      "invalid": "Egész számot adjon meg, kivéve ha a tört másodperc megengedett.",
+      "below": "Az alapérték kisebb a minimumnál.",
+      "above": "Az alapérték meghaladja a maximumot.",
+      "incomparable": "Az alapérték nem hasonlítható össze az időtartam korlátjával.",
+      "inexact": "Az érték nem fejezhető ki a kiválasztott egységekkel."
+    },
     "label": "Mező beállításai",
     "expand": "Mező beállításainak kinyitása",
     "collapse": "Mező beállításainak összecsukása",
@@ -454,6 +473,7 @@
       "label": "Többválasztós lista",
       "preview": "Több elem választása a listából"
     },
+    "duration": { "label": "Időtartam", "preview": "1 nap, 2 óra" },
     "date": {
       "label": "Dátum",
       "preview": "Dátum"

@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import type { CedArtifactVersion } from '../../ced-public-api';
 import { containerArtifactMetadata, fieldArtifactMetadata } from '../../core/model/cedar-template';
 import { pathTo } from '../../core/model/child-locks';

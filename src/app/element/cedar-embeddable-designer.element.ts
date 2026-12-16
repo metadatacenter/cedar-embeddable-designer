@@ -55,7 +55,6 @@ import { provideCedTranslations } from '../i18n/i18n';
   // so that each element owns its language.
   providers: [
     ...provideCedTranslations(),
-    CedLanguageService,
     FieldLibraryService,
     TemplateService,
     ChildVersionService,

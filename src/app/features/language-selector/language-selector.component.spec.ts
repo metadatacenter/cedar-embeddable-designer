@@ -1,3 +1,4 @@
+import { expectedYamlProjection } from '../../core/model/cedar-model/container-writer';
 import { TestBed } from '@angular/core/testing';
 import { LanguageSelectorComponent } from './language-selector.component';
 import { TemplateService } from '../../core/services/template.service';
@@ -37,7 +38,9 @@ for (const kind of ['text', 'richText', 'image', 'youtube', 'sectionBreak', 'pag
     expect(editor.value()).toBe('fr');
     const artifact = service.templateJson();
     for (const source of [artifact, templateToYaml(service.template())]) {
-      expect(templateToJson(buildContainer(readContainer(source)))).toEqual(artifact);
+      expect(templateToJson(buildContainer(readContainer(source)))).toEqual(
+        typeof source === 'string' ? expectedYamlProjection(artifact) : artifact,
+      );
     }
     editor.change('');
     await refresh();

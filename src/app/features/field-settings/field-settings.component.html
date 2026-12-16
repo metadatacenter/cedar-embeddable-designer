@@ -333,6 +333,55 @@
             }
           </div>
         }
+        @if (accepts('durationRules')) {
+          <div class="settings" data-setting="duration">
+            <fieldset class="settings-fields" [disabled]="definitionLocked || !!field.valueConstraintBinding">
+              @for (key of endpoints; track key) {
+                <label
+                  >{{ 'fieldSettings.duration.' + key | translate }}
+                  <select
+                    [name]="key"
+                    [attr.aria-label]="'fieldSettings.duration.' + key | translate"
+                    [disabled]="!!durationDraft('defaultValue')"
+                    [value]="duration[key] ?? ''"
+                    (change)="saveDuration(key, endpoint.value)"
+                    #endpoint
+                  >
+                    <option value="">{{ 'fieldSettings.duration.unrestricted' | translate }}</option>
+                    @for (unit of durationUnits; track unit) {
+                      <option [value]="unit">{{ 'fieldSettings.temporal.granularity.' + unit | translate }}</option>
+                    }
+                  </select></label
+                >
+              }
+            </fieldset>
+            @for (bound of bounds; track bound) {
+              <app-duration-input
+                [attr.data-setting]="bound"
+                [label]="'fieldSettings.duration.' + bound | translate"
+                [locked]="definitionLocked || !!field.valueConstraintBinding"
+                [value]="duration[bound]"
+                [draft]="durationDraft(bound)"
+                (invalidDraft)="setDurationDraft(bound, $event)"
+                (changed)="saveDuration(bound, $event)"
+              />
+            }
+          </div>
+          <div class="settings" data-setting="defaultValue">
+            <app-duration-input
+              [label]="'defaultValue.label' | translate"
+              [locked]="definitionLocked"
+              [rules]="field.duration"
+              [value]="durationDefault"
+              [draft]="durationDraft('defaultValue')"
+              (invalidDraft)="setDurationDraft('defaultValue', $event)"
+              (changed)="saveDurationDefault($event)"
+            />
+            @if (durationError) {
+              <p role="alert">{{ durationError }}</p>
+            }
+          </div>
+        }
         @if (accepts('temporalPrecision')) {
           <div class="settings">
             <form (ngSubmit)="saveTemporal()" class="row">
@@ -341,6 +390,7 @@
                   >{{ 'fieldSettings.temporal.type' | translate
                   }}<select
                     name="temporalType"
+                    [disabled]="!!field.valueConstraintBinding"
                     [attr.aria-label]="'fieldSettings.temporal.type' | translate"
                     [ngModel]="temporal.type"
                     (ngModelChange)="changeTemporalType($event); saveTemporal()"
@@ -354,6 +404,7 @@
                   >{{ 'fieldSettings.temporal.precision' | translate
                   }}<select
                     name="granularity"
+                    [disabled]="!!field.valueConstraintBinding && !field.legacyTemporal"
                     [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
                     [(ngModel)]="temporal.granularity"
                     (ngModelChange)="saveTemporal()"
@@ -382,6 +433,9 @@
                       spellcheck="false"
                       type="checkbox"
                       name="timezone"
+                      [disabled]="
+                        (!!field.valueConstraintBinding && !field.legacyTemporal) || temporal.granularity === 'day'
+                      "
                       [(ngModel)]="temporal.timezoneEnabled"
                       (ngModelChange)="saveTemporal()"
                     />{{ 'fieldSettings.temporal.showTimezone' | translate }}</label
@@ -394,7 +448,7 @@
             }
           </div>
         }
-        @if (allowsDefault(field.type) && !accepts('numericBounds')) {
+        @if (allowsDefault(field.type) && !accepts('numericBounds') && !accepts('durationRules')) {
           <div class="settings" role="group" [attr.aria-labelledby]="'field-default-label-' + field.id">
             <span class="default-label" [id]="'field-default-label-' + field.id">{{
               'defaultValue.label' | translate

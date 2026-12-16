@@ -1,6 +1,7 @@
 /** Shared scalar and source rules stay behind the designer's model adapter. */
 export {
   NumericPolicy,
+  DurationPolicy,
   JsonSourcePolicy,
   RegexChecks,
   FieldValuePolicy,

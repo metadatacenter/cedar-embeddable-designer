@@ -38,6 +38,8 @@ import {
   StaticImageFieldBuilder,
   StaticYoutubeFieldBuilder,
   TemplateField,
+  DurationFieldBuilder,
+  TemporalField,
   TemporalFieldBuilder,
   TemporalGranularity,
   TemporalType,
@@ -166,12 +168,14 @@ function validateNumericSettings(field: Field): void {
 function buildTemporal(builder: FieldBuilder, field: Field): void {
   const paletteType = field.type;
   const temporal = builder as TemporalFieldBuilder;
+  temporal.withConstraintRules(!field.legacyTemporal);
   if (field.temporal) {
     if (!temporalGranularities(field.temporal.type).includes(field.temporal.granularity))
       throw new LocalizedError(message('errors.temporal.precisionIncompatible'));
     temporal.withTemporalType(TemporalType.forValue(field.temporal.type));
     temporal.withTemporalGranularity(TemporalGranularity.forValue(field.temporal.granularity));
-    temporal.withTimezoneEnabled(field.temporal.timezoneEnabled);
+    if (field.legacyTemporal || TemporalGranularity.hasTime(TemporalGranularity.forValue(field.temporal.granularity)))
+      temporal.withTimezoneEnabled(field.temporal.timezoneEnabled);
     temporal.withInputTimeFormat(TimeFormat.forValue(field.temporal.inputTimeFormat));
     return;
   }
@@ -236,10 +240,15 @@ function buildStaticContent(builder: FieldBuilder, kind: 'markup' | 'url' | 'vid
 function preserveBinding(built: TemplateField, field: Field): TemplateField {
   const binding = field.valueConstraintBinding;
   if (!binding) return built;
-  if (binding.fieldType !== field.type || !['text', 'number', 'controlledTerms', 'date', 'time'].includes(field.type)) {
+  if (
+    binding.fieldType !== field.type ||
+    !['text', 'number', 'controlledTerms', 'date', 'time', 'duration'].includes(field.type)
+  ) {
     throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
   }
   return ModelCopies.withChanges(built, {
+    schema_schemaVersion: SchemaVersion.EXTENDED,
+    valueConstraintResolved: true,
     valueConstraintRef: ValueConstraintReference.of(binding.id, binding.version),
   });
 }
@@ -274,6 +283,14 @@ function buildField(field: Field): TemplateField {
     builder.withAtId(field.atId);
   }
 
+  if (accepts(field.type, 'durationRules') && field.duration) {
+    const { minValue, maxValue, coarsestGranularity, finestGranularity } = field.duration;
+    (builder as DurationFieldBuilder)
+      .withMinValue(minValue)
+      .withMaxValue(maxValue)
+      .withCoarsestGranularity(coarsestGranularity)
+      .withFinestGranularity(finestGranularity);
+  }
   if (accepts(field.type, 'temporalPrecision')) {
     buildTemporal(builder, field);
   }
@@ -344,6 +361,7 @@ function buildField(field: Field): TemplateField {
     } else {
       switch (value.kind) {
         case 'literal':
+        case 'duration':
         case 'temporal':
           (builder as FieldBuilder & { withDefaultValue(value: string): unknown }).withDefaultValue(value.value);
           break;
@@ -369,6 +387,12 @@ function buildField(field: Field): TemplateField {
   }
 
   let built = builder.build();
+  if (
+    field.legacyTemporal === 'absentZone' &&
+    !field.temporal?.timezoneEnabled &&
+    accepts(field.type, 'temporalPrecision')
+  )
+    built = ModelCopies.withChanges(built as TemporalField, { timezoneEnabled: null });
   if (field.artifact) built = applyArtifactMetadata(built, field.artifact);
   // The model library reads a title as its name gives it, so a renamed field's stored title would
   // come back changed. Write the one its name gives now.

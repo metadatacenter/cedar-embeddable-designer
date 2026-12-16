@@ -115,7 +115,7 @@ const CONTROLS: readonly Control[] = [
   },
   {
     name: 'default value',
-    find: (page) => card(page).locator('app-field-default-value'),
+    find: (page) => card(page).locator('app-field-default-value, [data-setting=defaultValue] app-duration-input'),
     expected: allowsDefault,
   },
   {
@@ -137,6 +137,11 @@ const CONTROLS: readonly Control[] = [
     name: 'numeric constraints',
     find: (page) => card(page).getByLabel('Datatype', { exact: true }),
     expected: (type) => accepts(type, 'numericBounds'),
+  },
+  {
+    name: 'duration rules',
+    find: (page) => card(page).getByLabel('Finest granularity', { exact: true }),
+    expected: (type) => accepts(type, 'durationRules'),
   },
   {
     name: 'temporal settings',
@@ -615,6 +620,15 @@ const LIFECYCLES: readonly Lifecycle[] = [
   },
 
   {
+    control: 'duration endpoint',
+    paletteType: 'duration',
+    prepare: (page) => open(page, 'Constraints'),
+    set: async (page) => chooseIn(page, 'Constraints', 'Finest granularity', 'minute'),
+    restore: async (page) => chooseIn(page, 'Constraints', 'Finest granularity', ''),
+    read: (template) => constraints(template, 'Duration')['finestGranularity'],
+    whenSet: 'minute',
+  },
+  {
     control: 'temporal datatype',
     paletteType: 'date',
     prepare: (page) => open(page, 'Constraints'),
@@ -849,4 +863,27 @@ test.describe('what a sibling component contributes', () => {
       await expectLaidOut(page, `CEF mounted, every panel open, at ${width}`);
     });
   }
+});
+
+test('Duration uses one sign and labelled components in keyboard order', async ({ page }) => {
+  await oneCardOf(page, 'duration');
+  await open(page, 'Constraints');
+  const panel = disclosure(page, 'Constraints');
+  await panel.getByLabel('Coarsest granularity').selectOption('day');
+  await panel.getByLabel('Finest granularity').selectOption('minute');
+  const group = panel.locator('[data-setting=defaultValue]');
+  await expect(group.getByRole('textbox')).toHaveCount(3);
+  await group.getByLabel('Sign').focus();
+  for (const [name, value] of [
+    ['Days', '1'],
+    ['Hours', '2'],
+    ['Minutes', '30'],
+  ]) {
+    await page.keyboard.press('Tab');
+    await expect(group.getByLabel(name)).toBeFocused();
+    await page.keyboard.type(value);
+  }
+  await expect.poll(async () => constraints(await currentTemplate(page), 'Duration')['defaultValue']).toBe('P1DT2H30M');
+  await group.getByLabel('Hours').fill('1.5');
+  await expect(group.getByRole('alert')).toContainText('whole numbers');
 });

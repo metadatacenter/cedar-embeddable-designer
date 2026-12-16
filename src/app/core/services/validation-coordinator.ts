@@ -68,6 +68,7 @@ export function fieldSetting(changes: Partial<Field>): { setting: string; tab: s
   if ('displayDescription' in changes) return { setting: 'display', tab: SETTINGS_TABS.configuration };
   if ('controlledTermConstraints' in changes) return { setting: 'controlledTerms', tab: SETTINGS_TABS.constraints };
   if ('annotations' in changes) return { setting: 'annotations', tab: 'Annotations' };
+  if ('duration' in changes) return { setting: 'duration', tab: 'Constraints' };
   if ('numeric' in changes) return { setting: 'numeric', tab: 'Constraints' };
   if ('textConstraints' in changes) return { setting: 'textConstraints', tab: 'Constraints' };
   if ('temporal' in changes) return { setting: 'temporal', tab: 'Constraints' };

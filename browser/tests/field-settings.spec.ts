@@ -184,8 +184,11 @@ test('authors datetime precision timezone and time format', async ({ page }) => 
     )
     .toBe('xsd:dateTime');
   await expect
-    .poll(async () => ((await currentTemplate(page)).properties as any)['Publication Date']._ui)
-    .toMatchObject({ temporalGranularity: 'second', timezoneEnabled: true, inputTimeFormat: '12h' });
+    .poll(async () => ((await currentTemplate(page)).properties as any)['Publication Date'])
+    .toMatchObject({
+      _valueConstraints: { temporalGranularity: 'second', timezoneEnabled: true },
+      _ui: { inputTimeFormat: '12h' },
+    });
   await expect(card.locator('.field-type-label').filter({ hasText: 'Date and time' })).toBeVisible();
   await section.getByLabel('Temporal type').selectOption('xsd:time');
   await expect(section.getByLabel('Precision').locator('option')).toHaveText([

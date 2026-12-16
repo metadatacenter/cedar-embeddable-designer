@@ -5,7 +5,7 @@ import { AnnotationsEditorComponent } from '../annotations-editor/annotations-ed
 import { ChangeDetectorRef } from '@angular/core';
 import { Component, computed, inject, input, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { SETTINGS_TABS, settingsTabKey } from '../../shared/settings-tabs';
 import { ContainerDraft } from '../../core/model/container-draft';
 import { containerArtifactMetadata } from '../../core/model/cedar-template';
