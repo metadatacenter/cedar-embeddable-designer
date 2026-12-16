@@ -1,3 +1,5 @@
+import { JsonSourcePolicy } from './cedar-template';
+
 /**
  * What the designer needs from `<cedar-embeddable-editor>` to preview a template.
  *
@@ -23,6 +25,33 @@ export const CEE_PREVIEW_TAG = 'cedar-embeddable-editor';
  */
 export interface CeeTemplateObject {
   readonly [key: string]: string | number | boolean | object | null | undefined;
+}
+
+/**
+ * Older CEE and CEF read temporal precision and offsets only from the UI.
+ * Mirror the effective rules on the disposable preview copy. Current readers
+ * accept identical copies and retain constraint validation. Never write the
+ * compatibility keys back into an author's template.
+ */
+export function editorPreview(artifact: CeeTemplateObject): CeeTemplateObject {
+  const copy = JsonSourcePolicy.clone(artifact);
+  function visit(node: CeeTemplateObject): void {
+    const ui = node['_ui'] as Record<string, unknown> | undefined;
+    const rules = node['_valueConstraints'] as CeeTemplateObject | undefined;
+    if (ui?.['inputType'] === 'temporal' && rules) {
+      for (const key of ['temporalGranularity', 'timezoneEnabled']) {
+        if (rules[key] != null && ui[key] === undefined) ui[key] = rules[key];
+      }
+    }
+    const children = node['properties'] as Record<string, CeeTemplateObject> | undefined;
+    for (const child of Object.values(children ?? {})) {
+      if (!child || typeof child !== 'object') continue;
+      const items = child['items'];
+      visit(child['type'] === 'array' && items && typeof items === 'object' ? (items as CeeTemplateObject) : child);
+    }
+  }
+  visit(copy);
+  return copy;
 }
 
 /**

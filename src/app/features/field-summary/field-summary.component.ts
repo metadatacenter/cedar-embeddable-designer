@@ -8,6 +8,7 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { editorPreview } from '../../core/model/cee-preview';
 import { undescribedFieldToJson } from '../../core/model/cedar-template';
 import { Field, FIELD_TYPES, FieldDefaultValue } from '../../core/models/types';
 import { TemplateService } from '../../core/services/template.service';
@@ -101,7 +102,7 @@ export class FieldSummaryComponent {
               ? 'multipleChoiceList'
               : field.type;
         // The card shows the field's control and constraints, not its help text.
-        return undescribedFieldToJson({ ...field, type });
+        return editorPreview(undescribedFieldToJson({ ...field, type }));
       } catch {
         // Incomplete constraints remain editable; do not feed an invalid draft to CEF.
         return null;

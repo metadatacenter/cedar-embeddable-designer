@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { defaultFromCef, defaultToCef } from '../../core/model/field-default';
 import { accepts, allowsOptions, fieldToJson } from '../../core/model/cedar-template';
-import { CeeTemplateObject } from '../../core/model/cee-preview';
+import { CeeTemplateObject, editorPreview } from '../../core/model/cee-preview';
 import { Field, FieldDefaultValue } from '../../core/models/types';
 import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
@@ -247,7 +247,7 @@ export class FieldDefaultValueComponent {
       const key = JsonSourcePolicy.stringify(artifact);
       const rebuilt = key !== this.artifactKey;
       if (rebuilt) {
-        this.editor.fieldObject = artifact;
+        this.editor.fieldObject = editorPreview(artifact);
         this.artifactKey = key;
       }
       const input = this.service.validation.inputValue(field.id, 'defaultValue');
