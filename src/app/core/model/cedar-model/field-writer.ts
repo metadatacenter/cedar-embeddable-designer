@@ -44,6 +44,7 @@ import {
   TextAreaBuilder,
   TextFieldBuilder,
   TimeFormat,
+  ValueConstraintReference,
 } from 'cedar-model-typescript-library';
 import { defaultFormatError } from '../field-default';
 import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedTitle } from './metadata';
@@ -230,6 +231,19 @@ function buildStaticContent(builder: FieldBuilder, kind: 'markup' | 'url' | 'vid
   }
 }
 
+/** A resolved import already carries its rules. Its reference accompanies them on write.
+ * A reference-only builder would discard the snapshot required for a JSON save. */
+function preserveBinding(built: TemplateField, field: Field): TemplateField {
+  const binding = field.valueConstraintBinding;
+  if (!binding) return built;
+  if (binding.fieldType !== field.type || !['text', 'number', 'controlledTerms'].includes(field.type)) {
+    throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
+  }
+  return ModelCopies.withChanges(built, {
+    valueConstraintRef: ValueConstraintReference.of(binding.id, binding.version),
+  });
+}
+
 function buildField(field: Field): TemplateField {
   if (field.publishedDefinition) {
     try {
@@ -375,7 +389,7 @@ function buildField(field: Field): TemplateField {
     }
     built = ModelCopies.withChanges(built, { annotations });
   }
-  return built;
+  return preserveBinding(built, field);
 }
 
 /**

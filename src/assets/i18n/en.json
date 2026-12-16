@@ -329,6 +329,8 @@
       "containsElements": "This template contains elements ({{names}}). Element editing is not supported yet; the template was not opened to avoid losing nested content.",
       "fieldNeedsName": "The field definition needs a name.",
       "missingChild": "Cannot open missing child “{{name}}”.",
+      "missingBinding": "The value constraint for “{{name}}” must be resolved before editing.",
+      "boundType": "Cannot change the type of “{{name}}” while it is bound to {{id}}.",
       "unsupportedChild": "Cannot open unsupported child “{{name}}”.",
       "notContainer": "Open a CEDAR template or element document."
     },

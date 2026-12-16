@@ -155,6 +155,24 @@ function defaultOf(field: TemplateField): FieldDefaultValue {
   return { kind: 'none' };
 }
 
+/**
+ * The value-constraint binding a field carries, as the designer holds it.
+ *
+ * The identifier and version are copied exactly as the model read them. An unbound field
+ * contributes no key, so its projection is unchanged.
+ */
+function bindingOf(field: TemplateField): Pick<Field, 'valueConstraintBinding'> {
+  const reference = field.valueConstraintRef;
+  if (reference === null) return {};
+  const id = reference.id.getValue();
+  const version = reference.version.getValue();
+  // The model refuses a reference without both, so this guards the type, never a document.
+  if (id === null || version === null || !field.valueConstraintResolved) {
+    throw new LocalizedError(message('errors.open.missingBinding', { name: field.schema_name ?? '' }));
+  }
+  return { valueConstraintBinding: { id, version, fieldType: paletteTypeOf(field) } };
+}
+
 /** A parsed template, as the flat state the designer works in. */
 export function toDesignerTemplate(template: Template): DesignerTemplate {
   const elements = template
@@ -263,6 +281,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
       atId: field.at_id?.getValue() ?? undefined,
       propertyIri: dynamic.iri ?? undefined,
       controlledTermConstraints: controlledTermConstraintsOf(field),
+      ...bindingOf(field),
     });
   });
 

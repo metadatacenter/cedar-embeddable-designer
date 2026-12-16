@@ -329,6 +329,8 @@
       "containsElements": "Ez a sablon elemeket tartalmaz ({{names}}). Az elemek szerkesztése még nem támogatott, ezért a beágyazott tartalom elvesztésének elkerülése érdekében a sablon nem nyílt meg.",
       "fieldNeedsName": "A meződefiníciónak nevet kell adni.",
       "missingChild": "A hiányzó „{{name}}” gyermekelem nem nyitható meg.",
+      "missingBinding": "A(z) „{{name}}” értékkorlátozását szerkesztés előtt fel kell oldani.",
+      "boundType": "A(z) „{{name}}” típusa nem módosítható, amíg a(z) {{id}} értékkorlátozáshoz kapcsolódik.",
       "unsupportedChild": "A nem támogatott „{{name}}” gyermekelem nem nyitható meg.",
       "notContainer": "Nyisson meg egy CEDAR-sablont vagy -elemdokumentumot."
     },

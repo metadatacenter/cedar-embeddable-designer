@@ -143,6 +143,20 @@ export interface NumericSettings {
   unit: string | null;
 }
 
+/**
+ * An imported field's binding to one published revision of a standalone value constraint.
+ *
+ * The designer holds the binding as plain data, so a draft can be copied and restored, and
+ * rebuilds the model's `ValueConstraintReference` from the identifier and version exactly as
+ * read. `fieldType` records the palette type the binding was read on. The writer refuses to
+ * write the binding onto any other type rather than drop it or move it.
+ */
+export interface ValueConstraintBinding {
+  id: string;
+  version: string;
+  fieldType: string;
+}
+
 export interface ArtifactMetadata {
   title: string | null;
   description: string | null;
@@ -205,6 +219,8 @@ export interface Field {
   customFieldId?: number;
   libraryId?: number;
   controlledTermConstraints?: ControlledTermSet;
+  /** Preserved exactly from an imported field; the designer does not author bindings. */
+  valueConstraintBinding?: ValueConstraintBinding;
 }
 
 export interface UserPreferences {
