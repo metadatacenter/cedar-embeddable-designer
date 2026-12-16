@@ -74,6 +74,7 @@ for (const [label, type] of [
   ['Paragraph', 'textarea'],
   ['Number', 'numeric'],
   ['Temporal', 'temporal'],
+  ['Duration', 'duration'],
   ['Email', 'email'],
   ['Link', 'link'],
   ['Phone', 'phone-number'],

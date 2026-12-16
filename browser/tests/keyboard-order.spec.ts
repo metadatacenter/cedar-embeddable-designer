@@ -95,6 +95,7 @@ const BASIC_TYPES = [
   'List',
   'Multi-select List',
   'Temporal',
+  'Duration',
   'Email',
   'Link',
   'Phone',
@@ -365,6 +366,7 @@ test('Preferences opens on itself and keeps Tab inside it', async ({ page }) => 
     'List',
     'Multi-select List',
     'Temporal',
+    'Duration',
     'Email',
     'Link',
     'Phone',
@@ -395,12 +397,13 @@ test('Preferences opens on itself and keeps Tab inside it', async ({ page }) => 
     'checkbox "Show \\"Required\\" checkbox Display required/optional toggle for fields"',
   ]);
   // The rest of the panel, then Done, then back round to Close without leaving the dialog.
-  expect(controls.slice(1).slice(-28)).toEqual([
+  const expectedTail = [
     'button "Deselect All"',
     ...types.map((type) => `checkbox "${type}"`),
     'button "Done"',
     'button "Close"',
-  ]);
+  ];
+  expect(controls.slice(1).slice(-expectedTail.length)).toEqual(expectedTail);
   expect(stops.slice(1)).not.toContain('(page)');
   expect(await tabSequence(page, 1, 'Shift+Tab')).toEqual(['button "Done"']);
 });
