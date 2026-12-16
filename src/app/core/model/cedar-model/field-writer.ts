@@ -21,7 +21,7 @@ import {
   AnnotationAtValue,
   Annotations,
   BiboStatus,
-  CedarReaders,
+  JsonTemplateFieldReader,
   CedarWriters,
   CheckboxFieldBuilder,
   ControlledTermDefaultValueBuilder,
@@ -247,7 +247,7 @@ function preserveBinding(built: TemplateField, field: Field): TemplateField {
 function buildField(field: Field): TemplateField {
   if (field.publishedDefinition) {
     try {
-      return CedarReaders.json().getStrict().getTemplateFieldReader().readFromString(field.publishedDefinition).field;
+      return JsonTemplateFieldReader.getStrict().readFromString(field.publishedDefinition).field;
     } catch {
       // A published field loaded with a deferred invalid default or blank name cannot be
       // re-read strictly; fall through so validation and projection can rebuild it cleanly.

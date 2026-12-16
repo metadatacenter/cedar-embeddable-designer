@@ -10,7 +10,8 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
-  CedarReaders,
+  YamlTemplateElementReader,
+  YamlTemplateReader,
   CedarWriters,
   ChildDeploymentInfoAlwaysMultipleBuilder,
   ChildDeploymentInfoBuilder,
@@ -212,8 +213,8 @@ export function templateToYaml(template: Template | TemplateElement): string {
   {
     const restored =
       template instanceof Template
-        ? CedarReaders.yaml().getStrict().getTemplateReader().readFromString(yaml).template
-        : CedarReaders.yaml().getStrict().getTemplateElementReader().readFromString(yaml).element;
+        ? YamlTemplateReader.getStrict().readFromString(yaml).template
+        : YamlTemplateElementReader.getStrict().readFromString(yaml).element;
     const canonical = (value: unknown): string => {
       if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';

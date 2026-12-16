@@ -11,7 +11,12 @@ import {
   CedarArtifactType,
   CedarBuilders,
   CedarFieldType,
-  CedarReaders,
+  JsonTemplateElementReader,
+  JsonTemplateFieldReader,
+  JsonTemplateReader,
+  YamlTemplateElementReader,
+  YamlTemplateFieldReader,
+  YamlTemplateReader,
   CedarWriters,
   ChildDeploymentInfo,
   ControlledTermDefaultValue,
@@ -77,10 +82,9 @@ export function readTemplate(source: string | object): Template {
   const trimmed = typeof source === 'string' ? source : null;
   if (trimmed === null || trimmed.trimStart().startsWith('{')) {
     const json = (trimmed === null ? source : JsonSourcePolicy.parse(trimmed)) as JsonNode;
-    let template = CedarReaders.json()
-      .getStrict()
-      .getTemplateReader()
-      .readFromObject(withoutCheckedDefaults(withStandInNames(json))).template;
+    let template = JsonTemplateReader.getStrict().readFromObject(
+      withoutCheckedDefaults(withStandInNames(json)),
+    ).template;
     template = restoreDeclaredDefaults(template, json);
     template = restoreStatedNames(template, json);
     return template;
@@ -90,7 +94,7 @@ export function readTemplate(source: string | object): Template {
     throw new LocalizedError(message('errors.yaml.compactTemplate'));
   }
 
-  const template = CedarReaders.yaml().getStrict().getTemplateReader().readFromString(trimmed).template;
+  const template = YamlTemplateReader.getStrict().readFromString(trimmed).template;
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -327,10 +331,9 @@ export function readField(source: string): Field {
   const text = source;
   if (text.trimStart().startsWith('{')) {
     const sourceNode = JsonSourcePolicy.parse(text);
-    let field = CedarReaders.json()
-      .getStrict()
-      .getTemplateFieldReader()
-      .readFromObject(withoutCheckedDefaults(withStandInNames(sourceNode))).field;
+    let field = JsonTemplateFieldReader.getStrict().readFromObject(
+      withoutCheckedDefaults(withStandInNames(sourceNode)),
+    ).field;
     field = restoreStatedNames(field, sourceNode);
     if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
     const key = readingKey(field);
@@ -351,7 +354,7 @@ export function readField(source: string): Field {
   if (isCompactYaml(text)) {
     throw new LocalizedError(message('errors.yaml.compactField'));
   }
-  const reader = CedarReaders.yaml().getStrict().getTemplateFieldReader();
+  const reader = YamlTemplateFieldReader.getStrict();
   const parsed = reader.readFromString(text);
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
   const field = reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field;
@@ -410,10 +413,9 @@ export function readContainer(source: string | object): ContainerDraft {
       throw new LocalizedError(message('errors.open.notContainer'));
     let model: Template | TemplateElement;
     if (type === 'https://schema.metadatacenter.org/core/TemplateElement') {
-      model = CedarReaders.json()
-        .getStrict()
-        .getTemplateElementReader()
-        .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element;
+      model = JsonTemplateElementReader.getStrict().readFromObject(
+        withoutCheckedDefaults(withStandInNames(json)),
+      ).element;
       model = restoreDeclaredDefaults(model, json);
       model = restoreStatedNames(model, json);
     } else {
@@ -430,11 +432,9 @@ export function readContainer(source: string | object): ContainerDraft {
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
   const model =
     kind === 'element'
-      ? CedarReaders.yaml()
-          .getStrict()
-          .getTemplateElementReader()
-          .readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath()).element
-      : CedarReaders.yaml().getStrict().getTemplateReader().readFromObject(document).template;
+      ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
+          .element
+      : YamlTemplateReader.getStrict().readFromObject(document).template;
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
