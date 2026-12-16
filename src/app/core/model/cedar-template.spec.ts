@@ -200,9 +200,10 @@ describe('field types', () => {
   it.each(paletteTypes)('writes and reads %s back unchanged as YAML', (paletteType) => {
     const state = templateOf(fieldOfType(paletteType));
     const written = templateToJson(buildTemplate(state));
-    const viaYaml = readTemplate(templateToYaml(buildTemplate(state)));
+    const yaml = templateToYaml(buildTemplate(state));
+    const viaYaml = readTemplate(yaml);
 
-    expect(templateToJson(viaYaml)).toEqual(expectedYamlProjection(written));
+    expect(templateToJson(viaYaml)).toEqual(expectedYamlProjection(written, yaml));
   });
 
   /**
@@ -608,11 +609,19 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
+  it('requires marked dates to retain the original rule location, including repeated fields', () => {
+    const written = templateToJson(buildTemplate(state));
+    const yaml = '  granularity: day\n  temporalRules: true\n';
+    expect(expectedYamlProjection(written, yaml)).toEqual(written);
+    expect(expectedYamlProjection(written, '  granularity: day\n')).not.toEqual(written);
+  });
+
   it('reads back the YAML it wrote', () => {
     const built = buildTemplate(state);
-    const reread = readTemplate(templateToYaml(built));
+    const yaml = templateToYaml(built);
+    const reread = readTemplate(yaml);
 
-    expect(templateToJson(reread)).toEqual(expectedYamlProjection(templateToJson(built)));
+    expect(templateToJson(reread)).toEqual(expectedYamlProjection(templateToJson(built), yaml));
   });
 
   /**
@@ -625,9 +634,10 @@ describe('round trips', () => {
   it('reads the same model from either serialization', () => {
     const built = buildTemplate(state);
     const fromJson = readTemplate(templateToJson(built));
-    const fromYaml = readTemplate(templateToYaml(built));
+    const yaml = templateToYaml(built);
+    const fromYaml = readTemplate(yaml);
 
-    expect(templateToJson(fromYaml)).toEqual(expectedYamlProjection(templateToJson(fromJson)));
+    expect(templateToJson(fromYaml)).toEqual(expectedYamlProjection(templateToJson(fromJson), yaml));
   });
 
   it('returns to the state the designer came from', () => {
@@ -730,7 +740,7 @@ describe('typed field defaults', () => {
       expect(opened.fields[0].temporal).toEqual(f.temporal);
       expect(opened.fields[0].defaultValue).toEqual(f.defaultValue);
       expect(templateToJson(buildTemplate(opened))).toEqual(
-        typeof source === 'string' ? expectedYamlProjection(templateToJson(model)) : templateToJson(model),
+        typeof source === 'string' ? expectedYamlProjection(templateToJson(model), source) : templateToJson(model),
       );
     }
   });

@@ -46,7 +46,7 @@ it('rejects blank questions on Add, saves alternate labels, and supports round t
   const artifact = service.templateJson();
   for (const source of [artifact, templateToYaml(service.template())]) {
     expect(templateToJson(buildContainer(readContainer(source)))).toEqual(
-      typeof source === 'string' ? expectedYamlProjection(artifact) : artifact,
+      typeof source === 'string' ? expectedYamlProjection(artifact, source) : artifact,
     );
   }
   editor.remove(0);

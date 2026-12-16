@@ -39,7 +39,7 @@ for (const kind of ['text', 'richText', 'image', 'youtube', 'sectionBreak', 'pag
     const artifact = service.templateJson();
     for (const source of [artifact, templateToYaml(service.template())]) {
       expect(templateToJson(buildContainer(readContainer(source)))).toEqual(
-        typeof source === 'string' ? expectedYamlProjection(artifact) : artifact,
+        typeof source === 'string' ? expectedYamlProjection(artifact, source) : artifact,
       );
     }
     editor.change('');

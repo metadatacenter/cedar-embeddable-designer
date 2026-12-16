@@ -188,9 +188,13 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
     : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
 }
 
-/** YAML has no location marker for inline calendar-only precision. Compare with
- * the exact legacy projection the reader must choose, retaining every other key. */
-export function expectedYamlProjection(document: JsonNode): JsonNode {
+/** Current writers mark inline date precision, so the entire JSON document must survive.
+ * The pinned legacy writer can only reopen unmarked calendar dates as UI settings. */
+export function expectedYamlProjection(document: JsonNode, yaml: string): JsonNode {
+  return /^ *temporalRules: true$/m.test(yaml) ? document : legacyDateProjection(document);
+}
+
+function legacyDateProjection(document: JsonNode): JsonNode {
   const properties = document['properties'] as Record<string, JsonNode> | undefined;
   if (!properties) return document;
   const projected = { ...properties };
@@ -209,7 +213,7 @@ export function expectedYamlProjection(document: JsonNode): JsonNode {
     ) {
       const { temporalGranularity, ...rest } = rules;
       updated = { ...field, _ui: { ...ui, temporalGranularity }, _valueConstraints: rest };
-    } else if (!ui['inputType']) updated = expectedYamlProjection(field);
+    } else if (!ui['inputType']) updated = legacyDateProjection(field);
     projected[key] = field === child ? updated : { ...child, items: updated };
   }
   return { ...document, properties: projected };
@@ -256,7 +260,7 @@ export function templateToYaml(template: Template | TemplateElement): string {
         );
       return JSON.stringify(value);
     };
-    if (canonical(expectedYamlProjection(templateToJson(template))) !== canonical(templateToJson(restored))) {
+    if (canonical(expectedYamlProjection(templateToJson(template), yaml)) !== canonical(templateToJson(restored))) {
       throw new LocalizedError(message('errors.yaml.lossy'));
     }
   }
