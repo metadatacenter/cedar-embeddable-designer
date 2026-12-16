@@ -18,6 +18,9 @@ import {
   NumericFieldBuilder,
   SchemaVersion,
   TemplateField,
+  TemporalFieldBuilder,
+  TemporalGranularity,
+  TemporalType,
   TextFieldBuilder,
   ValueConstraintReference,
 } from 'cedar-model-typescript-library';
@@ -39,12 +42,17 @@ const CONSTRAINT_VERSION = '1.2.0';
 const REFERENCE = ValueConstraintReference.of(CONSTRAINT_ID, CONSTRAINT_VERSION);
 
 /** The palette types whose builders accept a binding. */
-const BINDABLE = ['text', 'number', 'controlledTerms'] as const;
+const BINDABLE = ['text', 'number', 'controlledTerms', 'date', 'time'] as const;
 type BindableType = (typeof BINDABLE)[number];
 type BindableBuilder = TextFieldBuilder | NumericFieldBuilder | ControlledTermFieldBuilder;
 
 /** A field of the given type, built and bound by the model library rather than by the designer. */
-function modelField(type: string, name: string, reference: ValueConstraintReference | null): TemplateField {
+function modelField(
+  type: string,
+  name: string,
+  reference: ValueConstraintReference | null,
+  dateTime = false,
+): TemplateField {
   const builder = descriptorOf(type).build();
   builder
     .withTitle(`${name} field schema`)
@@ -53,6 +61,17 @@ function modelField(type: string, name: string, reference: ValueConstraintRefere
     .withSchemaDescription(`Help for ${name}`)
     .withSchemaVersion(SchemaVersion.CURRENT)
     .withStatus(BiboStatus.DRAFT);
+  if (type === 'date' || type === 'time') {
+    // Temporal builders only accept an explicit datatype without a reference. Attach
+    // the reference to the resolved projection as it arrives from the server.
+    const temporal = (builder as TemporalFieldBuilder)
+      .withTemporalType(type === 'time' ? TemporalType.TIME : dateTime ? TemporalType.DATETIME : TemporalType.DATE)
+      .withTemporalGranularity(type === 'date' && !dateTime ? TemporalGranularity.DAY : TemporalGranularity.MINUTE)
+      .build();
+    return reference
+      ? ModelCopies.withChanges(temporal, { valueConstraintRef: reference, valueConstraintResolved: true })
+      : temporal;
+  }
   if (reference !== null) (builder as BindableBuilder).withValueConstraintRef(reference);
   const built = builder.build();
   // Simulate the stored JSON projection, which contains both a reference and its rules.
@@ -117,6 +136,19 @@ describe('a standalone bound field', () => {
     const restored = JSON.parse(JSON.stringify(field)) as Field;
     expectExact(writtenReference(restored));
   });
+
+  it.each([
+    ['date', 'xsd:date'],
+    ['date', 'xsd:dateTime'],
+    ['time', 'xsd:time'],
+  ])('keeps the resolved %s datatype %s alongside the reference', (type, temporalType) => {
+    const source = JSON.parse(fieldSource(modelField(type, 'Bound', REFERENCE, temporalType === 'xsd:dateTime')));
+    const draft = readField(JsonSourcePolicy.stringify(source));
+    expect(fieldToJson({ ...draft, helpText: 'Edited' })).toMatchObject({
+      _valueConstraints: { temporalType },
+      _valueConstraintRef: source._valueConstraintRef,
+    });
+  });
 });
 
 describe('a retyped bound field', () => {
@@ -151,12 +183,14 @@ describe('a bound child field', () => {
       modelField('text', 'BoundText', REFERENCE),
       modelField('number', 'BoundNumber', REFERENCE),
       modelField('controlledTerms', 'BoundTerms', REFERENCE),
+      modelField('date', 'BoundDate', REFERENCE),
+      modelField('time', 'BoundTime', REFERENCE),
       modelField('text', 'PlainText', null),
     ]);
     const state = toDesignerTemplate(readTemplate(source));
     const edited = { ...state, fields: state.fields.map((field) => ({ ...field, helpText: 'Edited' })) };
     const written = readTemplate(JsonSourcePolicy.stringify(templateToJson(buildTemplate(edited))));
-    for (const name of ['BoundText', 'BoundNumber', 'BoundTerms'])
+    for (const name of ['BoundText', 'BoundNumber', 'BoundTerms', 'BoundDate', 'BoundTime'])
       expectExact((written.getChild(name) as TemplateField).valueConstraintRef);
     expect((written.getChild('PlainText') as TemplateField).valueConstraintRef).toBeNull();
   });

@@ -236,7 +236,7 @@ function buildStaticContent(builder: FieldBuilder, kind: 'markup' | 'url' | 'vid
 function preserveBinding(built: TemplateField, field: Field): TemplateField {
   const binding = field.valueConstraintBinding;
   if (!binding) return built;
-  if (binding.fieldType !== field.type || !['text', 'number', 'controlledTerms'].includes(field.type)) {
+  if (binding.fieldType !== field.type || !['text', 'number', 'controlledTerms', 'date', 'time'].includes(field.type)) {
     throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
   }
   return ModelCopies.withChanges(built, {
