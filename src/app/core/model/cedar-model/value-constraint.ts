@@ -7,7 +7,6 @@ import {
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   JsonNode,
@@ -213,11 +212,7 @@ function versionRefOf(entry: {
 
 function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSet {
   const common = (
-    entry:
-      | (typeof rules.ontologies)[number]
-      | (typeof rules.branches)[number]
-      | (typeof rules.classes)[number]
-      | (typeof rules.valueSets)[number],
+    entry: (typeof rules.ontologies)[number] | (typeof rules.branches)[number] | (typeof rules.classes)[number],
   ) => ({
     iri: entry.iri?.getValue() ?? undefined,
     sourceSystem: entry.sourceSystem ?? undefined,
@@ -253,15 +248,6 @@ function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSe
       source: entry.source ?? undefined,
       ontologyId: entry.source ?? undefined,
       termType: (entry.type.getJsonValue() as 'OntologyClass' | 'Value') ?? 'OntologyClass',
-    })),
-    ...rules.valueSets.map((entry): ControlledTermConfig => ({
-      sourceType: 'value-set',
-      ...common(entry),
-      sourceId: entry.uri.getValue() ?? '',
-      sourceName: entry.name ?? undefined,
-      ontologyId: entry.vsCollection ?? undefined,
-      numTerms: entry.numTerms,
-      ...(entry.exclusions.length ? { exclusions: [...entry.exclusions] } : {}),
     })),
   ];
   return { constraints, actions: [] };
@@ -324,23 +310,6 @@ function addControlledTermToBuilder(builder: ValueConstraintBuilder, config: Con
             .withType(BioportalTermType.forJsonValue(config.termType ?? 'OntologyClass'))
             .withLabel(config.label ?? config.sourceName ?? '')
             .withPrefLabel(config.sourceName ?? '')
-            .build(),
-        );
-      }
-      break;
-    case 'value-set':
-      if (config.sourceId) {
-        builder.addValueSet(
-          new ControlledTermValueSetBuilder()
-            .withVersion(version)
-            .withLinks(config.links ?? null)
-            .withIri(config.iri ? new Iri(config.iri) : null)
-            .withSourceSystem(config.sourceSystem ?? null)
-            .withUri(new Iri(config.sourceId))
-            .withNumTerms(config.numTerms ?? null)
-            .withVsCollection(config.ontologyId ?? '')
-            .withName(config.sourceName ?? '')
-            .withExclusions(config.exclusions ?? [])
             .build(),
         );
       }
