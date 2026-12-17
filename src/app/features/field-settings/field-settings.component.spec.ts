@@ -363,7 +363,7 @@ it('labels all three Boolean choices, keeps No through translation and removes a
   const label = root.querySelector('#' + select.getAttribute('aria-labelledby'))!;
   expect(label.textContent?.trim()).toBe('Default value');
   const choices = () => Array.from(select.options, (option) => option.text);
-  expect(choices()).toEqual(['No default', 'Yes', 'No']);
+  expect(choices()).toEqual(['No default', 'True', 'False']);
   expect(select.selectedIndex).toBe(0);
   const choose = async (index: number) => {
     select.selectedIndex = index;
@@ -378,7 +378,7 @@ it('labels all three Boolean choices, keeps No through translation and removes a
   expect(await choose(2)).toEqual({ kind: 'boolean', value: false });
   TestBed.inject(CedLanguageService).setLanguage('hu');
   fixture.detectChanges();
-  expect(choices()).toEqual(['Nincs alapértelmezés', 'Igen', 'Nem']);
+  expect(choices()).toEqual(['Nincs alapértelmezés', 'Igaz', 'Hamis']);
   expect(select.selectedIndex).toBe(2);
   expect(await choose(0)).toEqual({ kind: 'none' });
 });
