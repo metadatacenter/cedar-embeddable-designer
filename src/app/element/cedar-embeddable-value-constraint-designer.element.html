@@ -164,7 +164,7 @@
         [readOnly]="locked()"
         [language]="language"
         [terminologyBaseUrl]="terminologyBaseUrl()"
-        [termTypes]="['class', 'branch', 'ontology', 'valueSet']"
+        [termTypes]="['class', 'branch', 'ontology']"
         [constraintSet]="draft().controlledTermSet"
         (constraintsSelected)="onControlledTermsSelected($event)"
       ></cedar-embeddable-term-picker>

@@ -67,6 +67,12 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
   pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
 
+  get pickerTermTypes(): readonly ('ontology' | 'class' | 'branch' | 'valueSet')[] {
+    return this.pickerConstraints.constraints.some((c) => c.sourceType === 'value-set')
+      ? ['ontology', 'class', 'branch', 'valueSet']
+      : ['ontology', 'class', 'branch'];
+  }
+
   private orderedConstraints(set: ControlledTermSet): ControlledTermSet {
     // Match the CEF summary's grouping; retain order within each kind.
     const order = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
