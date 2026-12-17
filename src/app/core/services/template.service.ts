@@ -979,6 +979,9 @@ export class TemplateService {
       if (
         'valueConstraintBinding' in changes ||
         'legacyTemporal' in changes ||
+        'textConstraints' in changes ||
+        'numeric' in changes ||
+        'controlledTermConstraints' in changes ||
         'duration' in changes ||
         (changes.type !== undefined && changes.type !== current.type) ||
         ('temporal' in changes &&
@@ -1020,7 +1023,7 @@ export class TemplateService {
   }
 
   updateControlledTermConstraints(id: number, constraints: ControlledTermSet) {
-    if (!this.validation.canEdit(id)) return;
+    if (!this.validation.canEdit(id) || this.fieldOf(id)?.valueConstraintBinding) return;
     const owned = JsonSourcePolicy.clone(constraints);
     this.fieldsFor(id).update((prev) =>
       prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),

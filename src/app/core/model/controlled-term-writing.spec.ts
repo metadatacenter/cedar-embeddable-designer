@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ControlledTermConfig, Field } from '../models/types';
-import { fieldToJson } from './cedar-template';
+import { fieldToJson, readField } from './cedar-template';
 
 function terms(...constraints: ControlledTermConfig[]): Field {
   return {
@@ -52,6 +52,38 @@ describe('controlled-term constraints as written', () => {
       [],
       [],
       [],
+    ]);
+  });
+
+  it('preserves per-source exclusions on ontologies and value sets across write and read', () => {
+    const field = terms(
+      {
+        sourceType: 'ontology',
+        ontologyId: 'DOID',
+        ontologyName: 'Human Disease Ontology',
+        exclusions: ['http://purl.obolibrary.org/obo/DOID_4'],
+      },
+      {
+        sourceType: 'value-set',
+        sourceId: 'http://vs/sex',
+        ontologyId: 'CEDARVS',
+        sourceName: 'Sex',
+        exclusions: ['http://vs/unknown'],
+      },
+    );
+    const written = fieldToJson(field);
+    const constraints = written['_valueConstraints'] as Record<string, unknown>;
+    expect(constraints['ontologies']).toEqual([
+      expect.objectContaining({ acronym: 'DOID', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
+    ]);
+    expect(constraints['valueSets']).toEqual([
+      expect.objectContaining({ uri: 'http://vs/sex', exclusions: ['http://vs/unknown'] }),
+    ]);
+
+    const reread = readField(JSON.stringify(written));
+    expect(reread.controlledTermConstraints?.constraints).toEqual([
+      expect.objectContaining({ sourceType: 'ontology', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
+      expect.objectContaining({ sourceType: 'value-set', exclusions: ['http://vs/unknown'] }),
     ]);
   });
 });

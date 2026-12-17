@@ -61,6 +61,7 @@ export interface OntologyConstraint extends ControlledTermCommon {
   /** The acronym again, as the picker's own hits carry it. */
   sourceId?: string;
   numTerms?: number | null;
+  exclusions?: string[];
 }
 
 /** Every term under one root, to a chosen depth. */
@@ -101,6 +102,7 @@ export interface ValueSetConstraint extends ControlledTermCommon {
   ontologyId?: string;
   ontologyName?: string;
   numTerms?: number | null;
+  exclusions?: string[];
 }
 
 export type ControlledTermConfig = OntologyConstraint | BranchConstraint | ClassConstraint | ValueSetConstraint;

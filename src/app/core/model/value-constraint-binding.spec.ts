@@ -29,12 +29,15 @@ import {
   buildTemplate,
   descriptorOf,
   fieldToJson,
+  newContainer,
   readContainer,
   readField,
   readTemplate,
   templateToJson,
+  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { fieldNode } from './container-draft';
 import type { Field } from '../models/types';
 
 const CONSTRAINT_ID = 'https://repo.metadatacenter.org/value-constraints/7d3f0c2e-5a41-4b8e-9c61-2f0e8a9b1d44';
@@ -219,5 +222,85 @@ describe('a bound child field', () => {
       version: CONSTRAINT_VERSION,
       fieldType: 'controlledTerms',
     });
+  });
+
+  it('exports templates with bound text, numeric, temporal, duration and controlled-term fields to YAML', () => {
+    const root = newContainer('template', 'Study');
+    const bound = (field: Partial<Field> & Pick<Field, 'id' | 'type' | 'name'>): Field => ({
+      status: 'optional',
+      options: [],
+      defaultValue: { kind: 'none' },
+      allowMultiple: false,
+      valueConstraintBinding: { id: CONSTRAINT_ID, version: CONSTRAINT_VERSION, fieldType: field.type },
+      ...field,
+    });
+    root.children.push(
+      fieldNode(
+        bound({
+          id: 1,
+          type: 'text',
+          name: 'BoundText',
+          textConstraints: { minLength: 6, maxLength: 16, regex: '^SP-[A-Z0-9]+$' },
+          defaultValue: { kind: 'literal', value: 'SP-001' },
+        }),
+      ),
+      fieldNode(
+        bound({
+          id: 2,
+          type: 'number',
+          name: 'BoundNumber',
+          numeric: { type: 'xsd:int', min: 0, max: 100, decimalPlaces: null, unit: '%' },
+          defaultValue: { kind: 'number', value: 50 },
+        }),
+      ),
+      fieldNode(
+        bound({
+          id: 3,
+          type: 'controlledTerms',
+          name: 'BoundTerms',
+          controlledTermConstraints: {
+            constraints: [
+              {
+                sourceType: 'ontology',
+                ontologyId: 'DOID',
+                ontologyName: 'Human Disease Ontology',
+                uri: 'https://data.bioontology.org/ontologies/DOID',
+              },
+            ],
+            actions: [],
+          },
+        }),
+      ),
+      fieldNode(
+        bound({
+          id: 4,
+          type: 'date',
+          name: 'BoundDate',
+          temporal: { type: 'xsd:date', granularity: 'day', timezoneEnabled: false, inputTimeFormat: null },
+        }),
+      ),
+      fieldNode(
+        bound({
+          id: 5,
+          type: 'time',
+          name: 'BoundTime',
+          temporal: { type: 'xsd:time', granularity: 'minute', timezoneEnabled: true, inputTimeFormat: '24h' },
+        }),
+      ),
+      fieldNode(
+        bound({
+          id: 6,
+          type: 'duration',
+          name: 'BoundDuration',
+          duration: { coarsestGranularity: 'day', finestGranularity: 'second', minValue: 'PT1S', maxValue: 'P1D' },
+        }),
+      ),
+    );
+    const yaml = templateToYaml(buildContainer(root, { cache: false }));
+    expect(yaml).toContain(CONSTRAINT_ID);
+    expect(yaml).toContain(CONSTRAINT_VERSION);
+    expect(yaml).toContain('default: "SP-001"');
+    expect(yaml).not.toContain('minLength:');
+    expect(yaml).not.toContain('minValue:');
   });
 });

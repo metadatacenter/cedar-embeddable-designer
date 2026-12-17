@@ -94,7 +94,10 @@
       [hasValues]="allowsOptions(field.type) || allowsControlledTerms(field.type) || !!contentLabel(field.type)"
     >
       <ng-template #fieldValues>
-        <fieldset [disabled]="service.definitionLocked(field.id)" class="field-edit-scope">
+        <fieldset
+          [disabled]="service.definitionLocked(field.id) || !!field.valueConstraintBinding"
+          class="field-edit-scope"
+        >
           @if (allowsOptions(field.type)) {
             <div class="choice-options">
               @for (option of field.options; track $index; let optIdx = $index) {

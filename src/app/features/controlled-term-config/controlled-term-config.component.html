@@ -18,7 +18,7 @@
       #editButton
       class="ced-text-action"
       type="button"
-      [disabled]="service.definitionLocked(field.id)"
+      [disabled]="service.definitionLocked(field.id) || !!field.valueConstraintBinding"
       (click)="openPicker()"
       [attr.aria-label]="'controlledTerms.edit' | translate"
     >

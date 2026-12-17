@@ -200,7 +200,7 @@
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
-                [disabled]="definitionLocked"
+                [disabled]="definitionLocked || !!field.valueConstraintBinding"
                 class="settings-fields constraint-fields"
               >
                 <label
@@ -263,6 +263,7 @@
                   }}<select
                     name="numericType"
                     data-setting="numberType"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     [attr.aria-label]="'fieldSettings.numeric.datatype' | translate"
                     [(ngModel)]="numeric.type"
                     (ngModelChange)="saveNumeric(numericForm, 'numericType')"
@@ -279,6 +280,7 @@
                     autocomplete="off"
                     name="numericMin"
                     data-setting="minValue"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     step="any"
                     [value]="numeric.min ?? ''"
@@ -291,6 +293,7 @@
                     autocomplete="off"
                     name="numericMax"
                     data-setting="maxValue"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     step="any"
                     [value]="numeric.max ?? ''"
@@ -309,6 +312,7 @@
                     autocomplete="off"
                     name="decimalPlaces"
                     data-setting="decimalPlace"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     min="0"
                     step="1"
@@ -322,6 +326,7 @@
                     autocomplete="off"
                     name="unit"
                     data-setting="unitOfMeasure"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     [(ngModel)]="numeric.unit"
                     (ngModelChange)="saveNumeric(numericForm, 'unit')"
                     [placeholder]="'fieldSettings.numeric.unitPlaceholder' | translate"

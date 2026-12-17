@@ -152,7 +152,7 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   openPicker(): void {
-    if (this.service.definitionLocked(this.field.id)) return;
+    if (this.service.definitionLocked(this.field.id) || this.field.valueConstraintBinding) return;
     this.draftChanged();
     this.pickerOpen.set(true);
   }

@@ -85,6 +85,7 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
             .withNumTerms(config.numTerms ?? null)
             .withAcronym(config.ontologyId)
             .withName(config.ontologyName ?? '')
+            .withExclusions(config.exclusions ?? [])
             .build(),
         );
       }
@@ -137,6 +138,7 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
             .withNumTerms(config.numTerms ?? null)
             .withVsCollection(config.ontologyId ?? '')
             .withName(config.sourceName ?? '')
+            .withExclusions(config.exclusions ?? [])
             .build(),
         );
       }
@@ -184,6 +186,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         ontologyId: o.acronym,
         ontologyName: o.name,
         numTerms: o.numTerms,
+        ...(o.exclusions.length ? { exclusions: [...o.exclusions] } : {}),
       })),
       ...c.branches.map((b): ControlledTermConfig => ({
         ...common(b),
@@ -211,6 +214,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         ontologyId: v.vsCollection,
         sourceName: v.name,
         numTerms: v.numTerms,
+        ...(v.exclusions.length ? { exclusions: [...v.exclusions] } : {}),
       })),
     ],
     actions: c.actions.map((a) => ({

@@ -10,7 +10,6 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
-  CedarFieldType,
   YamlTemplateElementReader,
   YamlTemplateReader,
   CedarWriters,
@@ -190,16 +189,18 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
 }
 
 /**
- * A Boolean pin supplies just the datatype. For this export check only, the source
- * proves that the same field and revision were resolved. Keep the parsed default,
- * requiredness and all other attributes for the exact comparison below.
+ * Bound YAML fields emit only their `constraint: { id, version }` reference and local
+ * settings (`default`, `required`, presentation), omitting constraint-owned rules. For
+ * this export check only, restore each matching bound field's constraint-owned rules
+ * from `source` while keeping the YAML-parsed default, requiredness, and all other
+ * local attributes for the exact comparison below.
  */
-function verifyBooleanPins(source: TemplateElement, parsed: TemplateElement): TemplateElement;
-function verifyBooleanPins(
+function verifyBoundPins(source: TemplateElement, parsed: TemplateElement): TemplateElement;
+function verifyBoundPins(
   source: Template | TemplateElement,
   parsed: Template | TemplateElement,
 ): Template | TemplateElement;
-function verifyBooleanPins(
+function verifyBoundPins(
   source: Template | TemplateElement,
   parsed: Template | TemplateElement,
 ): Template | TemplateElement {
@@ -209,18 +210,27 @@ function verifyBooleanPins(
     const after = parsed.getChild(info.name);
     if (!before || !after) continue;
     if (before instanceof TemplateElement && after instanceof TemplateElement) {
-      const nested = verifyBooleanPins(before, after);
+      const nested = verifyBoundPins(before, after);
       if (nested !== after) result = result.withChild(nested, info);
     } else if (
       !(before instanceof TemplateElement) &&
       !(after instanceof TemplateElement) &&
-      before.cedarFieldType === CedarFieldType.BOOLEAN &&
-      after.cedarFieldType === CedarFieldType.BOOLEAN &&
+      before.cedarFieldType === after.cedarFieldType &&
       before.valueConstraintResolved &&
       after.valueConstraintRef &&
       before.valueConstraintRef?.equals(after.valueConstraintRef)
     ) {
-      result = result.withChild(ModelCopies.withChanges(after, { valueConstraintResolved: true }), info);
+      const afterConstraints = after.valueConstraints as unknown as Record<string, unknown>;
+      const mergedConstraints =
+        'defaultValue' in afterConstraints
+          ? ModelCopies.withChanges(before.valueConstraints, {
+              defaultValue: afterConstraints['defaultValue'],
+            } as Partial<typeof before.valueConstraints>)
+          : before.valueConstraints;
+      result = result.withChild(
+        ModelCopies.withChanges(after, { valueConstraints: mergedConstraints, valueConstraintResolved: true }),
+        info,
+      );
     }
   }
   return result;
@@ -267,7 +277,7 @@ export function templateToYaml(template: Template | TemplateElement): string {
         );
       return JSON.stringify(value);
     };
-    if (canonical(templateToJson(template)) !== canonical(templateToJson(verifyBooleanPins(template, restored)))) {
+    if (canonical(templateToJson(template)) !== canonical(templateToJson(verifyBoundPins(template, restored)))) {
       throw new LocalizedError(message('errors.yaml.lossy'));
     }
   }

@@ -484,10 +484,12 @@ export class FieldSettingsComponent implements OnChanges {
     this.saveNumeric(form, changed);
   }
   saveNumeric(form?: HTMLFormElement, changed?: string): void {
+    if (this.definitionLocked || this.field.valueConstraintBinding) return;
     if (this.badInput(form, 'numeric', 'Constraints', { numeric: { ...this.numeric } }, changed)) return;
     this.service.updateFieldSettings(this.field.id, { numeric: { ...this.numeric, unit: this.numeric.unit || null } });
   }
   saveText(form?: HTMLFormElement, changed?: string): void {
+    if (this.definitionLocked || this.field.valueConstraintBinding) return;
     if (this.badInput(form, 'textConstraints', 'Constraints', { textConstraints: { ...this.text } }, changed)) return;
     this.service.updateFieldSettings(this.field.id, {
       textConstraints: { ...this.text, regex: this.accepts('textPattern') ? this.text.regex || null : null },
