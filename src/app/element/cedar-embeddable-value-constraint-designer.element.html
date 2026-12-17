@@ -1,0 +1,464 @@
+<ced-font-registrar />
+<div class="vc-shell" [attr.lang]="language">
+  @if (shownIssues().length) {
+  <div class="vc-validation-summary" role="alert">
+    <ul>
+      @for (issue of shownIssues(); track $index) {
+      <li>{{ issue.message }}</li>
+      }
+    </ul>
+  </div>
+  }
+
+  <section class="vc-editor" [attr.aria-label]="'valueConstraint.label' | translate">
+    <header class="vc-header">
+      <div class="vc-header-top">
+        <div class="vc-identity">
+          <label class="vc-name-label">
+            {{ 'valueConstraint.name' | translate }}
+            <input
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              name="vcName"
+              [disabled]="locked()"
+              [value]="draft().name"
+              [placeholder]="'valueConstraint.namePlaceholder' | translate"
+              [attr.aria-invalid]="nameTouched() && !draft().name.trim() ? 'true' : null"
+              (input)="onNameChange($any($event.target).value)"
+              (blur)="nameTouched.set(true)"
+            />
+          </label>
+          <label class="vc-description-label">
+            {{ 'valueConstraint.description' | translate }}
+            <textarea
+              rows="2"
+              autocomplete="off"
+              spellcheck="false"
+              name="vcDescription"
+              [disabled]="locked()"
+              [value]="draft().description"
+              [placeholder]="'valueConstraint.descriptionPlaceholder' | translate"
+              (input)="onDescriptionChange($any($event.target).value)"
+            ></textarea>
+          </label>
+        </div>
+        <div class="vc-status-box">
+          @if (draft().version; as ver) {
+          <span class="vc-badge vc-version">{{ 'valueConstraint.versionBadge' | translate: { version: ver } }}</span>
+          }
+          <span class="vc-badge" [class.vc-published]="draft().status === 'bibo:published'">
+            {{ (draft().status === 'bibo:published' ? 'valueConstraint.statusPublished' : 'valueConstraint.statusDraft')
+            | translate }}
+          </span>
+        </div>
+      </div>
+
+      <div class="vc-family-bar" role="group" [attr.aria-label]="'valueConstraint.datatypeFamily' | translate">
+        <span class="vc-family-label">{{ 'valueConstraint.datatypeFamily' | translate }}</span>
+        <div class="vc-family-options">
+          @for (fam of families; track fam) {
+          <button
+            type="button"
+            class="vc-family-btn"
+            [class.active]="draft().family === fam"
+            [attr.aria-pressed]="draft().family === fam"
+            [disabled]="locked()"
+            (click)="requestFamilyChange(fam)"
+          >
+            {{ 'valueConstraint.families.' + fam | translate }}
+          </button>
+          }
+        </div>
+      </div>
+    </header>
+
+    <nav class="vc-tabs" role="tablist" [attr.aria-label]="'valueConstraint.tabs.label' | translate">
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'rules'"
+        [class.active]="activeTab() === 'rules'"
+        (click)="activeTab.set('rules')"
+      >
+        {{ 'valueConstraint.tabs.rules' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'annotations'"
+        [class.active]="activeTab() === 'annotations'"
+        (click)="activeTab.set('annotations')"
+      >
+        {{ 'valueConstraint.tabs.annotations' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'metadata'"
+        [class.active]="activeTab() === 'metadata'"
+        (click)="activeTab.set('metadata')"
+      >
+        {{ 'valueConstraint.tabs.metadata' | translate }}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        [attr.aria-selected]="activeTab() === 'exchange'"
+        [class.active]="activeTab() === 'exchange'"
+        (click)="activeTab.set('exchange')"
+      >
+        {{ 'valueConstraint.tabs.exchange' | translate }}
+      </button>
+    </nav>
+
+    <div class="vc-panel" role="tabpanel">
+      @switch (activeTab()) { @case ('rules') { @switch (draft().family) { @case ('iri') { @if (pickerAvailable()) {
+      <cedar-embeddable-term-picker
+        class="vc-term-picker"
+        [inline]="true"
+        [readOnly]="locked()"
+        [language]="language"
+        [terminologyBaseUrl]="terminologyBaseUrl()"
+        [termTypes]="['class', 'branch', 'ontology', 'valueSet']"
+        [constraintSet]="draft().controlledTermSet"
+        (constraintsSelected)="onControlledTermsSelected($event)"
+      ></cedar-embeddable-term-picker>
+      } @else {
+      <p class="vc-muted">{{ 'valueConstraint.pickerUnavailable' | translate }}</p>
+      } } @case ('text') {
+      <fieldset class="vc-rule-grid" [disabled]="locked()">
+        <label>
+          {{ 'fieldSettings.text.minLength' | translate }}
+          <input
+            type="number"
+            autocomplete="off"
+            spellcheck="false"
+            min="0"
+            step="1"
+            [value]="draft().minLength ?? ''"
+            (input)="onNumberInput('minLength', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          {{ 'fieldSettings.text.maxLength' | translate }}
+          <input
+            type="number"
+            autocomplete="off"
+            spellcheck="false"
+            min="0"
+            step="1"
+            [value]="draft().maxLength ?? ''"
+            (input)="onNumberInput('maxLength', $any($event.target).value)"
+          />
+        </label>
+        <label class="vc-wide">
+          {{ 'fieldSettings.text.regex' | translate }}
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().regex"
+            [placeholder]="'fieldSettings.text.regexPlaceholder' | translate"
+            (input)="onTextField('regex', $any($event.target).value)"
+          />
+        </label>
+      </fieldset>
+      } @case ('numeric') {
+      <fieldset class="vc-rule-grid" [disabled]="locked()">
+        <label>
+          {{ 'fieldSettings.numeric.datatype' | translate }}
+          <select [value]="draft().datatype" (change)="onNumericDatatypeChange($any($event.target).value)">
+            @for (type of numericTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          {{ 'fieldSettings.numeric.min' | translate }}
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().minValue"
+            (input)="onTextField('minValue', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          {{ 'fieldSettings.numeric.max' | translate }}
+          <input
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().maxValue"
+            (input)="onTextField('maxValue', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          {{ 'fieldSettings.numeric.decimalPlaces' | translate }}
+          <input
+            type="number"
+            autocomplete="off"
+            spellcheck="false"
+            min="0"
+            step="1"
+            [value]="draft().decimalPlaces ?? ''"
+            (input)="onNumberInput('decimalPlaces', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          {{ 'fieldSettings.numeric.unit' | translate }}
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().unit"
+            [placeholder]="'fieldSettings.numeric.unitPlaceholder' | translate"
+            (input)="onTextField('unit', $any($event.target).value)"
+          />
+        </label>
+      </fieldset>
+      } @case ('temporal') {
+      <fieldset class="vc-rule-grid" [disabled]="locked()">
+        <label>
+          {{ 'fieldSettings.temporal.type' | translate }}
+          <select [value]="draft().datatype" (change)="onTemporalDatatypeChange($any($event.target).value)">
+            <option value="xsd:date">{{ 'fieldTypes.date.label' | translate }}</option>
+            <option value="xsd:time">{{ 'fieldTypes.time.label' | translate }}</option>
+            <option value="xsd:dateTime">{{ 'fieldTypes.dateTime.label' | translate }}</option>
+          </select>
+        </label>
+        <label>
+          {{ 'fieldSettings.temporal.precision' | translate }}
+          <select [value]="draft().granularity" (change)="onTemporalGranularityChange($any($event.target).value)">
+            @for (gran of temporalGranularityOptions(); track gran) {
+            <option [value]="gran">{{ 'fieldSettings.temporal.granularity.' + gran | translate }}</option>
+            }
+          </select>
+        </label>
+        @if (draft().datatype !== 'xsd:date') {
+        <label class="vc-check">
+          <input
+            type="checkbox"
+            spellcheck="false"
+            [disabled]="draft().granularity === 'day'"
+            [checked]="!!draft().timezoneEnabled"
+            (change)="onTimezoneChange($any($event.target).checked)"
+          />
+          {{ 'fieldSettings.temporal.showTimezone' | translate }}
+        </label>
+        }
+      </fieldset>
+      } @case ('duration') {
+      <fieldset class="vc-rule-grid" [disabled]="locked()">
+        <label>
+          {{ 'fieldSettings.duration.coarsestGranularity' | translate }}
+          <select
+            [value]="draft().coarsestGranularity ?? ''"
+            (change)="onDurationEndpointChange('coarsestGranularity', $any($event.target).value)"
+          >
+            <option value="">{{ 'fieldSettings.duration.unrestricted' | translate }}</option>
+            @for (unit of durationUnits; track unit) {
+            <option [value]="unit">{{ 'fieldSettings.temporal.granularity.' + unit | translate }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          {{ 'fieldSettings.duration.finestGranularity' | translate }}
+          <select
+            [value]="draft().finestGranularity ?? ''"
+            (change)="onDurationEndpointChange('finestGranularity', $any($event.target).value)"
+          >
+            <option value="">{{ 'fieldSettings.duration.unrestricted' | translate }}</option>
+            @for (unit of durationUnits; track unit) {
+            <option [value]="unit">{{ 'fieldSettings.temporal.granularity.' + unit | translate }}</option>
+            }
+          </select>
+        </label>
+      </fieldset>
+      <app-duration-input
+        [label]="'fieldSettings.duration.minValue' | translate"
+        [locked]="locked()"
+        [value]="draft().durationMin"
+        [draft]="durationDrafts().minValue"
+        (invalidDraft)="setDurationDraft('minValue', $event)"
+        (changed)="onDurationBoundChange('minValue', $event)"
+      />
+      <app-duration-input
+        [label]="'fieldSettings.duration.maxValue' | translate"
+        [locked]="locked()"
+        [value]="draft().durationMax"
+        [draft]="durationDrafts().maxValue"
+        (invalidDraft)="setDurationDraft('maxValue', $event)"
+        (changed)="onDurationBoundChange('maxValue', $event)"
+      />
+      } @case ('boolean') {
+      <p class="vc-boolean-note">{{ 'valueConstraint.booleanNote' | translate }}</p>
+      } } } @case ('annotations') {
+      <div class="vc-annotations">
+        @for (ann of draft().annotations; track $index) {
+        <div class="vc-annotation-row">
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [disabled]="locked()"
+            [value]="ann.name"
+            [placeholder]="'valueConstraint.annotations.keyPlaceholder' | translate"
+            [attr.aria-label]="'valueConstraint.annotations.key' | translate"
+            (input)="updateAnnotation($index, { name: $any($event.target).value })"
+          />
+          <select
+            [disabled]="locked()"
+            [value]="ann.kind"
+            [attr.aria-label]="'valueConstraint.annotations.kind' | translate"
+            (change)="updateAnnotation($index, { kind: $any($event.target).value })"
+          >
+            <option value="literal">{{ 'valueConstraint.annotations.literal' | translate }}</option>
+            <option value="iri">{{ 'valueConstraint.annotations.iri' | translate }}</option>
+          </select>
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [disabled]="locked()"
+            [value]="ann.value"
+            [placeholder]="'valueConstraint.annotations.valuePlaceholder' | translate"
+            [attr.aria-label]="'valueConstraint.annotations.value' | translate"
+            (input)="updateAnnotation($index, { value: $any($event.target).value })"
+          />
+          @if (!locked()) {
+          <button type="button" class="vc-btn" (click)="removeAnnotation($index)">
+            {{ 'valueConstraint.annotations.remove' | translate }}
+          </button>
+          }
+        </div>
+        } @empty {
+        <p class="vc-muted">{{ 'valueConstraint.annotations.empty' | translate }}</p>
+        } @if (!locked()) {
+        <button type="button" class="vc-btn" (click)="addAnnotation()">
+          {{ 'valueConstraint.annotations.add' | translate }}
+        </button>
+        }
+      </div>
+      } @case ('metadata') {
+      <dl class="vc-meta-list">
+        <dt>{{ 'valueConstraint.metadata.id' | translate }}</dt>
+        <dd><code>{{ draft().id || ('valueConstraint.metadata.unsaved' | translate) }}</code></dd>
+        <dt>{{ 'valueConstraint.metadata.datatype' | translate }}</dt>
+        <dd><code>{{ draft().datatype }}</code></dd>
+        <dt>{{ 'valueConstraint.metadata.version' | translate }}</dt>
+        <dd>{{ draft().version || ('valueConstraint.metadata.none' | translate) }}</dd>
+        <dt>{{ 'valueConstraint.metadata.previousVersion' | translate }}</dt>
+        <dd><code>{{ draft().previousVersion || ('valueConstraint.metadata.none' | translate) }}</code></dd>
+        <dt>{{ 'valueConstraint.metadata.createdOn' | translate }}</dt>
+        <dd>{{ draft().createdOn || ('valueConstraint.metadata.none' | translate) }}</dd>
+        <dt>{{ 'valueConstraint.metadata.lastUpdatedOn' | translate }}</dt>
+        <dd>{{ draft().lastUpdatedOn || ('valueConstraint.metadata.none' | translate) }}</dd>
+      </dl>
+      <fieldset class="vc-rule-grid" [disabled]="locked()">
+        <label>
+          {{ 'valueConstraint.metadata.identifier' | translate }}
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().schemaIdentifier"
+            (input)="onTextField('schemaIdentifier', $any($event.target).value)"
+          />
+        </label>
+        <label>
+          {{ 'valueConstraint.metadata.language' | translate }}
+          <input
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [value]="draft().language"
+            [placeholder]="'valueConstraint.metadata.languagePlaceholder' | translate"
+            (input)="onTextField('language', $any($event.target).value)"
+          />
+        </label>
+      </fieldset>
+      } @case ('exchange') {
+      <div class="vc-exchange">
+        <div class="vc-exchange-bar">
+          <button
+            type="button"
+            class="vc-btn"
+            [class.active]="exchangeFormat() === 'json'"
+            (click)="exchangeFormat.set('json')"
+          >
+            {{ 'valueConstraint.exchange.json' | translate }}
+          </button>
+          <button
+            type="button"
+            class="vc-btn"
+            [class.active]="exchangeFormat() === 'yaml'"
+            (click)="exchangeFormat.set('yaml')"
+          >
+            {{ 'valueConstraint.exchange.yaml' | translate }}
+          </button>
+          <button type="button" class="vc-btn" [disabled]="!serializedExport()" (click)="copyExport()">
+            {{ 'valueConstraint.exchange.copy' | translate }}
+          </button>
+          <button type="button" class="vc-btn" [disabled]="!serializedExport()" (click)="downloadExport()">
+            {{ 'valueConstraint.exchange.download' | translate }}
+          </button>
+          @if (copyNotice(); as notice) {
+          <span class="vc-muted" role="status">{{ notice }}</span>
+          }
+        </div>
+        <pre
+          class="vc-code"
+        ><code>{{ serializedExport() || ('valueConstraint.exchange.unavailable' | translate) }}</code></pre>
+        @if (!locked()) {
+        <div class="vc-import-box">
+          <label>
+            {{ 'valueConstraint.exchange.importLabel' | translate }}
+            <textarea
+              rows="6"
+              autocomplete="off"
+              spellcheck="false"
+              [value]="importText()"
+              [placeholder]="'valueConstraint.exchange.importPlaceholder' | translate"
+              (input)="importText.set($any($event.target).value)"
+            ></textarea>
+          </label>
+          @if (importError(); as err) {
+          <p class="vc-error" role="alert">{{ err }}</p>
+          }
+          <button type="button" class="vc-btn vc-btn-primary" [disabled]="!importText().trim()" (click)="applyImport()">
+            {{ 'valueConstraint.exchange.importAction' | translate }}
+          </button>
+        </div>
+        }
+      </div>
+      } }
+    </div>
+  </section>
+
+  @if (pendingFamilySwitch(); as targetFamily) {
+  <dialog
+    #switchDialog
+    class="vc-confirm-dialog"
+    [attr.aria-label]="'valueConstraint.switchDialog.title' | translate"
+    (cancel)="cancelFamilySwitch()"
+  >
+    <h3>{{ 'valueConstraint.switchDialog.title' | translate }}</h3>
+    <p>
+      {{ 'valueConstraint.switchDialog.body' | translate: { family: ('valueConstraint.families.' + targetFamily |
+      translate) } }}
+    </p>
+    <div class="vc-dialog-actions">
+      <button type="button" class="vc-btn" (click)="cancelFamilySwitch()">
+        {{ 'valueConstraint.switchDialog.cancel' | translate }}
+      </button>
+      <button type="button" class="vc-btn vc-btn-primary" (click)="confirmFamilySwitch()">
+        {{ 'valueConstraint.switchDialog.confirm' | translate }}
+      </button>
+    </div>
+  </dialog>
+  }
+</div>

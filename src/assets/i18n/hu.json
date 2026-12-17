@@ -840,5 +840,111 @@
       "confirm": "Csere"
     },
     "hostArtifact": "A gazdaoldal nem összetevőt adott vissza."
+  },
+  "valueConstraint": {
+    "label": "Értékmegkötés-tervező",
+    "name": "Név",
+    "namePlaceholder": "Adja meg az értékmegkötés nevét",
+    "description": "Leírás",
+    "descriptionPlaceholder": "Írja le, milyen értékeket enged meg ez a megkötés",
+    "versionBadge": "Verzió: {{version}}",
+    "statusDraft": "Vázlat",
+    "statusPublished": "Közzétett",
+    "datatypeFamily": "Adattípus",
+    "families": {
+      "iri": "Ellenőrzött fogalom",
+      "text": "Szöveg",
+      "numeric": "Szám",
+      "temporal": "Időadat",
+      "duration": "Időtartam",
+      "boolean": "Logikai"
+    },
+    "tabs": {
+      "label": "Értékmegkötés szakaszai",
+      "rules": "Szabályok",
+      "annotations": "Annotációk",
+      "metadata": "Metaadatok és verzió",
+      "exchange": "Importálás / Exportálás"
+    },
+    "pickerUnavailable": "Az ellenőrzött fogalmak keresése nem érhető el, mert a fogalomválasztó komponens nincs betöltve.",
+    "booleanNote": "Ez az értékmegkötés logikai (igaz vagy hamis) értékeket enged meg. Az alapértelmezett érték és a kötelezőség az egyes mezőkön állítható be.",
+    "errors": {
+      "nameRequired": "Adjon nevet ennek az értékmegkötésnek.",
+      "emptyControlledTerms": "Válasszon legalább egy ellenőrzött fogalomforrást."
+    },
+    "annotations": {
+      "key": "Annotációs tulajdonság",
+      "keyPlaceholder": "Tulajdonság IRI vagy CURIE",
+      "kind": "Annotációs érték típusa",
+      "literal": "Szöveges érték",
+      "iri": "IRI-hivatkozás",
+      "value": "Annotációs érték",
+      "valuePlaceholder": "Érték vagy IRI",
+      "remove": "Eltávolítás",
+      "empty": "Nincs rögzített annotáció.",
+      "add": "Annotáció hozzáadása"
+    },
+    "metadata": {
+      "id": "Azonosító",
+      "unsaved": "Még nincs mentve",
+      "datatype": "Adattípus",
+      "version": "Verzió",
+      "previousVersion": "Előző verzió",
+      "createdOn": "Létrehozva",
+      "lastUpdatedOn": "Utoljára módosítva",
+      "none": "Nincs",
+      "identifier": "Sémaazonosító",
+      "language": "Nyelv",
+      "languagePlaceholder": "pl. hu"
+    },
+    "exchange": {
+      "json": "JSON formátum",
+      "yaml": "YAML formátum",
+      "copy": "Másolás",
+      "copied": "A vágólapra másolva.",
+      "download": "Letöltés",
+      "unavailable": "Töltse ki a kötelező mezőket a JSON vagy YAML előállításához.",
+      "importLabel": "JSON vagy YAML importálása",
+      "importPlaceholder": "Illesszen be egy CEDAR értékmegkötés-dokumentumot JSON vagy YAML formátumban",
+      "importAction": "Szabályok importálása"
+    },
+    "switchDialog": {
+      "title": "Adattípus váltása?",
+      "body": "A(z) {{family}} adattípusra való váltás törli az aktuális adattípushoz megadott szabályokat.",
+      "cancel": "Jelenlegi adattípus megtartása",
+      "confirm": "Adattípus váltása"
+    }
+  },
+  "valueConstraintBinding": {
+    "boundTo": "Értékmegkötéshez kötve:",
+    "view": "Megtekintés ↗",
+    "changeVersion": "Verzió váltása…",
+    "detach": "Leválasztás",
+    "usePublished": "Közzétett értékmegkötés használata…",
+    "detachConfirmTitle": "Értékmegkötés leválasztásának megerősítése",
+    "detachConfirmBody": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? A jelenlegi szabályok szerkeszthető helyi szabályként maradnak meg.",
+    "detachConfirmAction": "Kötés leválasztása",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "pickerTitle": "Közzétett értékmegkötés kiválasztása",
+    "searchLabel": "Közzétett értékmegkötések keresése",
+    "searchPlaceholder": "Értékmegkötések keresése név alapján",
+    "loading": "Betöltés…",
+    "bind": "Kötés",
+    "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
+    "versionsTitle": "Közzétett verzió kiválasztása",
+    "currentVersion": "Aktuális",
+    "useVersion": "Verzió használata",
+    "noVersions": "Nincs elérhető közzétett verzió.",
+    "incompatibleDefault": "A mező jelenlegi alapértelmezett értéke nem érvényes a(z) {{name}} szabályai szerint. Törli az alapértelmezett értéket a kötéshez?",
+    "clearDefaultAndBind": "Alapértelmezett törlése és kötés",
+    "errors": {
+      "searchFailed": "Az értékmegkötések keresése sikertelen.",
+      "loadFailed": "A kiválasztott értékmegkötés betöltése sikertelen.",
+      "versionsFailed": "Az értékmegkötés verzióinak betöltése sikertelen.",
+      "invalidArtifact": "A kiválasztott elem nem érvényes értékmegkötés.",
+      "publishedRequired": "Mezőhöz csak közzétett értékmegkötés köthető.",
+      "incompatibleType": "Ez az értékmegkötés adattípusa nem kompatibilis ezzel a mezővel."
+    }
   }
 }

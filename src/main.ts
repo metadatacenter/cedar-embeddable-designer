@@ -2,15 +2,18 @@ import { CSP_NONCE } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { createCustomElement } from '@angular/elements';
 import { CedarEmbeddableFieldDesignerElementComponent } from './app/element/cedar-embeddable-field-designer.element';
+import { CedarEmbeddableValueConstraintDesignerElementComponent } from './app/element/cedar-embeddable-value-constraint-designer.element';
 import { appConfig } from './app/app.config';
 import { CedarEmbeddableDesignerElementComponent } from './app/element/cedar-embeddable-designer.element';
 import {
   CED_CUSTOM_ELEMENT_NAME,
   CEFD_CUSTOM_ELEMENT_NAME,
+  CEVCD_CUSTOM_ELEMENT_NAME,
   CedarDesignerBootstrapState,
   bootstrapCedarDesignerOnce,
   createDesignerCustomElement,
   createFieldDesignerCustomElement,
+  createValueConstraintDesignerCustomElement,
   defineCustomElementOnce,
   resolveCspNonce,
 } from './app/custom-element';
@@ -53,7 +56,17 @@ bootstrapCedarDesignerOnce(
         customElements,
         CED_CUSTOM_ELEMENT_NAME,
       );
-      if (!definedField && !definedDesigner) {
+      const definedValueConstraint = defineCustomElementOnce(
+        () =>
+          createValueConstraintDesignerCustomElement(
+            createCustomElement(CedarEmbeddableValueConstraintDesignerElementComponent, {
+              injector: application.injector,
+            }),
+          ),
+        customElements,
+        CEVCD_CUSTOM_ELEMENT_NAME,
+      );
+      if (!definedField && !definedDesigner && !definedValueConstraint) {
         application.destroy();
       }
       return application;
@@ -63,5 +76,6 @@ bootstrapCedarDesignerOnce(
   () =>
     typeof customElements !== 'undefined' &&
     Boolean(customElements.get(CED_CUSTOM_ELEMENT_NAME)) &&
-    Boolean(customElements.get(CEFD_CUSTOM_ELEMENT_NAME)),
+    Boolean(customElements.get(CEFD_CUSTOM_ELEMENT_NAME)) &&
+    Boolean(customElements.get(CEVCD_CUSTOM_ELEMENT_NAME)),
 );

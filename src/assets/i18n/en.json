@@ -840,5 +840,111 @@
       "confirm": "Replace"
     },
     "hostArtifact": "The host returned something other than an artifact."
+  },
+  "valueConstraint": {
+    "label": "Value constraint designer",
+    "name": "Name",
+    "namePlaceholder": "Enter a value constraint name",
+    "description": "Description",
+    "descriptionPlaceholder": "Describe what values this constraint permits",
+    "versionBadge": "Version {{version}}",
+    "statusDraft": "Draft",
+    "statusPublished": "Published",
+    "datatypeFamily": "Datatype",
+    "families": {
+      "iri": "Controlled term",
+      "text": "Text",
+      "numeric": "Numeric",
+      "temporal": "Temporal",
+      "duration": "Duration",
+      "boolean": "Boolean"
+    },
+    "tabs": {
+      "label": "Value constraint sections",
+      "rules": "Rules",
+      "annotations": "Annotations",
+      "metadata": "Metadata & version",
+      "exchange": "Import / Export"
+    },
+    "pickerUnavailable": "Controlled-term search is unavailable because the term picker component is not loaded.",
+    "booleanNote": "This value constraint permits Boolean (true or false) values. Default value and requiredness are configured on each field.",
+    "errors": {
+      "nameRequired": "Enter a name for this value constraint.",
+      "emptyControlledTerms": "Select at least one controlled-term source."
+    },
+    "annotations": {
+      "key": "Annotation property",
+      "keyPlaceholder": "Property IRI or CURIE",
+      "kind": "Annotation value kind",
+      "literal": "Literal text",
+      "iri": "IRI reference",
+      "value": "Annotation value",
+      "valuePlaceholder": "Value or IRI",
+      "remove": "Remove",
+      "empty": "No annotations recorded.",
+      "add": "Add annotation"
+    },
+    "metadata": {
+      "id": "Identifier",
+      "unsaved": "Not yet saved",
+      "datatype": "Datatype",
+      "version": "Version",
+      "previousVersion": "Previous version",
+      "createdOn": "Created on",
+      "lastUpdatedOn": "Last updated on",
+      "none": "None",
+      "identifier": "Schema identifier",
+      "language": "Language",
+      "languagePlaceholder": "e.g. en"
+    },
+    "exchange": {
+      "json": "JSON format",
+      "yaml": "YAML format",
+      "copy": "Copy",
+      "copied": "Copied to clipboard.",
+      "download": "Download",
+      "unavailable": "Complete the required fields to generate JSON or YAML.",
+      "importLabel": "Import JSON or YAML",
+      "importPlaceholder": "Paste a CEDAR value-constraint document in JSON or YAML",
+      "importAction": "Import rules"
+    },
+    "switchDialog": {
+      "title": "Switch datatype?",
+      "body": "Switching to {{family}} clears the rules entered for the current datatype.",
+      "cancel": "Keep current datatype",
+      "confirm": "Switch datatype"
+    }
+  },
+  "valueConstraintBinding": {
+    "boundTo": "Bound to value constraint:",
+    "view": "View ↗",
+    "changeVersion": "Change version…",
+    "detach": "Detach",
+    "usePublished": "Use published value constraint…",
+    "detachConfirmTitle": "Confirm detaching value constraint",
+    "detachConfirmBody": "Detach this field from the published value constraint? Its current rules will be copied as editable inline rules.",
+    "detachConfirmAction": "Detach binding",
+    "cancel": "Cancel",
+    "close": "Close",
+    "pickerTitle": "Choose a published value constraint",
+    "searchLabel": "Search published value constraints",
+    "searchPlaceholder": "Search value constraints by name",
+    "loading": "Loading…",
+    "bind": "Bind",
+    "noMatches": "No compatible published value constraints found.",
+    "versionsTitle": "Choose a published version",
+    "currentVersion": "Current",
+    "useVersion": "Use version",
+    "noVersions": "No published versions available.",
+    "incompatibleDefault": "The field's current default value is not valid under {{name}}. Clear the default value to bind it?",
+    "clearDefaultAndBind": "Clear default and bind",
+    "errors": {
+      "searchFailed": "Could not search value constraints.",
+      "loadFailed": "Could not load the selected value constraint.",
+      "versionsFailed": "Could not load versions of this value constraint.",
+      "invalidArtifact": "The selected artifact is not a valid value constraint.",
+      "publishedRequired": "Only published value constraints can be bound to a field.",
+      "incompatibleType": "This value constraint's datatype is not compatible with this field."
+    }
   }
 }

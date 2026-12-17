@@ -27,12 +27,13 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// 2026-12-14: CED delegates constraint selection to CETP and retains default validation.
-// Measured 2,093,418 raw / 499,307 gzip and 1,970,765 raw / 406,164 gzip with host fonts.
-// Keep the tighter limits after removing the optional field conversion hooks.
+// 2026-12-16: add <cedar-embeddable-value-constraint-designer> (all 6 datatype families + JSON/YAML)
+// and field value-constraint binding UX (Bind, Provenance, Change version, Detach) with en/hu i18n.
+// Measured 2,125,313 raw / 531,467 gzip and 2,002,673 raw / 437,431 gzip with host fonts.
+// Move both raw ceilings by 40,000 bytes and both gzip ceilings by 32,000 bytes to preserve headroom.
 const LIMITS = {
-  [OUT]: { raw: 2_105_000, gzip: 508_000 },
-  [HOST_FONTS_OUT]: { raw: 1_983_000, gzip: 415_000 },
+  [OUT]: { raw: 2_145_000, gzip: 540_000 },
+  [HOST_FONTS_OUT]: { raw: 2_023_000, gzip: 447_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

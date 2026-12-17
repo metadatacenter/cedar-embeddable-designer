@@ -33,6 +33,7 @@ import {
   CedJsonObject,
   CedLanguage,
   CedValidationReport,
+  CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
@@ -138,6 +139,14 @@ export class CedarEmbeddableFieldDesignerElementComponent {
 
   @Input() set config(value: CedConfig | null) {
     this.configuration.apply(value);
+  }
+
+  @Input() set valueConstraintSource(source: CedValueConstraintSource | null) {
+    this.service.valueConstraintSource.set(source);
+  }
+
+  get hasDetachedBindings(): boolean {
+    return this.service.hasDetachedBindings();
   }
   /**
    * The language the field designer's own text is shown in: `'en'` or `'hu'`.

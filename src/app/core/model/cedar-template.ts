@@ -42,3 +42,25 @@ export type { AttributeValueFieldParent } from './cedar-model/reserved-names';
 
 export { NumericPolicy, JsonSourcePolicy, RegexChecks } from './cedar-model/value-policy';
 export { DurationPolicy } from './cedar-model/value-policy';
+export {
+  bindableFamilyForFieldType,
+  buildValueConstraint,
+  datatypeFamilyOf,
+  defaultDatatypeForFamily,
+  defaultGranularityForTemporal,
+  draftHasRules,
+  isDraftCompatibleWithFieldType,
+  isValueConstraintJson,
+  materializeValueConstraintToFieldPatch,
+  newValueConstraintDraft,
+  readValueConstraint,
+  resetDraftRulesForFamily,
+  validateValueConstraintArtifact,
+  valueConstraintToJson,
+  valueConstraintToYaml,
+} from './cedar-model/value-constraint';
+export type {
+  ValueConstraintAnnotation,
+  ValueConstraintDraft,
+  ValueConstraintFamilyId,
+} from './cedar-model/value-constraint';

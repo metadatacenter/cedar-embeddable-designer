@@ -11,6 +11,7 @@ import { AlternateQuestionsComponent } from '../alternate-questions/alternate-qu
 import { AnnotationsEditorComponent } from '../annotations-editor/annotations-editor.component';
 import { PropertyPickerComponent } from '../property-picker/property-picker.component';
 import { FieldDefaultValueComponent } from '../field-default-value/field-default-value.component';
+import { ValueConstraintBindingComponent } from '../value-constraint-binding/value-constraint-binding.component';
 import { VersionPanelComponent } from '../version-panel/version-panel.component';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -58,6 +59,7 @@ import { TemplateService } from '../../core/services/template.service';
     FieldDefaultValueComponent,
     PropertyPickerComponent,
     TranslatePipe,
+    ValueConstraintBindingComponent,
     VersionPanelComponent,
   ],
   templateUrl: './field-settings.component.html',

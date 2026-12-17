@@ -14,6 +14,7 @@ import {
   CedJsonObject,
   CedValidationIssue,
   CedRecoveryDraft,
+  CedValueConstraintSource,
 } from '../../ced-public-api';
 import { recoveryDocument } from '../model/recovery-document';
 import { hostFindings } from '../model/host-findings';
@@ -47,11 +48,15 @@ import { Injectable, signal, computed, inject, effect, DestroyRef } from '@angul
 import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
+  defaultValueError,
+  isDraftCompatibleWithFieldType,
+  materializeValueConstraintToFieldPatch,
   newElementIdentifier,
   newFieldIdentity,
   newTemplateIdentifier,
   readContainer,
   readField,
+  readValueConstraint,
   buildContainer,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
@@ -1092,6 +1097,7 @@ export class TemplateService {
     this.showPicker.set(null);
     this.session.replace(document);
     this.collapsedElements.set(new Set());
+    this.hasDetachedBindings.set(false);
     this.markSaved();
   }
 
@@ -1247,6 +1253,7 @@ export class TemplateService {
    * be written replaces nothing a host could merge, and its document reports why it cannot be saved.
    */
   recordLoaded(source: unknown, projection: () => unknown): void {
+    this.hasDetachedBindings.set(false);
     let shapes: ReturnType<typeof supersededShapes>;
     try {
       shapes = supersededShapes(source, projection());
@@ -1331,6 +1338,75 @@ export class TemplateService {
   }
 
   readonly childSource = signal<CedChildSource | null>(null);
+  readonly valueConstraintSource = signal<CedValueConstraintSource | null>(null);
+  readonly hasDetachedBindings = signal(false);
+
+  bindValueConstraint(
+    fieldId: number,
+    artifact: CedJsonObject,
+    options?: { clearDefault?: boolean },
+  ):
+    | { ok: true }
+    | { ok: false; reason: 'locked' | 'invalid' | 'incompatible-type' | 'incompatible-default'; message: string } {
+    if (this.definitionLocked(fieldId)) {
+      return { ok: false, reason: 'locked', message: this.i18n.t('errors.publishedReadOnly') };
+    }
+    const field = this.fieldOf(fieldId);
+    if (!field) {
+      return { ok: false, reason: 'invalid', message: this.i18n.t('errors.elementMissing') };
+    }
+    let parsed;
+    try {
+      parsed = readValueConstraint(artifact);
+    } catch {
+      return {
+        ok: false,
+        reason: 'invalid',
+        message: this.i18n.t('valueConstraintBinding.errors.invalidArtifact'),
+      };
+    }
+    if (parsed.status !== 'bibo:published' || !parsed.id || !parsed.version) {
+      return {
+        ok: false,
+        reason: 'invalid',
+        message: this.i18n.t('valueConstraintBinding.errors.publishedRequired'),
+      };
+    }
+    if (!isDraftCompatibleWithFieldType(parsed, field.type)) {
+      return {
+        ok: false,
+        reason: 'incompatible-type',
+        message: this.i18n.t('valueConstraintBinding.errors.incompatibleType'),
+      };
+    }
+    const patch = materializeValueConstraintToFieldPatch(parsed, field);
+    const candidate: Field = {
+      ...field,
+      ...patch,
+      ...(options?.clearDefault ? { defaultValue: { kind: 'none' } as FieldDefaultValue } : {}),
+    };
+    if (!options?.clearDefault && candidate.defaultValue.kind !== 'none') {
+      const defErr = defaultValueError(candidate, candidate.defaultValue, (k, p) => this.i18n.t(k, p));
+      if (defErr) {
+        return { ok: false, reason: 'incompatible-default', message: defErr };
+      }
+    }
+    this.fieldsFor(fieldId).update((prev) => prev.map((f) => (f.id === fieldId ? candidate : f)));
+    this.hostReport.set(null);
+    return { ok: true };
+  }
+
+  detachValueConstraint(fieldId: number): boolean {
+    if (this.definitionLocked(fieldId)) return false;
+    const field = this.fieldOf(fieldId);
+    if (!field?.valueConstraintBinding) return false;
+    this.fieldsFor(fieldId).update((prev) =>
+      prev.map((f) => (f.id === fieldId ? { ...f, valueConstraintBinding: undefined } : f)),
+    );
+    this.hasDetachedBindings.set(true);
+    this.hostReport.set(null);
+    return true;
+  }
   readonly childPicker = signal<{ targetId: number; position: number; type?: 'field' | 'element' } | null>(null);
   openChildPicker(
     targetId = this.session.active().id,

@@ -28,6 +28,7 @@ import {
   CedPreferences,
   CedPreferencesInput,
   CedValidationReport,
+  CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
@@ -134,6 +135,15 @@ export class CedarEmbeddableDesignerElementComponent {
   @Input() set childSource(source: CedChildSource | null) {
     this.service.childSource.set(source);
     this.service.childPicker.set(null);
+  }
+
+  @Input()
+  set valueConstraintSource(source: CedValueConstraintSource | null) {
+    this.service.valueConstraintSource.set(source);
+  }
+
+  get hasDetachedBindings(): boolean {
+    return this.service.hasDetachedBindings();
   }
 
   /**

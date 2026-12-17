@@ -68,5 +68,20 @@
     "file": "src/app/element/cedar-embeddable-field-designer.element.ts",
     "text": "CEDAR field designer recovery draft is missing field baseline.",
     "reason": "Thrown into the host's own code for a malformed restoreDraft argument, so it is a developer diagnostic."
+  },
+  {
+    "file": "src/app/core/model/cedar-model/value-constraint.ts",
+    "text": "A bound value constraint requires an id and version.",
+    "reason": "Internal invariant thrown only if a caller passes an unsaved draft to materializeValueConstraintToFieldPatch."
+  },
+  {
+    "file": "src/app/element/cedar-embeddable-value-constraint-designer.element.ts",
+    "text": "CEDAR value-constraint designer recovery draft is missing state.",
+    "reason": "Thrown into the host's own code for a malformed restoreDraft argument, so it is a developer diagnostic."
+  },
+  {
+    "file": "src/app/element/cedar-embeddable-value-constraint-designer.element.ts",
+    "text": "CEDAR value-constraint designer recovery draft is incomplete.",
+    "reason": "Thrown into the host's own code for a malformed restoreDraft argument, so it is a developer diagnostic."
   }
 ]

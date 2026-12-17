@@ -192,6 +192,9 @@
         [id]="'field-panel-' + field.id + '-' + valuesTab"
         [attr.aria-labelledby]="'field-tab-' + field.id + '-' + valuesTab"
       >
+        <div class="settings">
+          <app-value-constraint-binding [field]="field" />
+        </div>
         @if (fieldValues(); as valuesTemplate) {
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
         }

@@ -166,6 +166,7 @@ export interface ValueConstraintBinding {
   id: string;
   version: string;
   fieldType: string;
+  name?: string;
 }
 
 export interface ArtifactMetadata {
