@@ -214,7 +214,7 @@
   },
   "controlledTerms": {
     "constraints": "Controlled-term constraints",
-    "chooseConstraint": "Choose a vocabulary constraint",
+    "chooseConstraint": "Choose a constraint",
     "previewUnavailable": "Constraint preview needs the field editor.",
     "edit": "Select controlled-term constraints",
     "editButton": "Select",
@@ -232,7 +232,7 @@
   "defaultValue": {
     "boolean": { "none": "No default", "yes": "True", "no": "False" },
     "label": "Default value",
-    "constraintFirst": "Choose a vocabulary constraint before setting a default.",
+    "constraintFirst": "Choose a constraint before setting a default.",
     "pickerUnavailable": "Term picker is unavailable.",
     "editTerm": "Select default term",
     "edit": "Select",

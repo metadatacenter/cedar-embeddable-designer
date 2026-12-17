@@ -202,7 +202,7 @@ for (const [type, iri, authority] of authorities) {
 test('choosing an allowed term leaves the default visibly empty and absent from the saved schema', async ({ page }) => {
   const control = await openField(page, 'controlledTerms', {}, '?picker=stub');
   const notice = control.getByRole('status');
-  await expect(notice).toContainText('Choose a vocabulary constraint before setting a default');
+  await expect(notice).toContainText('Choose a constraint before setting a default');
   const controlBox = (await control.boundingBox())!;
   const noticeBox = (await notice.boundingBox())!;
   expect(noticeBox.x).toBeCloseTo(controlBox.x, 0);
@@ -590,7 +590,7 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
 
 test('an unfinished controlled-term field stays controlled when reopened', async ({ page }) => {
   const control = await openField(page, 'controlledTerms');
-  await expect(control.getByRole('status')).toContainText('Choose a vocabulary constraint');
+  await expect(control.getByRole('status')).toContainText('Choose a constraint');
   const before = await currentTemplate(page);
   expect(child(before, 'Value').properties).toHaveProperty('@id');
   await page.evaluate((template) => {

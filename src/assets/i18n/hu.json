@@ -214,7 +214,7 @@
   },
   "controlledTerms": {
     "constraints": "Kontrollált fogalmakra vonatkozó megkötések",
-    "chooseConstraint": "Válasszon szókészlet-megkötést",
+    "chooseConstraint": "Válasszon megkötést",
     "previewUnavailable": "A megkötés előnézetéhez a mezőszerkesztő szükséges.",
     "edit": "Kontrollált fogalmakra vonatkozó megkötések kiválasztása",
     "editButton": "Kiválasztás",
@@ -232,7 +232,7 @@
   "defaultValue": {
     "boolean": { "none": "Nincs alapértelmezés", "yes": "Igaz", "no": "Hamis" },
     "label": "Alapértelmezett érték",
-    "constraintFirst": "Az alapértelmezés megadása előtt válasszon szókészlet-megkötést.",
+    "constraintFirst": "Az alapértelmezés megadása előtt válasszon megkötést.",
     "pickerUnavailable": "A fogalomválasztó nem érhető el.",
     "editTerm": "Alapértelmezett fogalom kiválasztása",
     "edit": "Kiválasztás",
