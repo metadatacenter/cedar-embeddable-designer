@@ -10,6 +10,7 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
+  CedarFieldType,
   YamlTemplateElementReader,
   YamlTemplateReader,
   CedarWriters,
@@ -189,6 +190,43 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
 }
 
 /**
+ * A Boolean pin supplies just the datatype. For this export check only, the source
+ * proves that the same field and revision were resolved. Keep the parsed default,
+ * requiredness and all other attributes for the exact comparison below.
+ */
+function verifyBooleanPins(source: TemplateElement, parsed: TemplateElement): TemplateElement;
+function verifyBooleanPins(
+  source: Template | TemplateElement,
+  parsed: Template | TemplateElement,
+): Template | TemplateElement;
+function verifyBooleanPins(
+  source: Template | TemplateElement,
+  parsed: Template | TemplateElement,
+): Template | TemplateElement {
+  let result = parsed;
+  for (const info of parsed.getChildrenInfo().children) {
+    const before = source.getChild(info.name);
+    const after = parsed.getChild(info.name);
+    if (!before || !after) continue;
+    if (before instanceof TemplateElement && after instanceof TemplateElement) {
+      const nested = verifyBooleanPins(before, after);
+      if (nested !== after) result = result.withChild(nested, info);
+    } else if (
+      !(before instanceof TemplateElement) &&
+      !(after instanceof TemplateElement) &&
+      before.cedarFieldType === CedarFieldType.BOOLEAN &&
+      after.cedarFieldType === CedarFieldType.BOOLEAN &&
+      before.valueConstraintResolved &&
+      after.valueConstraintRef &&
+      before.valueConstraintRef?.equals(after.valueConstraintRef)
+    ) {
+      result = result.withChild(ModelCopies.withChanges(after, { valueConstraintResolved: true }), info);
+    }
+  }
+  return result;
+}
+
+/**
  * The template as YAML, or a refusal.
  *
  * The written YAML is read back and compared with the JSON, and a difference throws
@@ -229,7 +267,7 @@ export function templateToYaml(template: Template | TemplateElement): string {
         );
       return JSON.stringify(value);
     };
-    if (canonical(templateToJson(template)) !== canonical(templateToJson(restored))) {
+    if (canonical(templateToJson(template)) !== canonical(templateToJson(verifyBooleanPins(template, restored)))) {
       throw new LocalizedError(message('errors.yaml.lossy'));
     }
   }

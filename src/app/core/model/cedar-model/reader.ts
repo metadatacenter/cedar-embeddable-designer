@@ -160,6 +160,7 @@ function defaultOf(field: TemplateField): FieldDefaultValue {
   if (value instanceof Iri) return { kind: 'iri', iri: value.getValue() ?? '', label: null };
   if (typeof value === 'number' || ExactDecimal.isExact(value))
     return { kind: 'number', value: typeof value === 'number' ? value : String(value) };
+  if (typeof value === 'boolean' && descriptor.defaultKind === 'boolean') return { kind: 'boolean', value };
   if (typeof value === 'string' && descriptor.defaultKind === 'duration') return { kind: 'duration', value };
   if (typeof value === 'string')
     return descriptor.defaultKind === 'temporal' ? { kind: 'temporal', value } : { kind: 'literal', value };

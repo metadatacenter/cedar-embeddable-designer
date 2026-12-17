@@ -8,7 +8,7 @@
  *
  * Two axes, and they fail differently.
  *
- * The inventory axis asks which controls a card offers, for all twenty-six types,
+ * The inventory axis asks which controls a card offers, for all palette types,
  * against what the descriptor says the type accepts. A control offered where the
  * artifact cannot carry the value writes nothing and tells the author nothing; a
  * control missing where it could be carried is a parameter CEDAR supports and the
@@ -115,7 +115,10 @@ const CONTROLS: readonly Control[] = [
   },
   {
     name: 'default value',
-    find: (page) => card(page).locator('app-field-default-value, [data-setting=defaultValue] app-duration-input'),
+    find: (page) =>
+      card(page).locator(
+        'app-field-default-value, select[data-setting=defaultValue], [data-setting=defaultValue] app-duration-input',
+      ),
     expected: allowsDefault,
   },
   {
@@ -619,6 +622,22 @@ const LIFECYCLES: readonly Lifecycle[] = [
     restore: async (page) => setIn(page, 'Constraints', 'Unit of measure', ''),
   },
 
+  {
+    control: 'Boolean default',
+    paletteType: 'boolean',
+    set: async (page) => {
+      await disclosure(page, 'Constraints')
+        .getByRole('combobox', { name: 'Default value' })
+        .selectOption({ label: 'No' });
+    },
+    restore: async (page) => {
+      await disclosure(page, 'Constraints')
+        .getByRole('combobox', { name: 'Default value' })
+        .selectOption({ label: 'No default' });
+    },
+    read: (template) => constraints(template, 'Boolean')['defaultValue'],
+    whenSet: false,
+  },
   {
     control: 'duration endpoint',
     paletteType: 'duration',

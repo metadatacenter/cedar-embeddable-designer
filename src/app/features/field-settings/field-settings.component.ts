@@ -207,6 +207,16 @@ export class FieldSettingsComponent implements OnChanges {
     this.duration = { ...this.duration, [key]: value || null };
     this.service.updateFieldSettings(this.field.id, { duration: { ...this.duration } });
   }
+  get booleanDefault(): boolean | null {
+    const value = this.service.editingField(this.field).defaultValue;
+    return value.kind === 'boolean' ? value.value : null;
+  }
+
+  saveBooleanDefault(value: boolean | null) {
+    if (this.definitionLocked) return;
+    this.service.updateDefaultValue(this.field.id, value === null ? { kind: 'none' } : { kind: 'boolean', value });
+  }
+
   get durationDefault() {
     const value = this.service.editingField(this.field).defaultValue;
     return value.kind === 'duration' ? value.value : null;

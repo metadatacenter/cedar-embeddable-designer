@@ -139,6 +139,12 @@ export const FIELD_DESCRIPTORS: Record<string, FieldDescriptor> = {
     deployment: 'alwaysMultiple',
     options: (builder, label, selected) => (builder as MultipleChoiceListFieldBuilder).addListOption(label, selected),
   },
+  boolean: {
+    defaultKind: 'boolean',
+    cedarType: CedarFieldType.BOOLEAN,
+    build: () => CedarBuilders.booleanFieldBuilder(),
+    deployment: 'plain',
+  },
   duration: {
     defaultKind: 'duration',
     cedarType: CedarFieldType.DURATION,

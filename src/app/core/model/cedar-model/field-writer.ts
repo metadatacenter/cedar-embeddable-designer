@@ -38,6 +38,7 @@ import {
   StaticImageFieldBuilder,
   StaticYoutubeFieldBuilder,
   TemplateField,
+  BooleanFieldBuilder,
   DurationFieldBuilder,
   TemporalField,
   TemporalFieldBuilder,
@@ -242,7 +243,7 @@ function preserveBinding(built: TemplateField, field: Field): TemplateField {
   if (!binding) return built;
   if (
     binding.fieldType !== field.type ||
-    !['text', 'number', 'controlledTerms', 'date', 'time', 'duration'].includes(field.type)
+    !['text', 'number', 'controlledTerms', 'date', 'time', 'boolean', 'duration'].includes(field.type)
   ) {
     throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
   }
@@ -364,6 +365,9 @@ function buildField(field: Field): TemplateField {
         case 'duration':
         case 'temporal':
           (builder as FieldBuilder & { withDefaultValue(value: string): unknown }).withDefaultValue(value.value);
+          break;
+        case 'boolean':
+          (builder as BooleanFieldBuilder).withDefaultValue(value.value);
           break;
         case 'number':
           (builder as NumericFieldBuilder).withDefaultValue(value.value);

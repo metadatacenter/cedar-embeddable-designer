@@ -453,7 +453,22 @@
             <span class="default-label" [id]="'field-default-label-' + field.id">{{
               'defaultValue.label' | translate
             }}</span>
-            <app-field-default-value [field]="field" />
+            @if (field.type === 'boolean') {
+              <select
+                class="wide"
+                data-setting="defaultValue"
+                [attr.aria-labelledby]="'field-default-label-' + field.id"
+                [disabled]="definitionLocked"
+                [ngModel]="booleanDefault"
+                (ngModelChange)="saveBooleanDefault($event)"
+              >
+                <option [ngValue]="null">{{ 'defaultValue.boolean.none' | translate }}</option>
+                <option [ngValue]="true">{{ 'defaultValue.boolean.yes' | translate }}</option>
+                <option [ngValue]="false">{{ 'defaultValue.boolean.no' | translate }}</option>
+              </select>
+            } @else {
+              <app-field-default-value [field]="field" />
+            }
           </div>
         }
 

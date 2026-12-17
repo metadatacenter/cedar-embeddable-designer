@@ -124,6 +124,7 @@ export type FieldDefaultValue =
   | { kind: 'none' }
   | { kind: 'literal'; value: string }
   | { kind: 'number'; value: number | string }
+  | { kind: 'boolean'; value: boolean }
   | { kind: 'duration'; value: string }
   | { kind: 'temporal'; value: string }
   | { kind: 'iri'; iri: string; label: string | null }
@@ -281,6 +282,7 @@ export const FIELD_TYPES: Record<string, FieldTypeText> = {
   singleChoiceList: fieldType('fieldTypes.singleChoiceList.label', 'fieldTypes.singleChoiceList.preview'),
   multipleChoiceList: fieldType('fieldTypes.multipleChoiceList.label', 'fieldTypes.multipleChoiceList.preview'),
   date: fieldType('fieldTypes.date.label', 'fieldTypes.date.preview'),
+  boolean: fieldType('fieldTypes.boolean.label', 'fieldTypes.boolean.preview'),
   duration: fieldType('fieldTypes.duration.label', 'fieldTypes.duration.preview'),
   time: fieldType('fieldTypes.time.label', 'fieldTypes.time.preview'),
   email: fieldType('fieldTypes.email.label', 'fieldTypes.email.preview'),

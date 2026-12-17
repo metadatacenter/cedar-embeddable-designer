@@ -1,3 +1,4 @@
+import { CedLanguageService } from '../../i18n/ced-language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FieldSettingsComponent } from './field-settings.component';
 import { TemplateService } from '../../core/services/template.service';
@@ -346,4 +347,38 @@ it('opens an unmounted panel when revealing an invalid numeric constraint', asyn
   expect(fixture.componentInstance.expanded).toBe(true);
   expect(fixture.componentInstance.selectedTab).toBe(issue!.tab);
   expect(fixture.nativeElement.querySelector('[name="numericMin"]')).not.toBeNull();
+});
+
+it('labels all three Boolean choices, keeps No through translation and removes a cleared default', async () => {
+  const service = TestBed.inject(TemplateService);
+  service.templateName.set('Study');
+  service.addField('boolean', 0);
+  service.updateFieldName(service.fields()[0].id, 'Frozen');
+  const fixture = TestBed.createComponent(FieldSettingsComponent);
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  openSettings(fixture);
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const select = root.querySelector<HTMLSelectElement>('select[data-setting=defaultValue]')!;
+  const label = root.querySelector('#' + select.getAttribute('aria-labelledby'))!;
+  expect(label.textContent?.trim()).toBe('Default value');
+  const choices = () => Array.from(select.options, (option) => option.text);
+  expect(choices()).toEqual(['No default', 'Yes', 'No']);
+  expect(select.selectedIndex).toBe(0);
+  const choose = async (index: number) => {
+    select.selectedIndex = index;
+    select.dispatchEvent(new Event('change'));
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(service.validationReport().canSave).toBe(true);
+    return service.fields()[0].defaultValue;
+  };
+  expect(await choose(1)).toEqual({ kind: 'boolean', value: true });
+  expect(await choose(2)).toEqual({ kind: 'boolean', value: false });
+  TestBed.inject(CedLanguageService).setLanguage('hu');
+  fixture.detectChanges();
+  expect(choices()).toEqual(['Nincs alapértelmezés', 'Igen', 'Nem']);
+  expect(select.selectedIndex).toBe(2);
+  expect(await choose(0)).toEqual({ kind: 'none' });
 });

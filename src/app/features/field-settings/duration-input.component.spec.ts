@@ -69,6 +69,8 @@ it('rejects fractions without rounding, preserves long decimal seconds and appli
   const sign = group().querySelector('select')!;
   sign.value = '-';
   sign.dispatchEvent(new Event('change'));
+  edit('second', '01,500');
+  expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: '-PT1.5S' });
   edit('second', '0.250000000000000001');
   expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: '-PT0.250000000000000001S' });
   expect(service.validationReport().canSave).toBe(true);

@@ -42,7 +42,7 @@ const CONSTRAINT_VERSION = '1.2.0';
 const REFERENCE = ValueConstraintReference.of(CONSTRAINT_ID, CONSTRAINT_VERSION);
 
 /** The palette types whose builders accept a binding. */
-const BINDABLE = ['text', 'number', 'controlledTerms', 'date', 'time', 'duration'] as const;
+const BINDABLE = ['text', 'number', 'controlledTerms', 'date', 'time', 'boolean', 'duration'] as const;
 type BindableType = (typeof BINDABLE)[number];
 type BindableBuilder = TextFieldBuilder | NumericFieldBuilder | ControlledTermFieldBuilder;
 

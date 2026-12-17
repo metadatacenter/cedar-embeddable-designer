@@ -471,6 +471,7 @@ export type CedFieldType =
   | 'multipleChoiceList'
   | 'date'
   | 'time'
+  | 'boolean'
   | 'duration'
   | 'email'
   | 'link'

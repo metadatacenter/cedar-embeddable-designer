@@ -230,6 +230,7 @@
     "applyFailed": "A megkötéseket nem sikerült alkalmazni."
   },
   "defaultValue": {
+    "boolean": { "none": "Nincs alapértelmezés", "yes": "Igen", "no": "Nem" },
     "label": "Alapértelmezett érték",
     "constraintFirst": "Az alapértelmezés megadása előtt válasszon szókészlet-megkötést.",
     "pickerUnavailable": "A fogalomválasztó nem érhető el.",
@@ -473,6 +474,7 @@
       "label": "Többválasztós lista",
       "preview": "Több elem választása a listából"
     },
+    "boolean": { "label": "Logikai", "preview": "Igen / Nem" },
     "duration": { "label": "Időtartam", "preview": "1 nap, 2 óra" },
     "date": {
       "label": "Dátum",

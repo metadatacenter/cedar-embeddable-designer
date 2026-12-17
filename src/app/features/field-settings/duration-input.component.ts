@@ -160,23 +160,16 @@ export class DurationInputComponent implements OnChanges {
       this.invalidDraft.emit(JSON.stringify({ parts: this.parts, negative: this.negative }));
       return;
     }
-    let date = '',
-      time = '';
-    for (const unit of this.units) {
-      const text = this.parts[unit];
-      if (!text) continue;
-      const part = text.replace(',', '.').replace(/^\./, '0.').replace(/\.$/, '') + unit[0].toUpperCase();
-      if (unit === 'year' || unit === 'month' || unit === 'day') date += part;
-      else time += part;
-    }
-    const zero =
-      this.units.some((unit) => this.parts[unit]) &&
-      this.units.every((unit) => !this.parts[unit] || !/[1-9]/.test(this.parts[unit]!));
-    const literal = zero
-      ? 'PT0S'
-      : date || time
-        ? (this.negative ? '-P' : 'P') + date + (time ? 'T' + time : '')
-        : null;
+    const part = (unit: Unit) => (this.units.includes(unit) ? this.parts[unit]?.replace(',', '.') : undefined);
+    const literal = DurationPolicy.fromComponents({
+      negative: this.negative,
+      years: part('year'),
+      months: part('month'),
+      days: part('day'),
+      hours: part('hour'),
+      minutes: part('minute'),
+      seconds: part('second'),
+    });
     this.lastKey = this.key(literal);
     this.changed.emit(literal);
   }

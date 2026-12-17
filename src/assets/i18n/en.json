@@ -230,6 +230,7 @@
     "applyFailed": "Could not apply constraints."
   },
   "defaultValue": {
+    "boolean": { "none": "No default", "yes": "Yes", "no": "No" },
     "label": "Default value",
     "constraintFirst": "Choose a vocabulary constraint before setting a default.",
     "pickerUnavailable": "Term picker is unavailable.",
@@ -473,6 +474,7 @@
       "label": "Multi-select List",
       "preview": "Choose several from a list"
     },
+    "boolean": { "label": "Boolean", "preview": "Yes / No" },
     "duration": { "label": "Duration", "preview": "1 day, 2 hours" },
     "date": {
       "label": "Date",
