@@ -67,6 +67,9 @@ textarea {
   width: 230px;
   max-width: 100%;
 }
+select.wide {
+  @include authoring.compact-control;
+}
 
 @include settings-panel.identity;
 
