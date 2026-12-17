@@ -6,6 +6,111 @@ import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-te
 import { surfaceCases, checkSurface } from './surface-contracts.generated.mjs';
 const registry = JSON.parse(readFileSync(new URL('../../.ui-surfaces.json', import.meta.url), 'utf8'));
 const scenarios: Record<string, (page: Page) => Promise<void>> = {
+  'vc-switch-datatype': async (page) => {
+    await page.goto('/host.html');
+    await page.evaluate(async () => {
+      await customElements.whenDefined('cedar-embeddable-value-constraint-designer');
+      document.body.innerHTML = '';
+      const el = document.createElement('cedar-embeddable-value-constraint-designer') as any;
+      document.body.appendChild(el);
+      el.loadArtifact({
+        '@id': 'https://repo.metadatacenter.org/value-constraints/1',
+        '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+        'schema:schemaVersion': '1.7.0',
+        'schema:name': 'Specimen code',
+        'schema:description': 'Starts with SP-',
+        'pav:version': '0.0.1',
+        'bibo:status': 'bibo:draft',
+        _valueConstraints: { datatype: 'xsd:string', minLength: 6 },
+      });
+    });
+    const host = page.locator('cedar-embeddable-value-constraint-designer');
+    await host.getByRole('button', { name: 'Numeric', exact: true }).click();
+    await host.locator('dialog.vc-confirm-dialog[open]').waitFor();
+  },
+  'vc-bind-picker': async (page) => {
+    const d = await openDesigner(page);
+    await page.evaluate(() => {
+      const host = document.querySelector('cedar-embeddable-designer') as any;
+      host.valueConstraintSource = {
+        search: async () => ({
+          results: [
+            {
+              id: 'https://repo.metadatacenter.org/value-constraints/1',
+              name: 'Specimen code',
+              version: '1.0.0',
+              publicationStatus: 'bibo:published',
+              datatype: 'xsd:string',
+            },
+          ],
+        }),
+        load: async () => ({
+          '@id': 'https://repo.metadatacenter.org/value-constraints/1',
+          '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+          'schema:schemaVersion': '1.7.0',
+          'schema:name': 'Specimen code',
+          'schema:description': 'Starts with SP-',
+          'pav:version': '1.0.0',
+          'bibo:status': 'bibo:published',
+          _valueConstraints: { datatype: 'xsd:string', minLength: 6 },
+        }),
+        versions: async () => [],
+      };
+    });
+    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
+    await panel.getByRole('button', { name: /Use published value constraint/ }).click();
+    await panel.locator('dialog.vc-bind-picker-dialog[open]').waitFor();
+  },
+  'vc-version-picker': async (page) => {
+    const d = await openDesigner(page);
+    await page.evaluate(() => {
+      const host = document.querySelector('cedar-embeddable-designer') as any;
+      host.valueConstraintSource = {
+        search: async () => ({
+          results: [
+            {
+              id: 'https://repo.metadatacenter.org/value-constraints/1',
+              name: 'Specimen code',
+              version: '1.0.0',
+              publicationStatus: 'bibo:published',
+              datatype: 'xsd:string',
+            },
+          ],
+        }),
+        load: async () => ({
+          '@id': 'https://repo.metadatacenter.org/value-constraints/1',
+          '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+          'schema:schemaVersion': '1.7.0',
+          'schema:name': 'Specimen code',
+          'schema:description': 'Starts with SP-',
+          'pav:version': '1.0.0',
+          'bibo:status': 'bibo:published',
+          _valueConstraints: { datatype: 'xsd:string', minLength: 6 },
+        }),
+        versions: async () => [
+          {
+            id: 'https://repo.metadatacenter.org/value-constraints/1',
+            name: 'Specimen code',
+            version: '1.0.0',
+            publicationStatus: 'bibo:published',
+          },
+          {
+            id: 'https://repo.metadatacenter.org/value-constraints/2',
+            name: 'Specimen code',
+            version: '1.0.1',
+            publicationStatus: 'bibo:published',
+          },
+        ],
+      };
+    });
+    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
+    await panel.getByRole('button', { name: /Use published value constraint/ }).click();
+    const picker = panel.locator('dialog.vc-bind-picker-dialog[open]');
+    await picker.waitFor();
+    await picker.getByRole('button', { name: 'Bind', exact: true }).click();
+    await panel.getByRole('button', { name: /Change version/ }).click();
+    await panel.locator('dialog.vc-version-picker-dialog[open]').waitFor();
+  },
   'replace-origin': async (page) => {
     const d = await openDesigner(page);
     await page.evaluate(() => {

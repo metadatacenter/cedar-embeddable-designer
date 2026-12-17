@@ -656,6 +656,54 @@
         }
       ],
       "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.vc-switch-datatype",
+      "name": "Confirm value-constraint datatype switch",
+      "section": "Template Designer",
+      "contract": "dialog",
+      "scenario": "vc-switch-datatype",
+      "selector": "cedar-embeddable-value-constraint-designer dialog.vc-confirm-dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/element/cedar-embeddable-value-constraint-designer.element.html",
+          "anchor": "class=\"vc-confirm-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.vc-bind-picker",
+      "name": "Bind published value constraint",
+      "section": "Template Designer",
+      "contract": "dialog",
+      "scenario": "vc-bind-picker",
+      "selector": "app-value-constraint-binding dialog.vc-bind-picker-dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/value-constraint-binding/value-constraint-binding.component.html",
+          "anchor": "class=\"vc-binding-dialog vc-bind-picker-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.vc-version-picker",
+      "name": "Change bound value constraint version",
+      "section": "Template Designer",
+      "contract": "dialog",
+      "scenario": "vc-version-picker",
+      "selector": "app-value-constraint-binding dialog.vc-version-picker-dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/value-constraint-binding/value-constraint-binding.component.html",
+          "anchor": "class=\"vc-binding-dialog vc-version-picker-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
     }
   ]
 }

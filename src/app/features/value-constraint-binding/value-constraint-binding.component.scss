@@ -45,17 +45,17 @@
 
 .vc-action-btn,
 .vc-link-btn {
-  padding: 2px var(--cedar-space-2);
+  padding: var(--cedar-space-1) var(--cedar-space-2);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
-  background: var(--cedar-surface-raised, #fff);
+  background: var(--cedar-surface-raised);
   color: var(--cedar-text-primary);
   font: inherit;
   cursor: pointer;
   &.vc-action-primary {
     background: var(--cedar-color-primary);
     border-color: var(--cedar-color-primary);
-    color: var(--cedar-color-on-primary, #fff);
+    color: var(--cedar-color-on-primary);
   }
 }
 
@@ -80,7 +80,7 @@
 
 .vc-binding-error {
   margin: var(--cedar-space-1) 0;
-  color: var(--cedar-status-error-text, #8e1b1b);
+  color: var(--cedar-status-error-text);
 }
 
 .vc-binding-dialog {
@@ -88,6 +88,8 @@
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
   padding: var(--cedar-space-4);
+  background: var(--cedar-surface-raised);
+  color: var(--cedar-text-primary);
 }
 
 .vc-dialog-header {
@@ -131,6 +133,6 @@
 .vc-candidate-meta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--cedar-space-1);
   min-width: 0;
 }

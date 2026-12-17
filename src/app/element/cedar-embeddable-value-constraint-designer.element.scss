@@ -17,10 +17,10 @@
 .vc-validation-summary {
   margin-bottom: var(--cedar-space-3);
   padding: var(--cedar-space-2) var(--cedar-space-3);
-  border: 1px solid var(--cedar-status-error-border, #c62828);
+  border: 1px solid var(--cedar-status-error-text);
   border-radius: var(--cedar-radius);
-  background: var(--cedar-status-error-surface, #fdecea);
-  color: var(--cedar-status-error-text, #8e1b1b);
+  background: var(--cedar-status-error-surface);
+  color: var(--cedar-status-error-text);
   ul {
     margin: 0;
     padding-left: var(--cedar-space-4);
@@ -28,7 +28,7 @@
 }
 
 .vc-editor {
-  background: var(--cedar-surface-raised, #fff);
+  background: var(--cedar-surface-raised);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
 }
@@ -79,7 +79,7 @@
 .vc-badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--cedar-space-2);
+  padding: var(--cedar-space-1) var(--cedar-space-2);
   border-radius: var(--cedar-radius);
   font-size: var(--cedar-font-size-small);
   background: var(--cedar-surface-subtle);
@@ -113,7 +113,7 @@
   padding: var(--cedar-space-1) var(--cedar-space-3);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
-  background: var(--cedar-surface-raised, #fff);
+  background: var(--cedar-surface-raised);
   color: var(--cedar-text-primary);
   font: inherit;
   cursor: pointer;
@@ -121,10 +121,10 @@
   &.vc-btn-primary {
     background: var(--cedar-color-primary);
     border-color: var(--cedar-color-primary);
-    color: var(--cedar-color-on-primary, #fff);
+    color: var(--cedar-color-on-primary);
   }
   &:disabled {
-    opacity: 0.6;
+    opacity: var(--cedar-control-disabled-opacity);
     cursor: default;
   }
 }
@@ -156,7 +156,6 @@
 
 .vc-term-picker {
   display: block;
-  min-height: 26rem;
 }
 
 .vc-rule-grid {
@@ -266,13 +265,13 @@
     padding: var(--cedar-space-2);
     border: 1px solid tokens.$control-border-default;
     border-radius: var(--cedar-radius);
-    font-family: monospace;
+    font: inherit;
     font-size: var(--cedar-font-size-small);
   }
 }
 
 .vc-error {
-  color: var(--cedar-status-error-text, #8e1b1b);
+  color: var(--cedar-status-error-text);
   margin: 0;
 }
 
@@ -281,6 +280,8 @@
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
   padding: var(--cedar-space-4);
+  background: var(--cedar-surface-raised);
+  color: var(--cedar-text-primary);
   h3 {
     margin: 0 0 var(--cedar-space-2);
   }

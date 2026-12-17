@@ -58,7 +58,7 @@
   @if (pickerOpen()) {
     <dialog
       #pickerDialog
-      class="vc-binding-dialog"
+      class="vc-binding-dialog vc-bind-picker-dialog"
       [attr.aria-label]="'valueConstraintBinding.pickerTitle' | translate"
       (cancel)="closePicker()"
     >
@@ -122,7 +122,7 @@
   @if (versionsOpen()) {
     <dialog
       #versionsDialog
-      class="vc-binding-dialog"
+      class="vc-binding-dialog vc-version-picker-dialog"
       [attr.aria-label]="'valueConstraintBinding.versionsTitle' | translate"
       (cancel)="closeVersions()"
     >
