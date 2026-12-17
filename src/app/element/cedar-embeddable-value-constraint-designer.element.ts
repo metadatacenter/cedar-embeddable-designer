@@ -51,12 +51,17 @@ import { termPickerAvailable } from '../core/model/term-picker';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import { TerminologyService } from '../core/services/terminology.service';
 import { DurationInputComponent, durationUnits } from '../features/field-settings/duration-input.component';
+import { TemporalRulesComponent } from '../features/field-settings/temporal-rules.component';
 import { CedLanguageService } from '../i18n/ced-language.service';
 import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
+import { CountKeyPipe } from '../i18n/count-key.pipe';
+import { IconComponent } from '../shared/components/icon/icon.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
+import { publicationStatusLabel } from '../shared/publication-status';
+import { WrappingNameDirective } from '../shared/wrapping-name.directive';
 import { validateSchemaArtifact } from '../custom-element';
 
-type VcTab = 'rules' | 'annotations' | 'metadata' | 'exchange';
+type VcTab = 'rules' | 'annotations' | 'metadata' | 'version';
 
 const FAMILIES: readonly ValueConstraintFamilyId[] = ['iri', 'text', 'numeric', 'temporal', 'duration', 'boolean'];
 
@@ -66,7 +71,16 @@ const FAMILIES: readonly ValueConstraintFamilyId[] = ['iri', 'text', 'numeric', 
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.ShadowDom,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [FormsModule, FontRegistrar, DurationInputComponent, TranslatePipe],
+  imports: [
+    FormsModule,
+    FontRegistrar,
+    DurationInputComponent,
+    TemporalRulesComponent,
+    IconComponent,
+    WrappingNameDirective,
+    CountKeyPipe,
+    TranslatePipe,
+  ],
   providers: [...provideCedTranslations(), DesignerConfigService, TerminologyService],
   host: { '[class.ced-read-only]': 'locked()' },
   styleUrls: ['../../styles.css', '../../authoring.scss', './cedar-embeddable-value-constraint-designer.element.scss'],
@@ -80,6 +94,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
   readonly families = FAMILIES;
   readonly numericTypes = NUMERIC_TYPES;
   readonly durationUnits = durationUnits;
+  readonly publicationStatusLabel = publicationStatusLabel;
   readonly terminologyBaseUrl = this.terminology.baseUrl;
   readonly pickerAvailable = signal(termPickerAvailable());
 
@@ -88,6 +103,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
   private readonly hostReadOnly = signal(false);
   private readonly hostFindings = signal<CedHostFinding[]>([]);
   readonly nameTouched = signal(false);
+  readonly controlledTermsTouched = signal(false);
   readonly activeTab = signal<VcTab>('rules');
   readonly pendingFamilySwitch = signal<ValueConstraintFamilyId | null>(null);
   readonly durationDrafts = signal<Partial<Record<'minValue' | 'maxValue', string>>>({});
@@ -100,12 +116,9 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
 
   readonly locked = computed(() => this.hostReadOnly() || this.draft().status === 'bibo:published');
 
-  readonly temporalGranularityOptions = computed(() => {
+  readonly temporalDatatype = computed<TemporalSettings['type']>(() => {
     const dt = this.draft().datatype;
-    if (dt === 'xsd:date' || dt === 'xsd:time' || dt === 'xsd:dateTime') {
-      return temporalGranularities(dt);
-    }
-    return temporalGranularities('xsd:date');
+    return dt === 'xsd:date' || dt === 'xsd:time' || dt === 'xsd:dateTime' ? dt : 'xsd:date';
   });
 
   readonly serializedExport = computed(() => {
@@ -168,7 +181,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
         message: this.i18n.t('valueConstraint.errors.emptyControlledTerms'),
         severity: 'error',
         source: 'model',
-        shown: true,
+        shown: this.controlledTermsTouched(),
       });
     } else if (issues.every((issue) => issue.setting === 'name')) {
       try {
@@ -262,6 +275,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
     this.durationDrafts.set({});
     this.hostFindings.set([]);
     this.nameTouched.set(true);
+    this.controlledTermsTouched.set(true);
     this.pendingFamilySwitch.set(null);
     this.importError.set(null);
     this.activeTab.set(keepTab);
@@ -274,6 +288,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
     this.durationDrafts.set({});
     this.hostFindings.set([]);
     this.nameTouched.set(false);
+    this.controlledTermsTouched.set(false);
     this.pendingFamilySwitch.set(null);
     this.importError.set(null);
     this.activeTab.set('rules');
@@ -305,6 +320,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
 
   readonly validate = (): CedValidationReport => {
     this.nameTouched.set(true);
+    this.controlledTermsTouched.set(true);
     return this.validationReport;
   };
 
@@ -345,9 +361,14 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
     }
     this.draft.set(parsed.draft);
     this.baseline.set(parsed.baseline);
-    this.activeTab.set(parsed.activeTab ?? 'rules');
+    this.activeTab.set(
+      parsed.activeTab === 'annotations' || parsed.activeTab === 'metadata' || parsed.activeTab === 'version'
+        ? parsed.activeTab
+        : 'rules',
+    );
     this.durationDrafts.set({});
     this.nameTouched.set(true);
+    this.controlledTermsTouched.set(true);
   };
 
   @Output() artifactChange = new EventEmitter<CedJsonObject>();
@@ -422,6 +443,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
   private applyFamilyChange(family: ValueConstraintFamilyId): void {
     this.durationDrafts.set({});
     this.hostFindings.set([]);
+    this.controlledTermsTouched.set(false);
     this.draft.update((current) => resetDraftRulesForFamily(current, family));
   }
 
@@ -429,6 +451,7 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
     if (this.locked()) return;
     const detail = (event as CustomEvent<ControlledTermSet>).detail;
     if (!detail || !Array.isArray(detail.constraints)) return;
+    this.controlledTermsTouched.set(true);
     this.patchDraft({ controlledTermSet: JsonSourcePolicy.clone(detail) });
   }
 

@@ -16,20 +16,8 @@ const factors = { year: 12n, month: 1n, day: 86400n, hour: 3600n, minute: 60n, s
   template: `
     <fieldset [disabled]="locked">
       <legend>{{ label }}</legend>
-      <label
-        >{{ 'fieldSettings.duration.sign' | translate }}
-        <select
-          [disabled]="unrepresentable"
-          [value]="negative ? '-' : '+'"
-          (change)="negative = sign.value === '-'; emit()"
-          #sign
-        >
-          <option value="+">+</option>
-          <option value="-">−</option>
-        </select></label
-      >
       @for (unit of units; track unit) {
-        <label
+        <label class="unit-field"
           >{{ 'fieldSettings.duration.' + unit | translate }}
           <input
             type="text"
@@ -44,6 +32,17 @@ const factors = { year: 12n, month: 1n, day: 86400n, hour: 3600n, minute: 60n, s
           />
         </label>
       }
+      <label class="negative-check">
+        <input
+          type="checkbox"
+          spellcheck="false"
+          [disabled]="unrepresentable"
+          [checked]="negative"
+          (change)="negative = sign.checked; emit()"
+          #sign
+        />
+        {{ 'fieldSettings.duration.negative' | translate }}
+      </label>
     </fieldset>
     @if (invalid()) {
       <p role="alert">{{ 'fieldSettings.duration.invalid' | translate }}</p>
@@ -55,32 +54,54 @@ const factors = { year: 12n, month: 1n, day: 86400n, hour: 3600n, minute: 60n, s
   styles: [
     `
       @use '@org.metadatacenter/cedar-design-tokens/authoring';
+      @use '@org.metadatacenter/cedar-design-tokens/controls';
       :host {
         display: block;
-        margin-block: var(--cedar-space-2);
+        margin-top: var(--cedar-space-3);
       }
       legend,
-      label {
+      label.unit-field {
         @include authoring.label-text;
+      }
+      legend {
+        margin-bottom: var(--cedar-space-1);
       }
       fieldset {
         display: flex;
         flex-wrap: wrap;
+        align-items: end;
         gap: var(--cedar-space-2);
         padding: 0;
         border: 0;
         margin: 0;
         min-width: 0;
       }
-      label {
-        flex: 1 1 5rem;
+      label.unit-field {
+        display: flex;
+        flex-direction: column;
+        gap: var(--cedar-space-1);
+        flex: 0 0 auto;
+        width: 4.75rem;
         min-width: 0;
       }
-      input,
-      select {
+      label.unit-field input {
         width: 100%;
         box-sizing: border-box;
         @include authoring.compact-control;
+      }
+      label.negative-check {
+        display: inline-flex;
+        flex-direction: row;
+        align-items: center;
+        gap: var(--cedar-space-1);
+        min-height: var(--cedar-control-height, var(--cedar-control-height-default));
+        margin-left: var(--cedar-space-1);
+        @include controls.choice-text;
+      }
+      label.negative-check input {
+        width: auto;
+        min-height: 0;
+        @include controls.native-choice;
       }
     `,
   ],

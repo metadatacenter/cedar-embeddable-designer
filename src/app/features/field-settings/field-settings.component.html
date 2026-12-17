@@ -395,63 +395,21 @@
         @if (accepts('temporalPrecision')) {
           <div class="settings">
             <form (ngSubmit)="saveTemporal()" class="row">
-              <fieldset [attr.aria-invalid]="!!error" [disabled]="definitionLocked" class="settings-fields">
-                <label
-                  >{{ 'fieldSettings.temporal.type' | translate
-                  }}<select
-                    name="temporalType"
-                    [disabled]="!!field.valueConstraintBinding"
-                    [attr.aria-label]="'fieldSettings.temporal.type' | translate"
-                    [ngModel]="temporal.type"
-                    (ngModelChange)="changeTemporalType($event); saveTemporal()"
-                  >
-                    <option value="xsd:date">{{ 'fieldTypes.date.label' | translate }}</option>
-                    <option value="xsd:time">{{ 'fieldTypes.time.label' | translate }}</option>
-                    <option value="xsd:dateTime">{{ 'fieldTypes.dateTime.label' | translate }}</option>
-                  </select></label
-                >
-                <label
-                  >{{ 'fieldSettings.temporal.precision' | translate
-                  }}<select
-                    name="granularity"
-                    [disabled]="!!field.valueConstraintBinding && !field.legacyTemporal"
-                    [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
-                    [(ngModel)]="temporal.granularity"
-                    (ngModelChange)="saveTemporal()"
-                  >
-                    @for (value of granularities; track value) {
-                      <option [value]="value">{{ 'fieldSettings.temporal.granularity.' + value | translate }}</option>
-                    }
-                  </select></label
-                >
-                @if (temporal.type !== 'xsd:date') {
-                  <label
-                    >{{ 'fieldSettings.temporal.timeFormat' | translate
-                    }}<select
-                      name="timeFormat"
-                      [attr.aria-label]="'fieldSettings.temporal.timeFormat' | translate"
-                      [(ngModel)]="temporal.inputTimeFormat"
-                      (ngModelChange)="saveTemporal()"
-                    >
-                      <option [ngValue]="null">{{ 'fieldSettings.temporal.defaultFormat' | translate }}</option>
-                      <option value="12h">{{ 'fieldSettings.temporal.twelveHour' | translate }}</option>
-                      <option value="24h">{{ 'fieldSettings.temporal.twentyFourHour' | translate }}</option>
-                    </select></label
-                  >
-                  <label class="check"
-                    ><input
-                      spellcheck="false"
-                      type="checkbox"
-                      name="timezone"
-                      [disabled]="
-                        (!!field.valueConstraintBinding && !field.legacyTemporal) || temporal.granularity === 'day'
-                      "
-                      [(ngModel)]="temporal.timezoneEnabled"
-                      (ngModelChange)="saveTemporal()"
-                    />{{ 'fieldSettings.temporal.showTimezone' | translate }}</label
-                  >
-                }
-              </fieldset>
+              <app-temporal-rules
+                [type]="temporal.type"
+                [granularity]="temporal.granularity"
+                [timezoneEnabled]="!!temporal.timezoneEnabled"
+                [showTimeFormat]="true"
+                [inputTimeFormat]="temporal.inputTimeFormat ?? null"
+                [locked]="definitionLocked"
+                [typeLocked]="!!field.valueConstraintBinding"
+                [precisionLocked]="!!field.valueConstraintBinding && !field.legacyTemporal"
+                [invalid]="!!error"
+                (typeChange)="changeTemporalType($event); saveTemporal()"
+                (granularityChange)="temporal.granularity = $event; saveTemporal()"
+                (timeFormatChange)="temporal.inputTimeFormat = $event; saveTemporal()"
+                (timezoneChange)="temporal.timezoneEnabled = $event; saveTemporal()"
+              />
             </form>
             @if (error) {
               <p role="alert">{{ error }}</p>

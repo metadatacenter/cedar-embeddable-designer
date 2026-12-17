@@ -1,5 +1,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/tokens';
+@use '../../shared/dialog-style';
 
 :host {
   display: block;
@@ -84,12 +85,11 @@
 }
 
 .vc-binding-dialog {
-  width: min(34rem, 90vw);
-  border: 1px solid var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-  padding: var(--cedar-space-4);
-  background: var(--cedar-surface-raised);
-  color: var(--cedar-text-primary);
+  @include dialog-style.surface;
+  width: min(34rem, calc(100vw - var(--cedar-space-6)));
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .vc-dialog-header {

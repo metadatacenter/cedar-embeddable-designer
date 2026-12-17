@@ -44,8 +44,8 @@ it.each([
   ['minute', 'minute', ['minute'], ['90'], 'PT90M'],
 ] as const)('authors and clears the %s to %s layout', (first, last, units, values, literal) => {
   const { group, edit, service } = setup(first, last);
-  const controls = [...group().querySelectorAll<HTMLInputElement>('select,input')];
-  expect(controls.map((c) => c.dataset['unit'] ?? 'sign')).toEqual(['sign', ...units]);
+  const controls = [...group().querySelectorAll<HTMLInputElement>('input')];
+  expect(controls.map((c) => c.dataset['unit'] ?? 'negative')).toEqual([...units, 'negative']);
   expect(controls.every((c) => c.labels?.length && c.tabIndex === 0)).toBe(true);
   units.forEach((unit, i) => edit(unit, values[i]));
   expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: literal });
@@ -66,9 +66,9 @@ it('rejects fractions without rounding, preserves long decimal seconds and appli
     expect(service.validationReport().canSave).toBe(false);
     edit(unit, '');
   }
-  const sign = group().querySelector('select')!;
-  sign.value = '-';
-  sign.dispatchEvent(new Event('change'));
+  const negative = group().querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+  negative.checked = true;
+  negative.dispatchEvent(new Event('change'));
   edit('second', '01,500');
   expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: '-PT1.5S' });
   edit('second', '0.250000000000000001');

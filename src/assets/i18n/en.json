@@ -247,9 +247,9 @@
     "termNotPermitted": "This term is not permitted by the field constraints.",
     "termCheckFailed": "Could not check the term against the field constraints.",
     "temporal": {
-      "pattern": "Enter a default matching the temporal type and precision.",
+      "pattern": "Enter a default matching the temporal type and granularity.",
       "date": "Enter a valid calendar date for the default.",
-      "precision": "The default must match the selected precision.",
+      "precision": "The default must match the selected granularity.",
       "time": "Enter a valid time for the default.",
       "timezoneDisabled": "Enable Show timezone or remove the timezone from the default.",
       "offset": "Enter a timezone offset between −14:00 and +14:00."
@@ -288,7 +288,7 @@
       "defaultOutsideRange": "The default is outside the minimum and maximum. Change or clear it first."
     },
     "temporal": {
-      "precisionIncompatible": "The selected precision is incompatible with the temporal datatype."
+      "precisionIncompatible": "The selected granularity is incompatible with the temporal type."
     },
     "text": {
       "lengths": "Text lengths must be nonnegative numbers, with minimum no greater than maximum.",
@@ -380,9 +380,10 @@
       "coarsestGranularity": "Coarsest granularity",
       "finestGranularity": "Finest granularity",
       "unrestricted": "Unrestricted",
-      "minValue": "Minimum value",
-      "maxValue": "Maximum value",
+      "minValue": "Minimum duration",
+      "maxValue": "Maximum duration",
       "sign": "Sign",
+      "negative": "Negative",
       "year": "Years",
       "month": "Months",
       "day": "Days",
@@ -405,7 +406,7 @@
       "regexPlaceholder": "e.g., ^[A-Z]+$"
     },
     "numeric": {
-      "datatype": "Datatype",
+      "datatype": "Value constraint type",
       "min": "Minimum value",
       "max": "Maximum value",
       "decimalPlaces": "Decimal places",
@@ -414,14 +415,14 @@
     },
     "temporal": {
       "type": "Temporal type",
-      "precision": "Precision",
+      "precision": "Granularity",
       "granularity": {
-        "year": "year",
-        "month": "month",
-        "day": "day",
-        "hour": "hour",
-        "minute": "minute",
-        "second": "second",
+        "year": "Year",
+        "month": "Month",
+        "day": "Day",
+        "hour": "Hour",
+        "minute": "Minute",
+        "second": "Second",
         "decimalSecond": "Fractional second"
       },
       "timeFormat": "Time format",
@@ -722,7 +723,7 @@
   "tabs": {
     "configuration": "Configuration",
     "display": "Presentation",
-    "constraints": "Constraints",
+    "constraints": "Constraint",
     "content": "Content",
     "annotations": "Annotations",
     "fieldMetadata": "Metadata",
@@ -843,6 +844,7 @@
   },
   "valueConstraint": {
     "label": "Value constraint designer",
+    "typeLabel": "Value Constraint",
     "name": "Name",
     "namePlaceholder": "Enter a value constraint name",
     "description": "Description",
@@ -850,7 +852,7 @@
     "versionBadge": "Version {{version}}",
     "statusDraft": "Draft",
     "statusPublished": "Published",
-    "datatypeFamily": "Datatype",
+    "datatypeFamily": "Value constraint type",
     "families": {
       "iri": "Controlled term",
       "text": "Text",
@@ -861,13 +863,14 @@
     },
     "tabs": {
       "label": "Value constraint sections",
-      "rules": "Rules",
+      "rules": "Constraint",
       "annotations": "Annotations",
-      "metadata": "Metadata & version",
+      "metadata": "Metadata",
+      "version": "Version",
       "exchange": "Import / Export"
     },
     "pickerUnavailable": "Controlled-term search is unavailable because the term picker component is not loaded.",
-    "booleanNote": "This value constraint permits Boolean (true or false) values. Default value and requiredness are configured on each field.",
+    "booleanNote": "This value constraint permits Boolean (true or false) values. A default value can be configured at the field level.",
     "errors": {
       "nameRequired": "Enter a name for this value constraint.",
       "emptyControlledTerms": "Select at least one controlled-term source."
@@ -887,7 +890,7 @@
     "metadata": {
       "id": "Identifier",
       "unsaved": "Not yet saved",
-      "datatype": "Datatype",
+      "datatype": "Value constraint type",
       "version": "Version",
       "previousVersion": "Previous version",
       "createdOn": "Created on",
@@ -909,10 +912,10 @@
       "importAction": "Import rules"
     },
     "switchDialog": {
-      "title": "Switch datatype?",
-      "body": "Switching to {{family}} clears the rules entered for the current datatype.",
-      "cancel": "Keep current datatype",
-      "confirm": "Switch datatype"
+      "title": "Switch value constraint type?",
+      "body": "Switching to {{family}} clears the rules entered for the current value constraint type.",
+      "cancel": "Keep current type",
+      "confirm": "Switch value constraint type"
     }
   },
   "valueConstraintBinding": {
@@ -944,7 +947,7 @@
       "versionsFailed": "Could not load versions of this value constraint.",
       "invalidArtifact": "The selected artifact is not a valid value constraint.",
       "publishedRequired": "Only published value constraints can be bound to a field.",
-      "incompatibleType": "This value constraint's datatype is not compatible with this field."
+      "incompatibleType": "This value constraint type is not compatible with this field."
     }
   }
 }

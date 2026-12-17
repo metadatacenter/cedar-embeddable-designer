@@ -114,7 +114,7 @@ export function newValueConstraintDraft(family: ValueConstraintFamilyId = 'iri')
     id: null,
     name: '',
     description: '',
-    version: null,
+    version: '0.0.1',
     status: 'bibo:draft',
     previousVersion: null,
     derivedFrom: null,
@@ -441,7 +441,7 @@ export function buildValueConstraint(draft: ValueConstraintDraft): ValueConstrai
     .withLanguage(draft.language.trim() || null)
     .withDatatype(draft.datatype);
 
-  if (draft.version) builder.withVersion(draft.version);
+  builder.withVersion(draft.version || '0.0.1');
   if (draft.status) builder.withStatus(draft.status);
 
   if (Object.keys(draft.prefixes).length > 0) {

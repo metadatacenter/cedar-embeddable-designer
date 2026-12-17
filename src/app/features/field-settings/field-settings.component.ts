@@ -1,4 +1,5 @@
 import { DurationInputComponent, durationUnits } from './duration-input.component';
+import { TemporalRulesComponent } from './temporal-rules.component';
 import { WrappingNameDirective } from '../../shared/wrapping-name.directive';
 import { isBlank } from '../../core/model/cedar-model/text-policy';
 import { JsonSourcePolicy } from '../../core/model/cedar-template';
@@ -37,7 +38,6 @@ import {
   allowsDefault,
   allowsMultiple,
   allowsStatus,
-  bindableFamilyForFieldType,
   descriptorOf,
   FieldParameter,
   fieldArtifactMetadata,
@@ -50,6 +50,7 @@ import { TemplateService } from '../../core/services/template.service';
   selector: 'app-field-settings',
   imports: [
     DurationInputComponent,
+    TemporalRulesComponent,
     NgTemplateOutlet,
     WrappingNameDirective,
     IconComponent,
@@ -150,12 +151,7 @@ export class FieldSettingsComponent implements OnChanges {
     return this.service.definitionLocked(this.field.id);
   }
   get showValueConstraintBinding(): boolean {
-    return (
-      Boolean(this.field.valueConstraintBinding) ||
-      (!this.definitionLocked &&
-        Boolean(this.service.valueConstraintSource()) &&
-        Boolean(bindableFamilyForFieldType(this.field.type)))
-    );
+    return Boolean(this.field.valueConstraintBinding);
   }
   /** Whether its placement in the parent is locked: it is inside a published element. */
   get placementLocked(): boolean {
