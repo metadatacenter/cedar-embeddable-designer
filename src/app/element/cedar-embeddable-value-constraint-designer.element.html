@@ -382,7 +382,7 @@
           <dt>{{ 'valueConstraint.metadata.id' | translate }}</dt>
           <dd>{{ draft().id || ('valueConstraint.metadata.unsaved' | translate) }}</dd>
           <dt>{{ 'valueConstraint.metadata.datatype' | translate }}</dt>
-          <dd>{{ draft().datatype }}</dd>
+          <dd>{{ 'valueConstraint.families.' + draft().family | translate }}</dd>
           <dt>{{ 'valueConstraint.metadata.createdOn' | translate }}</dt>
           <dd>{{ draft().createdOn || ('valueConstraint.metadata.none' | translate) }}</dd>
           <dt>{{ 'valueConstraint.metadata.lastUpdatedOn' | translate }}</dt>
