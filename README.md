@@ -169,7 +169,7 @@ number precision. Use the model library's `JsonSourcePolicy.stringify` for a
 JSON request body; ordinary `JSON.stringify` is not the exact-number serializer.
 [Artifacts and Validation](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-designer/artifacts-and-validation/)
 includes a serialization example, server findings, merged-payload validation,
-save-response handling, and recovery through `captureDraft()` and `restoreDraft()`.
+and save-response handling.
 
 Set `readOnly = true` for inspection without edits. Published definitions remain
 locked independently of the host flag. Local validation complements server

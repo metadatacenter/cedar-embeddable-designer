@@ -134,7 +134,7 @@ describe('CedarEmbeddableValueConstraintDesignerElementComponent', () => {
     expect(comp.draft().family).toBe('text');
   });
 
-  it('supports annotations, recovery drafts, and YAML import', () => {
+  it('supports annotations and YAML import', () => {
     const fixture = createComponent();
     const comp = fixture.componentInstance;
 
@@ -144,10 +144,6 @@ describe('CedarEmbeddableValueConstraintDesignerElementComponent', () => {
     comp.updateAnnotation(0, { name: 'rdfs:comment', kind: 'literal', value: 'Yes or no' });
     expect(comp.canSave).toBe(true);
     expect(comp.isDirty).toBe(true);
-
-    const recovery = comp.captureDraft();
-    comp.newArtifact('text');
-    comp.restoreDraft(recovery);
     expect(comp.draft().name).toBe('Flag');
     expect(comp.draft().annotations).toHaveLength(1);
 

@@ -1,5 +1,5 @@
 import { JsonSourcePolicy } from '../core/model/cedar-template';
-import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
+import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
   booleanAttribute,
@@ -193,8 +193,6 @@ export class CedarEmbeddableDesignerElementComponent {
   readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
     this.service.loadTemplate(source, options?.preserveView);
   readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
-  readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
-  readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
   get isDirty(): boolean {
     return this.service.isDirty() || this.service.validationReport().issues.some((issue) => issue.source === 'draft');
   }

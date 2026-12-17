@@ -25,7 +25,6 @@ import {
   CedJsonObject,
   CedLanguage,
   CedLoadOptions,
-  CedRecoveryDraft,
   CedValidationIssue,
   CedValidationReport,
   CedValueConstraintFamily,
@@ -334,41 +333,6 @@ export class CedarEmbeddableValueConstraintDesignerElementComponent {
     }
     this.activeTab.set('rules');
     return true;
-  };
-
-  readonly captureDraft = (): CedRecoveryDraft => ({
-    format: 'cedar-designer-draft',
-    version: 1,
-    kind: 'value-constraint',
-    state: JsonSourcePolicy.stringify({
-      draft: this.draft(),
-      baseline: this.baseline(),
-      activeTab: this.activeTab(),
-    }),
-  });
-
-  readonly restoreDraft = (recovery: CedRecoveryDraft): void => {
-    if (!recovery || typeof recovery.state !== 'string') {
-      throw new Error('CEDAR value-constraint designer recovery draft is missing state.');
-    }
-    const parsed = JsonSourcePolicy.parse(recovery.state) as {
-      draft?: ValueConstraintDraft;
-      baseline?: string;
-      activeTab?: VcTab;
-    };
-    if (!parsed.draft || typeof parsed.baseline !== 'string') {
-      throw new Error('CEDAR value-constraint designer recovery draft is incomplete.');
-    }
-    this.draft.set(parsed.draft);
-    this.baseline.set(parsed.baseline);
-    this.activeTab.set(
-      parsed.activeTab === 'annotations' || parsed.activeTab === 'metadata' || parsed.activeTab === 'version'
-        ? parsed.activeTab
-        : 'rules',
-    );
-    this.durationDrafts.set({});
-    this.nameTouched.set(true);
-    this.controlledTermsTouched.set(true);
   };
 
   @Output() artifactChange = new EventEmitter<CedJsonObject>();

@@ -1,6 +1,6 @@
 import { LiveRegionComponent } from '../shared/components/live-region/live-region.component';
 import { JsonSourcePolicy } from '../core/model/cedar-template';
-import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
+import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
@@ -228,25 +228,6 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       this.service.validationReport().issues.some((issue) => issue.source === 'draft')
     );
   }
-  readonly captureDraft = (): CedRecoveryDraft => {
-    const draft = this.service.captureDraft();
-    return {
-      ...draft,
-      state: JsonSourcePolicy.stringify({ ...JsonSourcePolicy.parse(draft.state), fieldBaseline: this.baseline() }),
-    };
-  };
-  readonly restoreDraft = (draft: CedRecoveryDraft): void => {
-    if (!draft || typeof draft.state !== 'string') {
-      throw new Error('CEDAR field designer recovery draft is missing state.');
-    }
-    const { fieldBaseline } = JsonSourcePolicy.parse(draft.state);
-    if (typeof fieldBaseline !== 'string') {
-      throw new Error('CEDAR field designer recovery draft is missing field baseline.');
-    }
-    this.service.restoreDraft(draft);
-    this.baseline.set(fieldBaseline);
-    this.choosingType.set(false);
-  };
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }

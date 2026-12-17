@@ -124,8 +124,6 @@ export function createDesignerCustomElement<T>(base: NgElementConstructor<T>): C
     {
       loadArtifact: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'newArtifact'),
-      captureDraft: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'captureDraft'),
-      restoreDraft: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'restoreDraft'),
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,
@@ -146,8 +144,6 @@ export function createFieldDesignerCustomElement<T>(base: NgElementConstructor<T
     {
       loadArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'newArtifact'),
-      captureDraft: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'captureDraft'),
-      restoreDraft: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'restoreDraft'),
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,
@@ -167,8 +163,6 @@ export function createValueConstraintDesignerCustomElement<T>(base: NgElementCon
     {
       loadArtifact: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'newArtifact'),
-      captureDraft: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'captureDraft'),
-      restoreDraft: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'restoreDraft'),
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,

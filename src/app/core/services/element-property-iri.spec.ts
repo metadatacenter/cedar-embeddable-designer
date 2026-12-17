@@ -162,13 +162,6 @@ describe('an element property IRI', () => {
     expect(iriAt(saved(), ['Group'])).toBe(P_GROUP);
   });
 
-  it('survives capturing and restoring a recovery draft', () => {
-    const draft = service.captureDraft();
-    service.resetTemplate();
-    service.restoreDraft(draft);
-    expect(iriAt(saved(), ['Group'])).toBe(P_GROUP);
-  });
-
   it('survives replacing the element with a stored version, published or draft', () => {
     const id = byKey('Group').id;
     service.replaceChildren([{ id, type: 'element', artifact: elementJson('Group', '1.3.0', 'bibo:published') }]);
