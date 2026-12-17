@@ -37,6 +37,7 @@ import {
   allowsDefault,
   allowsMultiple,
   allowsStatus,
+  bindableFamilyForFieldType,
   descriptorOf,
   FieldParameter,
   fieldArtifactMetadata,
@@ -147,6 +148,14 @@ export class FieldSettingsComponent implements OnChanges {
   /** Whether the field's own definition is locked: it is published, or inside a published element. */
   get definitionLocked(): boolean {
     return this.service.definitionLocked(this.field.id);
+  }
+  get showValueConstraintBinding(): boolean {
+    return (
+      Boolean(this.field.valueConstraintBinding) ||
+      (!this.definitionLocked &&
+        Boolean(this.service.valueConstraintSource()) &&
+        Boolean(bindableFamilyForFieldType(this.field.type)))
+    );
   }
   /** Whether its placement in the parent is locked: it is inside a published element. */
   get placementLocked(): boolean {
