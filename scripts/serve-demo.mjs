@@ -59,7 +59,7 @@ const files = new Set([
   'local-child-source.js',
   'cedar-embeddable-designer.js',
   'cedar-embeddable-editor.js',
-  'cedar-embeddable-term-picker.js',
+  'cedar-embeddable-value-constraint-designer.js',
 ]);
 createServer(async (request, response) => {
   const allowedHosts = [`localhost:${port}`, `127.0.0.1:${port}`];

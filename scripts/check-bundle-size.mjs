@@ -27,13 +27,12 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// 2026-12-16: add <cedar-embeddable-value-constraint-designer> (all 6 datatype families + JSON/YAML)
-// and field value-constraint binding UX (Bind, Provenance, Change version, Detach) with en/hu i18n.
-// Measured 2,125,313 raw / 531,467 gzip and 2,002,673 raw / 437,431 gzip with host fonts.
-// Move both raw ceilings by 40,000 bytes and both gzip ceilings by 32,000 bytes to preserve headroom.
+// 2026-12-17: extracted <cedar-embeddable-value-constraint-designer> to standalone CEVCD package;
+// retained field value-constraint binding UX (Bind, Provenance, Change version, Detach).
+// Measured 2,042,877 raw / 513,264 gzip and 1,920,237 raw / 419,127 gzip with host fonts.
 const LIMITS = {
-  [OUT]: { raw: 2_145_000, gzip: 540_000 },
-  [HOST_FONTS_OUT]: { raw: 2_023_000, gzip: 447_000 },
+  [OUT]: { raw: 2_070_000, gzip: 526_000 },
+  [HOST_FONTS_OUT]: { raw: 1_948_000, gzip: 433_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

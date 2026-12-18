@@ -27,11 +27,11 @@ the host.
 CEDAR provides three components for designing templates, choosing vocabularies,
 and collecting metadata:
 
-| Component                                                                                                            | Role                                                                                                                                                          |
-| -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [CEDAR Embeddable Designer (CED)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-designer/)        | Authors templates and reusable elements, including their fields, structure, constraints, and defaults. The included Field Designer authors standalone fields. |
-| [CEDAR Embeddable Term Picker (CETP)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-term-picker/) | Searches vocabularies and selects field constraints and default terms during authoring. It also supports ontology-property selection.                         |
-| [CEDAR Embeddable Editor (CEE)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-editor/)            | Renders a template for metadata entry or read-only display and returns the resulting metadata instance.                                                       |
+| Component                                                                                                                                         | Role                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [CEDAR Embeddable Designer (CED)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-designer/)                                     | Authors templates and reusable elements, including their fields, structure, constraints, and defaults. The included Field Designer authors standalone fields.                                |
+| [CEDAR Embeddable Value Constraint Designer (CEVCD)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-value-constraint-designer/) | Authors reusable value constraints and exports the sibling `<cedar-embeddable-term-picker>` for searching vocabularies, selecting field constraints, default terms, and ontology properties. |
+| [CEDAR Embeddable Editor (CEE)](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-editor/)                                         | Renders a template for metadata entry or read-only display and returns the resulting metadata instance.                                                                                      |
 
 An author designs a template in CED and uses its embedded Term Picker to define
 the vocabularies a field draws from. The host stores the template and supplies
@@ -44,11 +44,11 @@ the host loads the sibling bundles and configures their services, then CED
 manages its embedded preview and pickers. Authentication, template version
 choices, and saving remain the host's responsibility.
 
-Applications can use CETP independently for vocabulary selection. A host filling
+Applications can use CEVCD independently for value-constraint authoring and vocabulary selection. A host filling
 an existing template needs only CEE, whose controlled-term fields perform their
 own lookup through the configured terminology service. See
-[Your First Embedded Term Picker](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-term-picker/first-picker/)
-for standalone vocabulary selection and
+[Your First Embedded Value Constraint Designer](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-value-constraint-designer/first-designer/)
+for standalone value-constraint and vocabulary selection and
 [Your First Embedded Editor](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-editor/first-editor/)
 for collecting metadata from a finished template.
 
@@ -89,13 +89,13 @@ Install the sibling components for form preview, default-value controls, and
 vocabulary selection:
 
 ```shell
-npm install cedar-embeddable-editor cedar-embeddable-term-picker
+npm install cedar-embeddable-editor cedar-embeddable-value-constraint-designer
 ```
 
-Copy their `cedar-embeddable-editor.js` and `cedar-embeddable-term-picker.js`
+Copy their `cedar-embeddable-editor.js` and `cedar-embeddable-value-constraint-designer.js`
 bundles to the same asset directory. CEE also registers CEF, which supplies
-individual field controls. These components are loaded separately and are not
-included in the CED bundle.
+individual field controls, and CEVCD registers `<cedar-embeddable-term-picker>`.
+These components are loaded separately and are not included in the CED bundle.
 
 ### Editing controlled terms
 
@@ -122,7 +122,7 @@ Load the bundles, wait for registration, and start a template:
 ```html
 <cedar-embeddable-designer></cedar-embeddable-designer>
 
-<script src="/assets/cedar-embeddable-term-picker.js"></script>
+<script src="/assets/cedar-embeddable-value-constraint-designer.js"></script>
 <script src="/assets/cedar-embeddable-editor.js"></script>
 <script src="/assets/cedar-embeddable-designer.js"></script>
 <script type="module">

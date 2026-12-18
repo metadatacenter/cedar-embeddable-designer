@@ -6,7 +6,7 @@ import {
   NumberType,
   RadioFieldBuilder,
   SingleChoiceListFieldBuilder,
-  TemporalGranularity,
+  TemporalDefaultPolicy,
 } from 'cedar-model-typescript-library';
 import type { FieldBuilder } from './types';
 import { FieldDefaultValue } from '../../models/types';
@@ -309,14 +309,7 @@ export function accepts(paletteType: string, parameter: FieldParameter): boolean
 }
 
 export function temporalGranularities(type: string) {
-  const time = TemporalGranularity.valuesWithTimes();
-  const choices =
-    type === 'xsd:date'
-      ? [TemporalGranularity.YEAR, TemporalGranularity.MONTH, TemporalGranularity.DAY]
-      : type === 'xsd:time'
-        ? time
-        : [TemporalGranularity.DAY, ...time];
-  return choices.map((choice) => choice.getValue()!);
+  return TemporalDefaultPolicy.granularitiesFor(type);
 }
 
 export const NUMERIC_TYPES = NumberType.values().map((type) => type.getValue()!);

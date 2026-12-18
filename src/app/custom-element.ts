@@ -1,11 +1,10 @@
 import type { NgElement, NgElementConstructor } from '@angular/elements';
 import type { CedArtifactKind, CedArtifactVerdict, CedJsonObject, CedValidationReport } from './ced-public-api';
-import { isValueConstraintJson, JsonSourcePolicy, validateValueConstraintArtifact } from './core/model/cedar-template';
+import { JsonSourcePolicy } from './core/model/cedar-template';
 import { SchemaArtifactValidator } from './core/model/cedar-model/value-policy';
 
 export const CED_CUSTOM_ELEMENT_NAME = 'cedar-embeddable-designer';
 export const CEFD_CUSTOM_ELEMENT_NAME = 'cedar-embeddable-field-designer';
-export const CEVCD_CUSTOM_ELEMENT_NAME = 'cedar-embeddable-value-constraint-designer';
 
 export interface CedarDesignerBootstrapState {
   cedarEmbeddableDesignerBootstrap?: Promise<unknown>;
@@ -100,9 +99,6 @@ const requireConnected = (tag: string, method: string): never => {
 };
 
 export function validateSchemaArtifact(artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict {
-  if (kind === 'value-constraint' || (!kind && isValueConstraintJson(artifact))) {
-    return validateValueConstraintArtifact(artifact);
-  }
   const verdict = JsonSourcePolicy.clone(SchemaArtifactValidator.validate(artifact, kind));
   return { ...verdict, valid: verdict.isValid };
 }
@@ -144,25 +140,6 @@ export function createFieldDesignerCustomElement<T>(base: NgElementConstructor<T
     {
       loadArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'newArtifact'),
-      revealValidationFinding: () => false,
-      validate: emptyValidationReport,
-      validateArtifact: staticValidateArtifact,
-    },
-  );
-}
-
-export function createValueConstraintDesignerCustomElement<T>(base: NgElementConstructor<T>): CustomElementConstructor {
-  return withPublicMembers(
-    base,
-    {
-      currentArtifact: () => null,
-      isDirty: () => false,
-      canSave: () => false,
-      validationReport: emptyValidationReport,
-    },
-    {
-      loadArtifact: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
-      newArtifact: () => requireConnected(CEVCD_CUSTOM_ELEMENT_NAME, 'newArtifact'),
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,

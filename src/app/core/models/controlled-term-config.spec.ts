@@ -65,7 +65,7 @@ describe('the constraint union', () => {
 
   /**
    * `PublishedConfig` mirrors `ControlledTermConfig` from
-   * `cedar-embeddable-term-picker/src/app/search/constraint-set.ts` — mirrored rather than
+   * `cedar-embeddable-value-constraint-designer/src/app/search/constraint-set.ts` — mirrored rather than
    * imported because CED loads the picker as a script and does not depend on its package.
    * Mutual assignability catches contract drift between the two definitions.
    */

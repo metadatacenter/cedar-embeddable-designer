@@ -6,52 +6,6 @@ import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-te
 import { surfaceCases, checkSurface } from './surface-contracts.generated.mjs';
 const registry = JSON.parse(readFileSync(new URL('../../.ui-surfaces.json', import.meta.url), 'utf8'));
 const scenarios: Record<string, (page: Page) => Promise<void>> = {
-  'vc-validation': async (page) => {
-    await page.goto('/host.html');
-    await page.evaluate(async () => {
-      await customElements.whenDefined('cedar-embeddable-value-constraint-designer');
-      document.body.innerHTML = '';
-      const el = document.createElement('cedar-embeddable-value-constraint-designer') as any;
-      document.body.appendChild(el);
-      el.loadArtifact({
-        '@id': 'https://repo.metadatacenter.org/value-constraints/1',
-        '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
-        'schema:schemaVersion': '1.7.0',
-        'schema:name': 'Specimen code',
-        'schema:description': '',
-        'pav:version': '0.0.1',
-        'bibo:status': 'bibo:draft',
-        _valueConstraints: { datatype: 'xsd:string' },
-      });
-    });
-    const host = page.locator('cedar-embeddable-value-constraint-designer');
-    const name = host.getByLabel('Name', { exact: true });
-    await name.fill('');
-    await name.blur();
-    await host.locator('.validation-summary').waitFor();
-  },
-  'vc-switch-datatype': async (page) => {
-    await page.goto('/host.html');
-    await page.evaluate(async () => {
-      await customElements.whenDefined('cedar-embeddable-value-constraint-designer');
-      document.body.innerHTML = '';
-      const el = document.createElement('cedar-embeddable-value-constraint-designer') as any;
-      document.body.appendChild(el);
-      el.loadArtifact({
-        '@id': 'https://repo.metadatacenter.org/value-constraints/1',
-        '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
-        'schema:schemaVersion': '1.7.0',
-        'schema:name': 'Specimen code',
-        'schema:description': 'Starts with SP-',
-        'pav:version': '0.0.1',
-        'bibo:status': 'bibo:draft',
-        _valueConstraints: { datatype: 'xsd:string', minLength: 6 },
-      });
-    });
-    const host = page.locator('cedar-embeddable-value-constraint-designer');
-    await host.getByRole('button', { name: 'Numeric', exact: true }).click();
-    await host.locator('dialog.vc-confirm-dialog[open]').waitFor();
-  },
   'vc-version-picker': async (page) => {
     const d = await openDesigner(page);
     const artifact = templateToJson(

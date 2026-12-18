@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, Input, OnChanges, output } from '@angular/core';
 import { TranslatePipe } from '../../i18n/i18n';
-import { DurationPolicy } from '../../core/model/cedar-template';
+import {
+  DurationComponentUnit,
+  DurationPolicy,
+  durationComponentUnits,
+  durationUnits,
+} from '../../core/model/cedar-template';
 import { DurationSettings } from '../../core/models/types';
 
-export const durationUnits = ['year', 'month', 'day', 'hour', 'minute', 'second', 'decimalSecond'] as const;
-const components = ['year', 'month', 'day', 'hour', 'minute', 'second'] as const;
-type Unit = (typeof components)[number];
-const factors = { year: 12n, month: 1n, day: 86400n, hour: 3600n, minute: 60n, second: 1n };
+export { durationUnits };
+type Unit = DurationComponentUnit;
 
 /** The two bounds are unrestricted amounts. Only the default uses the chosen endpoints. */
 @Component({
@@ -114,7 +117,7 @@ export class DurationInputComponent implements OnChanges {
   @Input() draft?: string;
   readonly invalidDraft = output<string>();
   readonly changed = output<string | null>();
-  units: readonly Unit[] = components;
+  units: readonly Unit[] = durationComponentUnits;
   negative = false;
   parts: Partial<Record<Unit, string>> = {};
   unrepresentable = false;
@@ -125,11 +128,7 @@ export class DurationInputComponent implements OnChanges {
   ngOnChanges() {
     if (!this.draft && this.key(this.value) === this.lastKey) return;
     this.lastKey = this.key(this.value);
-    const index = (unit: string) => components.findIndex((u) => u === (unit === 'decimalSecond' ? 'second' : unit));
-    this.units = components.slice(
-      index(this.rules?.coarsestGranularity ?? 'year'),
-      index(this.rules?.finestGranularity ?? 'decimalSecond') + 1,
-    );
+    this.units = DurationPolicy.allowedComponentUnits(this.rules);
     this.negative = !!this.value?.startsWith('-');
     this.parts = {};
     this.unrepresentable = false;
@@ -140,30 +139,13 @@ export class DurationInputComponent implements OnChanges {
       return;
     }
     if (!this.value) return;
-    if (
-      DurationPolicy.validate(this.value, {
-        coarsestGranularity: this.rules?.coarsestGranularity,
-        finestGranularity: this.rules?.finestGranularity,
-      }).length
-    ) {
+    const decomposed = DurationPolicy.toComponents(this.value, this.rules);
+    if (!decomposed) {
       this.unrepresentable = true;
       return;
     }
-    const amount = DurationPolicy.parse(this.value);
-    const abs = (n: bigint) => (n < 0n ? -n : n);
-    let months = abs(amount.months),
-      seconds = abs(amount.seconds);
-    for (const unit of this.units) {
-      const calendar = unit === 'year' || unit === 'month';
-      const factor = factors[unit] * (calendar ? 1n : amount.scale);
-      const count = (calendar ? months : seconds) / factor;
-      if (calendar) months %= factor;
-      else seconds %= factor;
-      if (unit === 'second' && seconds)
-        this.parts[unit] = count + '.' + seconds.toString().padStart(String(amount.scale).length - 1, '0');
-      else if (count) this.parts[unit] = String(count);
-    }
-    if (!Object.keys(this.parts).length && this.units.length) this.parts[this.units[this.units.length - 1]] = '0';
+    this.negative = decomposed.negative;
+    this.parts = { ...decomposed.parts };
   }
   decimal(unit: Unit) {
     return unit === 'second' && this.rules?.finestGranularity !== 'second';

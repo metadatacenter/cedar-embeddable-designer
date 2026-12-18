@@ -257,7 +257,6 @@ declare global {
   interface HTMLElementTagNameMap {
     'cedar-embeddable-designer': CedarEmbeddableDesignerElement;
     'cedar-embeddable-field-designer': CedarEmbeddableFieldDesignerElement;
-    'cedar-embeddable-value-constraint-designer': CedarEmbeddableValueConstraintDesignerElement;
   }
 }
 
@@ -315,8 +314,7 @@ export interface CedSupersededShape {
   value?: CedJsonValue;
 }
 
-export type CedArtifactKind = 'template' | 'element' | 'field' | 'value-constraint';
-export type CedValueConstraintFamily = 'iri' | 'text' | 'numeric' | 'temporal' | 'duration' | 'boolean';
+export type CedArtifactKind = 'template' | 'element' | 'field';
 
 /** A summary of a published standalone value constraint returned by the embedding host. */
 export interface CedValueConstraintSummary {
@@ -574,84 +572,6 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   removeEventListener(
     type: 'validationChange',
     listener: ((this: CedarEmbeddableFieldDesignerElement, event: CustomEvent<CedValidationReport>) => unknown) | null,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  addEventListener<K extends keyof HTMLElementEventMap>(
-    type: K,
-    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  addEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  removeEventListener<K extends keyof HTMLElementEventMap>(
-    type: K,
-    listener: (this: HTMLElement, event: HTMLElementEventMap[K]) => unknown,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: string,
-    listener: EventListenerOrEventListenerObject | null,
-    options?: boolean | EventListenerOptions,
-  ): void;
-}
-
-/**
- * <cedar-embeddable-value-constraint-designer>, registered by the same bundle as CED.
- * Authors and inspects standalone CEDAR value-constraint artifacts.
- */
-export interface CedarEmbeddableValueConstraintDesignerElement extends HTMLElement {
-  config: CedConfig | null;
-  get language(): CedLanguage;
-  set language(value: CedLanguage | string | null);
-  artifact: CedJsonObject | string | null;
-  readOnly: boolean;
-  loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
-  newArtifact(family?: CedValueConstraintFamily): void;
-  readonly currentArtifact: CedJsonObject | null;
-  readonly isDirty: boolean;
-  readonly canSave: boolean;
-  set validationFindings(findings: CedHostFinding[]);
-  revealValidationFinding(location: string): boolean;
-  readonly validationReport: CedValidationReport;
-  validate(): CedValidationReport;
-  validateArtifact(artifact: CedJsonObject, kind?: CedArtifactKind): CedArtifactVerdict;
-  addEventListener(
-    type: 'artifactChange',
-    listener:
-      ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<CedJsonObject>) => unknown) | null,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'artifactChange',
-    listener:
-      ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<CedJsonObject>) => unknown) | null,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  addEventListener(
-    type: 'dirtyChange',
-    listener: ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'dirtyChange',
-    listener: ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<boolean>) => unknown) | null,
-    options?: boolean | EventListenerOptions,
-  ): void;
-  addEventListener(
-    type: 'validationChange',
-    listener:
-      | ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<CedValidationReport>) => unknown)
-      | null,
-    options?: boolean | AddEventListenerOptions,
-  ): void;
-  removeEventListener(
-    type: 'validationChange',
-    listener:
-      | ((this: CedarEmbeddableValueConstraintDesignerElement, event: CustomEvent<CedValidationReport>) => unknown)
-      | null,
     options?: boolean | EventListenerOptions,
   ): void;
   addEventListener<K extends keyof HTMLElementEventMap>(

@@ -5,7 +5,6 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { PreferencesService } from '../../core/services/preferences.service';
 import { DesignerConfigService } from '../../core/services/designer-config.service';
 import { provideCedTranslations } from '../../i18n/i18n';
-import { newValueConstraintDraft, valueConstraintToJson } from '../../core/model/cedar-template';
 import { ValueConstraintBindingComponent } from './value-constraint-binding.component';
 import { CedJsonObject } from '../../ced-public-api';
 
@@ -28,18 +27,25 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
     return { service, field };
   };
 
-  const publishedTextVc = (overrides?: Partial<ReturnType<typeof newValueConstraintDraft>>): CedJsonObject =>
-    valueConstraintToJson({
-      ...newValueConstraintDraft('text'),
-      id: 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
-      name: 'Specimen code',
-      version: '1.0.0',
-      status: 'bibo:published',
-      minLength: 4,
+  const publishedTextVc = (overrides?: {
+    version?: string;
+    status?: 'bibo:draft' | 'bibo:published';
+    minLength?: number;
+  }): CedJsonObject => ({
+    '@id': 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
+    '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+    'schema:schemaVersion': '1.7.0',
+    'schema:name': 'Specimen code',
+    'schema:description': '',
+    'pav:version': overrides?.version ?? '1.0.0',
+    'bibo:status': overrides?.status ?? 'bibo:published',
+    _valueConstraints: {
+      datatype: 'xsd:string',
+      minLength: overrides?.minLength ?? 4,
       maxLength: 10,
       regex: '^SP-[0-9]+$',
-      ...overrides,
-    });
+    },
+  });
 
   it('binds a published value constraint, enforces default compatibility, rebinds, and detaches cleanly', () => {
     const { service, field } = setup();
@@ -81,13 +87,18 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
     const draftResult = service.bindValueConstraint(field.id, draftVc);
     expect(draftResult.ok).toBe(false);
 
-    const numericVc = valueConstraintToJson({
-      ...newValueConstraintDraft('numeric'),
-      id: 'https://repo.metadatacenter.org/value-constraints/22222222-2222-4222-8222-222222222222',
-      name: 'Age',
-      version: '1.0.0',
-      status: 'bibo:published',
-    });
+    const numericVc: CedJsonObject = {
+      '@id': 'https://repo.metadatacenter.org/value-constraints/22222222-2222-4222-8222-222222222222',
+      '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+      'schema:schemaVersion': '1.7.0',
+      'schema:name': 'Age',
+      'schema:description': '',
+      'pav:version': '1.0.0',
+      'bibo:status': 'bibo:published',
+      _valueConstraints: {
+        datatype: 'xsd:decimal',
+      },
+    };
     const typeResult = service.bindValueConstraint(field.id, numericVc);
     expect(typeResult.ok).toBe(false);
     if (!typeResult.ok) expect(typeResult.reason).toBe('incompatible-type');
