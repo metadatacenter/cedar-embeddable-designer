@@ -243,7 +243,7 @@ const SETTINGS: Record<string, string[]> = {
     'textbox "New alternate question"',
     'button "Add question"',
   ],
-  Constraints: [
+  Constraint: [
     'spinbutton "Minimum length"',
     'spinbutton "Maximum length"',
     'textbox "Regular expression"',

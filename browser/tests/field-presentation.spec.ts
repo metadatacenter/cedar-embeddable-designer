@@ -227,7 +227,7 @@ for (const width of [1440, 768, 375]) {
     await page.setViewportSize({ width, height: 1000 });
     const designer = await openDesigner(page);
     const card = designer.locator('app-field-card').first();
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     const fields = card.locator('.constraint-fields');
     const inputs = fields.locator('input');
     // The boxes below are read directly, with no waiting, so the inputs must be laid out first.

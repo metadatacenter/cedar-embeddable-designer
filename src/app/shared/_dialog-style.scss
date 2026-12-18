@@ -3,7 +3,7 @@
 
 @mixin surface {
   @include patterns.dialog-surface;
-  margin: auto;
+  @include patterns.dialog-placement;
 }
 
 // A dialog's title takes the shared title role.

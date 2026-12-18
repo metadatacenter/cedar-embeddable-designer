@@ -138,7 +138,7 @@ const CONTROLS: readonly Control[] = [
   },
   {
     name: 'numeric constraints',
-    find: (page) => card(page).getByLabel('Datatype', { exact: true }),
+    find: (page) => card(page).getByLabel('Value constraint type', { exact: true }),
     expected: (type) => accepts(type, 'numericBounds'),
   },
   {
@@ -246,7 +246,7 @@ async function oneCardOf(
     .click();
   await designer.getByRole('textbox', { name: 'Enter field name', exact: true }).fill(LABEL_OF[paletteType]);
   if (paletteType === 'time') {
-    await openSettings(card(page), 'Constraints');
+    await openSettings(card(page), 'Constraint');
     await card(page).getByLabel('Temporal type', { exact: true }).selectOption('xsd:time');
     await settings(page).getByRole('button', { name: 'Collapse field settings', exact: true }).click();
     await expect(settings(page).getByRole('button', { name: 'Expand field settings', exact: true })).toBeVisible();
@@ -367,7 +367,7 @@ const open = async (page: Page, heading: string) => {
   if (await expand.count()) await expand.click();
   await expect(settings(page).getByRole('tab').first()).toBeVisible();
   if (
-    heading === 'Constraints' &&
+    heading === 'Constraint' &&
     (await settings(page).getByRole('tab', { name: 'Content', exact: true, includeHidden: true }).count())
   )
     heading = 'Content';
@@ -563,75 +563,75 @@ const LIFECYCLES: readonly Lifecycle[] = [
   {
     control: 'minimum length',
     paletteType: 'text',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Minimum length', '4'),
-    restore: async (page) => setIn(page, 'Constraints', 'Minimum length', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Minimum length', '4'),
+    restore: async (page) => setIn(page, 'Constraint', 'Minimum length', ''),
     read: (template) => constraints(template, 'Text')['minLength'],
     whenSet: 4,
   },
   {
     control: 'maximum length',
     paletteType: 'text',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Maximum length', '40'),
-    restore: async (page) => setIn(page, 'Constraints', 'Maximum length', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Maximum length', '40'),
+    restore: async (page) => setIn(page, 'Constraint', 'Maximum length', ''),
   },
   {
     control: 'a regular expression',
     paletteType: 'text',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Regular expression', '^[A-Z]+$'),
-    restore: async (page) => setIn(page, 'Constraints', 'Regular expression', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Regular expression', '^[A-Z]+$'),
+    restore: async (page) => setIn(page, 'Constraint', 'Regular expression', ''),
   },
 
   {
     control: 'numeric datatype',
     paletteType: 'number',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => chooseIn(page, 'Constraints', 'Datatype', 'xsd:int'),
-    restore: async (page) => chooseIn(page, 'Constraints', 'Datatype', 'xsd:decimal'),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Value constraint type', 'xsd:int'),
+    restore: async (page) => chooseIn(page, 'Constraint', 'Value constraint type', 'xsd:decimal'),
   },
   {
     control: 'minimum value',
     paletteType: 'number',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Minimum value', '1'),
-    restore: async (page) => setIn(page, 'Constraints', 'Minimum value', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Minimum value', '1'),
+    restore: async (page) => setIn(page, 'Constraint', 'Minimum value', ''),
   },
   {
     control: 'maximum value',
     paletteType: 'number',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Maximum value', '99'),
-    restore: async (page) => setIn(page, 'Constraints', 'Maximum value', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Maximum value', '99'),
+    restore: async (page) => setIn(page, 'Constraint', 'Maximum value', ''),
     read: (template) => constraints(template, 'Number')['maxValue'],
     whenSet: 99,
   },
   {
     control: 'decimal places',
     paletteType: 'number',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Decimal places', '2'),
-    restore: async (page) => setIn(page, 'Constraints', 'Decimal places', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Decimal places', '2'),
+    restore: async (page) => setIn(page, 'Constraint', 'Decimal places', ''),
   },
   {
     control: 'unit of measure',
     paletteType: 'number',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => setIn(page, 'Constraints', 'Unit of measure', 'mg'),
-    restore: async (page) => setIn(page, 'Constraints', 'Unit of measure', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => setIn(page, 'Constraint', 'Unit of measure', 'mg'),
+    restore: async (page) => setIn(page, 'Constraint', 'Unit of measure', ''),
   },
 
   {
     control: 'Boolean default',
     paletteType: 'boolean',
     set: async (page) => {
-      await disclosure(page, 'Constraints')
+      await disclosure(page, 'Constraint')
         .getByRole('combobox', { name: 'Default value' })
-        .selectOption({ label: 'No' });
+        .selectOption({ label: 'False' });
     },
     restore: async (page) => {
-      await disclosure(page, 'Constraints')
+      await disclosure(page, 'Constraint')
         .getByRole('combobox', { name: 'Default value' })
         .selectOption({ label: 'No default' });
     },
@@ -641,42 +641,42 @@ const LIFECYCLES: readonly Lifecycle[] = [
   {
     control: 'duration endpoint',
     paletteType: 'duration',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => chooseIn(page, 'Constraints', 'Finest granularity', 'minute'),
-    restore: async (page) => chooseIn(page, 'Constraints', 'Finest granularity', ''),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Finest granularity', 'minute'),
+    restore: async (page) => chooseIn(page, 'Constraint', 'Finest granularity', ''),
     read: (template) => constraints(template, 'Duration')['finestGranularity'],
     whenSet: 'minute',
   },
   {
     control: 'temporal datatype',
     paletteType: 'date',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => chooseIn(page, 'Constraints', 'Temporal type', 'xsd:dateTime'),
-    restore: async (page) => chooseIn(page, 'Constraints', 'Temporal type', 'xsd:date'),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Temporal type', 'xsd:dateTime'),
+    restore: async (page) => chooseIn(page, 'Constraint', 'Temporal type', 'xsd:date'),
   },
   {
     control: 'precision',
     paletteType: 'date',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => chooseIn(page, 'Constraints', 'Precision', 'month'),
-    restore: async (page) => chooseIn(page, 'Constraints', 'Precision', 'day'),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Granularity', 'month'),
+    restore: async (page) => chooseIn(page, 'Constraint', 'Granularity', 'day'),
   },
   {
     control: 'the timezone control',
     paletteType: 'time',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => tickIn(page, 'Constraints', 'Show timezone', true),
-    restore: async (page) => tickIn(page, 'Constraints', 'Show timezone', false),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => tickIn(page, 'Constraint', 'Show timezone', true),
+    restore: async (page) => tickIn(page, 'Constraint', 'Show timezone', false),
   },
   {
     control: 'time format',
     paletteType: 'time',
-    prepare: (page) => open(page, 'Constraints'),
-    set: async (page) => chooseIn(page, 'Constraints', 'Time format', '24h'),
+    prepare: (page) => open(page, 'Constraint'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Time format', '24h'),
     // "Default (24 hour)" is bound with `ngValue` and so carries no plain value; choosing it by
     // the label is both what works and what an author does.
     restore: async (page) => {
-      await disclosure(page, 'Constraints')
+      await disclosure(page, 'Constraint')
         .getByLabel('Time format', { exact: true })
         .selectOption({ label: 'Default (24 hour)' });
     },
@@ -720,7 +720,7 @@ for (const width of WIDTHS) {
         async ({ page }) => {
           const bundle = lifecycle.requires ? process.env[lifecycle.requires] : undefined;
           await oneCardOf(page, lifecycle.paletteType, { query: lifecycle.query, bundle });
-          await open(page, 'Constraints');
+          await open(page, 'Constraint');
           await lifecycle.prepare?.(page);
 
           /*
@@ -793,7 +793,7 @@ test.describe('what a sibling component contributes', () => {
       await page.setViewportSize({ width, height: 900 });
       // The host's stub emits what the real picker emits; accepting it is the claim.
       await oneCardOf(page, 'controlledTerms', { query: '?picker=stub' });
-      await open(page, 'Constraints');
+      await open(page, 'Constraint');
       const panel = card(page).locator('app-controlled-term-config');
       const before = await currentTemplate(page);
 
@@ -869,7 +869,7 @@ test.describe('what a sibling component contributes', () => {
       await page.setViewportSize({ width, height: 900 });
       await oneCardOf(page, 'email', { bundle: process.env.CEF_BUNDLE });
 
-      await open(page, 'Constraints');
+      await open(page, 'Constraint');
       // The real control, not the panel's "unavailable" placeholder.
       await expect(card(page).locator('app-field-default-value input').first()).toBeVisible();
       await expectLaidOut(page, `CEF mounted at ${width}`);
@@ -886,15 +886,15 @@ test.describe('what a sibling component contributes', () => {
 
 test('Duration uses one sign and labelled components in keyboard order', async ({ page }) => {
   await oneCardOf(page, 'duration');
-  await open(page, 'Constraints');
-  const panel = disclosure(page, 'Constraints');
+  await open(page, 'Constraint');
+  const panel = disclosure(page, 'Constraint');
   await panel.getByLabel('Coarsest granularity').selectOption('day');
   await panel.getByLabel('Finest granularity').selectOption('minute');
   const group = panel.locator('[data-setting=defaultValue]');
   await expect(group.getByRole('textbox')).toHaveCount(3);
-  await group.getByLabel('Sign').focus();
+  await group.getByLabel('Days').focus();
+  await page.keyboard.type('1');
   for (const [name, value] of [
-    ['Days', '1'],
     ['Hours', '2'],
     ['Minutes', '30'],
   ]) {
@@ -902,6 +902,8 @@ test('Duration uses one sign and labelled components in keyboard order', async (
     await expect(group.getByLabel(name)).toBeFocused();
     await page.keyboard.type(value);
   }
+  await page.keyboard.press(tabKey(page));
+  await expect(group.getByRole('checkbox', { name: 'Negative' })).toBeFocused();
   await expect.poll(async () => constraints(await currentTemplate(page), 'Duration')['defaultValue']).toBe('P1DT2H30M');
   await group.getByLabel('Hours').fill('1.5');
   await expect(group.getByRole('alert')).toContainText('whole numbers');

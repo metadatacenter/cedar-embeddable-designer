@@ -182,7 +182,7 @@
       "parent": "ced.ced-field-designer",
       "contract": "dialog",
       "scenario": "property",
-      "selector": "app-property-picker [role=\"dialog\"]",
+      "selector": "app-property-picker dialog[open]",
       "states": ["open"],
       "source": [
         {
@@ -199,7 +199,7 @@
       "parent": "ced.ced-field-designer",
       "contract": "dialog",
       "scenario": "types",
-      "selector": "app-types-picker [role=\"dialog\"]",
+      "selector": "app-types-picker dialog[open]",
       "states": ["open"],
       "source": [
         {
@@ -491,7 +491,7 @@
       "states": ["open"],
       "source": [
         {
-          "file": "src/app/features/field-settings/field-settings.component.html",
+          "file": "src/app/features/field-settings/temporal-rules.component.ts",
           "anchor": "name=\"temporalType\""
         }
       ],
@@ -674,22 +674,6 @@
       "test": "browser/tests/surfaces.spec.ts"
     },
     {
-      "id": "ced.vc-bind-picker",
-      "name": "Bind published value constraint",
-      "section": "Template Designer",
-      "contract": "dialog",
-      "scenario": "vc-bind-picker",
-      "selector": "app-value-constraint-binding dialog.vc-bind-picker-dialog[open]",
-      "states": ["open"],
-      "source": [
-        {
-          "file": "src/app/features/value-constraint-binding/value-constraint-binding.component.html",
-          "anchor": "class=\"vc-binding-dialog vc-bind-picker-dialog\""
-        }
-      ],
-      "test": "browser/tests/surfaces.spec.ts"
-    },
-    {
       "id": "ced.vc-version-picker",
       "name": "Change bound value constraint version",
       "section": "Template Designer",
@@ -701,6 +685,23 @@
         {
           "file": "src/app/features/value-constraint-binding/value-constraint-binding.component.html",
           "anchor": "class=\"vc-binding-dialog vc-version-picker-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.vc-validation-summary",
+      "name": "Value Constraint Validation Summary",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.template-designer-ced",
+      "contract": "error-summary",
+      "scenario": "vc-validation",
+      "selector": "cedar-embeddable-value-constraint-designer .validation-summary",
+      "states": ["collapsed", "expanded"],
+      "source": [
+        {
+          "file": "src/app/element/cedar-embeddable-value-constraint-designer.element.html",
+          "anchor": "class=\"validation-summary\""
         }
       ],
       "test": "browser/tests/surfaces.spec.ts"

@@ -3,30 +3,14 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '../../shared/field-error';
 .default-dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--cedar-layer-modal);
-  background: var(--cedar-dialog-backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--cedar-space-6);
+  @include patterns.dialog-overlay;
 }
 .default-dialog {
   @include patterns.dialog-surface($padding: 0);
   width: 100%;
   max-width: 896px;
-  max-height: 90vh;
+  max-height: 100%;
   overflow: auto;
-  &[data-position-stable] {
-    // Opening height keeps the original centering. A smaller viewport brings the dialog back
-    // within its padding, while growing content scrolls below the stable top edge.
-    --_dialog-top: max(var(--cedar-space-6), calc((100dvh - var(--ced-default-dialog-opening-height)) / 2));
-    align-self: flex-start;
-    position: relative;
-    top: calc(var(--_dialog-top) - var(--cedar-space-6));
-    max-height: min(90vh, calc(100dvh - var(--_dialog-top) - var(--cedar-space-6)));
-  }
   p {
     @include spacing.apply(margin, control-row);
     font-size: var(--cedar-font-size);

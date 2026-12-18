@@ -6,6 +6,30 @@ import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-te
 import { surfaceCases, checkSurface } from './surface-contracts.generated.mjs';
 const registry = JSON.parse(readFileSync(new URL('../../.ui-surfaces.json', import.meta.url), 'utf8'));
 const scenarios: Record<string, (page: Page) => Promise<void>> = {
+  'vc-validation': async (page) => {
+    await page.goto('/host.html');
+    await page.evaluate(async () => {
+      await customElements.whenDefined('cedar-embeddable-value-constraint-designer');
+      document.body.innerHTML = '';
+      const el = document.createElement('cedar-embeddable-value-constraint-designer') as any;
+      document.body.appendChild(el);
+      el.loadArtifact({
+        '@id': 'https://repo.metadatacenter.org/value-constraints/1',
+        '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+        'schema:schemaVersion': '1.7.0',
+        'schema:name': 'Specimen code',
+        'schema:description': '',
+        'pav:version': '0.0.1',
+        'bibo:status': 'bibo:draft',
+        _valueConstraints: { datatype: 'xsd:string' },
+      });
+    });
+    const host = page.locator('cedar-embeddable-value-constraint-designer');
+    const name = host.getByLabel('Name', { exact: true });
+    await name.fill('');
+    await name.blur();
+    await host.locator('.validation-summary').waitFor();
+  },
   'vc-switch-datatype': async (page) => {
     await page.goto('/host.html');
     await page.evaluate(async () => {
@@ -28,55 +52,36 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     await host.getByRole('button', { name: 'Numeric', exact: true }).click();
     await host.locator('dialog.vc-confirm-dialog[open]').waitFor();
   },
-  'vc-bind-picker': async (page) => {
-    const d = await openDesigner(page);
-    await page.evaluate(() => {
-      const host = document.querySelector('cedar-embeddable-designer') as any;
-      host.valueConstraintSource = {
-        search: async () => ({
-          results: [
-            {
-              id: 'https://repo.metadatacenter.org/value-constraints/1',
-              name: 'Specimen code',
-              version: '1.0.0',
-              publicationStatus: 'bibo:published',
-              datatype: 'xsd:string',
-            },
-          ],
-        }),
-        load: async () => ({
-          '@id': 'https://repo.metadatacenter.org/value-constraints/1',
-          '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
-          'schema:schemaVersion': '1.7.0',
-          'schema:name': 'Specimen code',
-          'schema:description': 'Starts with SP-',
-          'pav:version': '1.0.0',
-          'bibo:status': 'bibo:published',
-          _valueConstraints: { datatype: 'xsd:string', minLength: 6 },
-        }),
-        versions: async () => [],
-      };
-    });
-    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
-    await panel.getByRole('button', { name: /Use published value constraint/ }).click();
-    await panel.locator('dialog.vc-bind-picker-dialog[open]').waitFor();
-  },
   'vc-version-picker': async (page) => {
     const d = await openDesigner(page);
-    await page.evaluate(() => {
+    const artifact = templateToJson(
+      buildTemplate({
+        name: 'Bound',
+        description: '',
+        identifier: 'urn:bound',
+        version: '0.0.1',
+        fields: [
+          {
+            id: 1,
+            type: 'text',
+            name: 'Specimen',
+            status: 'optional',
+            allowMultiple: false,
+            defaultValue: { kind: 'none' },
+            textConstraints: { minLength: 6, maxLength: null, regex: null },
+            valueConstraintBinding: {
+              id: 'https://repo.metadatacenter.org/value-constraints/1',
+              version: '1.0.0',
+              fieldType: 'text',
+            },
+          },
+        ],
+      }),
+    );
+    await page.evaluate((doc) => {
       const host = document.querySelector('cedar-embeddable-designer') as any;
       host.valueConstraintSource = {
-        search: async () => ({
-          results: [
-            {
-              id: 'https://repo.metadatacenter.org/value-constraints/1',
-              name: 'Specimen code',
-              version: '1.0.0',
-              publicationStatus: 'bibo:published',
-              datatype: 'xsd:string',
-            },
-          ],
-        }),
+        search: async () => ({ results: [] }),
         load: async () => ({
           '@id': 'https://repo.metadatacenter.org/value-constraints/1',
           '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
@@ -102,12 +107,9 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
           },
         ],
       };
-    });
-    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
-    await panel.getByRole('button', { name: /Use published value constraint/ }).click();
-    const picker = panel.locator('dialog.vc-bind-picker-dialog[open]');
-    await picker.waitFor();
-    await picker.getByRole('button', { name: 'Bind', exact: true }).click();
+      host.template = doc;
+    }, artifact);
+    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraint');
     await panel.getByRole('button', { name: /Change version/ }).click();
     await panel.locator('dialog.vc-version-picker-dialog[open]').waitFor();
   },
@@ -247,7 +249,7 @@ async function termField(page: Page) {
     (document.querySelector('cedar-embeddable-designer') as any).template = artifact;
   }, artifact);
   await applyPreset(page, 'semantic');
-  await openSettings(d.locator('app-field-card').first(), 'Constraints');
+  await openSettings(d.locator('app-field-card').first(), 'Constraint');
 }
 scenarios.constraints = async (page) => {
   await termField(page);
@@ -267,7 +269,7 @@ scenarios['field-library'] = async (page) => {
 scenarios['default-value-error'] = async (page) => {
   const d = await openDesigner(page);
   await applyPreset(page, 'semantic');
-  const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
+  const panel = await openSettings(d.locator('app-field-card').first(), 'Constraint');
   await panel.getByLabel('Minimum length', { exact: true }).fill('8');
   await panel.getByRole('textbox', { name: 'Default value', exact: true }).fill('abc');
 };
@@ -310,7 +312,7 @@ scenarios['picker-unavailable'] = async (page) => {
 };
 scenarios['invalid-field'] = async (page) => {
   const d = await openDesigner(page);
-  const panel = await openSettings(d.locator('app-field-card').first(), 'Constraints');
+  const panel = await openSettings(d.locator('app-field-card').first(), 'Constraint');
   await panel.getByLabel('Minimum length', { exact: true }).fill('8');
   await panel.getByLabel('Maximum length', { exact: true }).fill('2');
 };
@@ -403,4 +405,10 @@ for (const { surface, state, width, title } of surfaceCases(registry, scenarios)
     await page.setViewportSize({ width, height: 1000 });
     await scenarios[surface.scenario](page);
     await checkSurface(page, surface, state, expect, testInfo);
+    if (surface.contract === 'dialog') {
+      const expectedTop = width <= 600 ? 8 : 40;
+      await expect
+        .poll(async () => Math.abs(((await page.locator(surface.selector).boundingBox())?.y ?? -999) - expectedTop))
+        .toBeLessThanOrEqual(1);
+    }
   });

@@ -30,7 +30,7 @@ test('a published field keeps its definition while its parent configures, rename
   const display = await openSettings(card, 'Presentation');
   await expect(display.getByLabel('Field name', { exact: true })).toBeDisabled();
   await expect(display.getByRole('button', { name: 'Apply' })).toHaveCount(0);
-  const constraints = await openSettings(card, 'Constraints');
+  const constraints = await openSettings(card, 'Constraint');
   await expect(constraints.getByLabel('Minimum length', { exact: true })).toBeDisabled();
   // How its parent places it is not: the header, its Configuration and removing it.
   await expect(card.getByTitle('Delete field', { exact: true })).toBeEnabled();

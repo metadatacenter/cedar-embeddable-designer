@@ -153,7 +153,7 @@ test('preserves a manual collapse during edits and opens settings for the next f
     (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).newArtifact('number'),
   );
   await expect(page.getByRole('tab', { name: 'Presentation', exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toBeVisible();
 });
 
 test('hides placement controls, uses shadow styles and emits current artifacts', async ({ page }) => {
@@ -230,8 +230,8 @@ test('keeps invalid numeric settings dirty and unsaveable until corrected', asyn
     const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
     field.loadArtifact(field.currentArtifact!);
   });
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Constraints', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
   await page.getByLabel('Minimum value', { exact: true }).fill('10');
   await page.evaluate(() => document.body.style.setProperty('--cedar-control-error', '#993311'));
   await page.getByLabel('Maximum value', { exact: true }).fill('5');
@@ -241,7 +241,7 @@ test('keeps invalid numeric settings dirty and unsaveable until corrected', asyn
   await page.getByRole('tab', { name: 'Presentation', exact: true }).click();
   await summary.locator('summary').click();
   await summary.getByRole('button').first().click();
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect
     .poll(() => page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave))
     .toBe(false);
@@ -306,7 +306,7 @@ for (const label of ['Multiple Choice', 'Checkboxes']) {
       await page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),
     ).toBe(false);
     // Leaving the name finishes it, so the option must now explain why saving is blocked.
-    await page.getByRole('tab', { name: 'Constraints', exact: true }).click();
+    await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
     const option = page.getByLabel('Option 1', { exact: true });
     await expect(option).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('.validation-summary')).toBeVisible();

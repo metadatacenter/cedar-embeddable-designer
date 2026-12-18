@@ -32,7 +32,7 @@ const factors = { year: 12n, month: 1n, day: 86400n, hour: 3600n, minute: 60n, s
           />
         </label>
       }
-      <label class="negative-check">
+      <label class="check negative-check">
         <input
           type="checkbox"
           spellcheck="false"

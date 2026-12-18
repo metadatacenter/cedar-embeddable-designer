@@ -558,9 +558,9 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   await expect(picker.locator('.narrowing .chip.within')).toHaveCount(2);
   const opening = (await dialog.boundingBox())!;
   const openingTop = opening.y;
-  // The picker applies its inputs after bootstrapping. Preserve the original centered
-  // appearance before anchoring, rather than freezing the transient initialization height.
-  expect(opening.y + opening.height / 2).toBeCloseTo(page.viewportSize()!.height / 2, 1);
+  const expectedTop = Math.min(40, Math.max(8, page.viewportSize()!.height * 0.05));
+  // Top-anchored modal placement keeps the dialog near the top of the viewport and naturally stable as results grow.
+  expect(openingTop).toBeCloseTo(expectedTop, 1);
   await picker.locator('input[type=search]').fill('cancer');
   await expect.poll(() => searchedWithin).toBe(true);
   await expect(picker.locator('.tab')).toHaveCount(1);
@@ -703,7 +703,7 @@ for (const type of ['number', 'date']) {
     );
     const settings = page.locator('app-field-settings');
     const neighbor = settings.getByRole('combobox', {
-      name: type === 'number' ? 'Datatype' : 'Temporal type',
+      name: type === 'number' ? 'Value constraint type' : 'Temporal type',
       exact: true,
     });
     const defaultBox =
@@ -747,7 +747,7 @@ for (const host of ['CED', 'CEFD']) {
       await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
       await page.getByRole('button', { name: 'Temporal', exact: true }).click();
       await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Date field');
-      await openSettings(page.locator('app-field-card'), 'Constraints');
+      await openSettings(page.locator('app-field-card'), 'Constraint');
     }
     const native = page.getByRole('combobox', { name: 'Temporal type', exact: true });
     const cef = page.locator('app-field-default-value cedar-embeddable-field');
@@ -850,7 +850,7 @@ for (const type of ['checkboxes', 'multipleChoice', 'singleChoiceList', 'multipl
   test(`${type} option text and row spacing match default choices and host overrides`, async ({ page }) => {
     await openField(page, type);
     const card = page.locator('app-field-card').first();
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     if (type === 'checkboxes')
       await expect(card.locator('[role="tabpanel"][id$="-Configuration"] input[name="min"]')).toHaveCount(0);
     const option = card.getByRole('textbox', { name: 'Option 1', exact: true });
@@ -924,7 +924,7 @@ test('reducing date precision trims the default and updates the editor without a
     temporal: { type: 'xsd:date', granularity: 'month', timezoneEnabled: false, inputTimeFormat: null },
     defaultValue: { kind: 'temporal', value: '2021-11' },
   });
-  await page.getByLabel('Precision', { exact: true }).selectOption('year');
+  await page.getByLabel('Granularity', { exact: true }).selectOption('year');
   await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('2021');
   await expect(control.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('The default must match the selected precision.')).toHaveCount(0);

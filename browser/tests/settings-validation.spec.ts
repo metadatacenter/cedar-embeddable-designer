@@ -35,7 +35,7 @@ for (const width of [1280, 375]) {
         source,
       );
       const card = designer.locator('app-field-card').first();
-      const panel = await openSettings(card, 'Constraints');
+      const panel = await openSettings(card, 'Constraint');
       const pattern = panel.locator('input[name=regex]');
       if (origin === 'draft') await pattern.fill('[');
       await expect.poll(async () => (await report(page)).canSave).toBe(false);
@@ -88,7 +88,7 @@ test('invalid edits reach wrappers, cards and overview; summary opens the affect
     );
   }, source);
   const card = designer.locator('app-field-card').first();
-  const panel = await openSettings(card, 'Constraints');
+  const panel = await openSettings(card, 'Constraint');
   const input = panel.getByRole('textbox', { name: 'Default value', exact: true });
   await input.fill('OK');
   // The template accepts a default once the asynchronous pattern check has passed it, not on the keystroke.
@@ -163,7 +163,7 @@ test('settings and default errors coexist and malformed occurrence input blocks 
   const designer = await openDesigner(page);
   await designer.getByRole('textbox', { name: 'Template name', exact: true }).fill('Test template');
   const card = designer.locator('app-field-card').first();
-  const panel = await openSettings(card, 'Constraints');
+  const panel = await openSettings(card, 'Constraint');
   await panel.getByLabel('Minimum length', { exact: true }).fill('8');
   await panel.getByLabel('Maximum length', { exact: true }).fill('2');
   await panel.getByRole('textbox', { name: 'Default value', exact: true }).fill('abc');
@@ -200,7 +200,7 @@ test('CEF invalid events block saving without replacing the last valid default',
       );
   });
   const card = designer.locator('app-field-card').last();
-  await openSettings(card, 'Constraints');
+  await openSettings(card, 'Constraint');
   const cef = card.locator('app-field-default-value cedar-embeddable-field');
   await expect(cef).toBeAttached();
   const saved = await currentTemplate(page);
@@ -414,14 +414,14 @@ for (const inputType of ['radio', 'checkbox', 'list']) {
         artifact as never;
     }, template);
     const card = designer.locator('app-field-card').nth(1);
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await clickCentred(card.getByRole('button', { name: 'Add option', exact: true }));
     await expect(card.getByLabel('Option 2', { exact: true })).toHaveAttribute('aria-invalid', 'true');
     await expect.poll(async () => (await report(page)).canSave).toBe(false);
     await clickCentred(card.getByRole('button', { name: 'Collapse field settings', exact: true }));
     await expect(card).toContainText('1 error');
     await expect.poll(async () => (await report(page)).canSave).toBe(false);
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await card.getByLabel('Option 2', { exact: true }).fill('Second');
     await expect.poll(async () => (await report(page)).canSave).toBe(true);
     await clickCentred(card.getByRole('button', { name: 'Add option', exact: true }));
@@ -554,7 +554,7 @@ test('bounded patterns keep the designer responsive and preserve defaults throug
     (element: CedarEmbeddableDesignerElement, artifact) => element.loadArtifact(artifact as never),
     source,
   );
-  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraints');
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
   await expect(panel.getByRole('alert')).toHaveCount(0);
   const pattern = panel.locator('input[name=regex]');
   const pending = await pattern.evaluate((input: HTMLInputElement) => {

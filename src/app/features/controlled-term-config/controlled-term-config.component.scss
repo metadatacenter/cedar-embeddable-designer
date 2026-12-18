@@ -31,14 +31,7 @@ cedar-embeddable-field {
   margin-bottom: var(--cedar-space-3);
 }
 .picker-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--cedar-layer-modal);
-  background: var(--cedar-dialog-backdrop);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--cedar-space-6);
+  @include patterns.dialog-overlay;
 }
 // One height whatever the picker holds, so the dialog does not shrink and grow with each answer.
 // The picker's results take the room the rest leaves. The dialog scrolls only on a screen too short
@@ -48,7 +41,7 @@ cedar-embeddable-field {
   display: flex;
   flex-direction: column;
   height: 90vh;
-  max-height: 64rem;
+  max-height: min(64rem, 100%);
   overflow: auto;
 }
 .picker-dialog > cedar-embeddable-term-picker {

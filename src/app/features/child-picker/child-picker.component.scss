@@ -8,7 +8,6 @@
 dialog {
   @include dialog-style.surface;
   width: min(1000px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
   box-sizing: border-box;
 }
 .dialog-heading,

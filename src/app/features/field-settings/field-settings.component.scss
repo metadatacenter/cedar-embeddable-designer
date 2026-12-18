@@ -319,7 +319,7 @@ select.wide {
 
 .numeric-constraint-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
-  align-items: start;
+  align-items: end;
 }
 .numeric-default {
   min-width: 0;

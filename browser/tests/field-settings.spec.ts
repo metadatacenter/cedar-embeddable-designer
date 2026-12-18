@@ -144,7 +144,7 @@ test('authors recommended fields without marking them required', async ({ page }
 
 test('authors text constraints and rejects invalid patterns', async ({ page }) => {
   await openDesigner(page);
-  const section = await openSettings(page.locator('app-field-card').first(), 'Constraints');
+  const section = await openSettings(page.locator('app-field-card').first(), 'Constraint');
   await section.getByLabel('Minimum length').fill('2');
   await section.getByLabel('Maximum length').fill('8');
   await section.getByLabel('Regular expression').fill('^[A-Z]+$');
@@ -159,8 +159,8 @@ test('authors numeric datatype bounds precision and units', async ({ page }) => 
   await openDesigner(page);
   const card = page.locator('app-field-card').first();
   await loadFieldFixture(page, 'numeric');
-  const section = await openSettings(card, 'Constraints');
-  await section.getByLabel('Datatype').selectOption('xsd:int');
+  const section = await openSettings(card, 'Constraint');
+  await section.getByLabel('Value constraint type').selectOption('xsd:int');
   await section.getByLabel('Minimum value').fill('1');
   await section.getByLabel('Maximum value').fill('12');
   await section.getByLabel('Decimal places').fill('0');
@@ -173,9 +173,9 @@ test('authors numeric datatype bounds precision and units', async ({ page }) => 
 test('authors datetime precision timezone and time format', async ({ page }) => {
   await openDesigner(page);
   const card = page.locator('#field-card-3');
-  const section = await openSettings(card, 'Constraints');
+  const section = await openSettings(card, 'Constraint');
   await section.getByLabel('Temporal type').selectOption('xsd:dateTime');
-  await section.getByLabel('Precision').selectOption('second');
+  await section.getByLabel('Granularity').selectOption('second');
   await section.getByLabel('Time format').selectOption('12h');
   await section.getByLabel('Show timezone').check();
   await expect
@@ -191,10 +191,10 @@ test('authors datetime precision timezone and time format', async ({ page }) => 
     });
   await expect(card.locator('.field-type-label').filter({ hasText: 'Date and time' })).toBeVisible();
   await section.getByLabel('Temporal type').selectOption('xsd:time');
-  await expect(section.getByLabel('Precision').locator('option')).toHaveText([
-    'hour',
-    'minute',
-    'second',
+  await expect(section.getByLabel('Granularity').locator('option')).toHaveText([
+    'Hour',
+    'Minute',
+    'Second',
     'Fractional second',
   ]);
 });
@@ -258,7 +258,7 @@ test('one Temporal palette entry supports date, time and date-time without chang
   await designer.locator('[aria-label="Enter field name"]:focus').fill('Temporal');
   await expect(designer.locator('app-field-card')).toHaveCount(4);
   const card = designer.locator('app-field-card').last();
-  const settings = await openSettings(card, 'Constraints');
+  const settings = await openSettings(card, 'Constraint');
   const original = ((await currentTemplate(page)).properties as any).Temporal['@id'];
   for (const [type, preview] of [
     ['xsd:time', 'Time'],
