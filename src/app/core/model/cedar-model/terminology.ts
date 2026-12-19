@@ -15,25 +15,6 @@ import {
   TemplateField,
 } from 'cedar-model-typescript-library';
 
-/**
- * The URI CEDAR gives an ontology, from its acronym.
- *
- * An acronym is not a URI, and this was writing one into the URI slot: JSON came
- * out saying `"uri": "DOID"` while the YAML path — which derives the URI from the
- * acronym itself — said `https://data.bioontology.org/ontologies/DOID`. The same
- * template written in the two formats was two different artifacts, and only one
- * of them named an ontology.
- *
- * The base is stated here because the model library derives it internally and
- * exports no constant for it. Anything already absolute is left alone, so a
- * source that arrives with a real URI keeps it.
- */
-const BIOPORTAL_ONTOLOGY_BASE = 'https://data.bioontology.org/ontologies/';
-
-function ontologyUri(acronym: string): string {
-  return /^https?:\/\//.test(acronym) ? acronym : `${BIOPORTAL_ONTOLOGY_BASE}${acronym}`;
-}
-
 export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTermSet | undefined): void {
   if (!set) return;
   for (const config of set.constraints) buildControlledTerm(builder, config);
@@ -77,19 +58,22 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
   switch (config.sourceType) {
     case 'ontology':
       if (config.ontologyId) {
-        controlled.addOntology(
-          new ControlledTermOntologyBuilder()
-            .withVersion(version)
-            .withLinks(config.links ?? null)
-            .withIri(config.iri ? new Iri(config.iri) : null)
-            .withSourceSystem(config.sourceSystem ?? null)
-            .withUri(new Iri(config.uri ?? ontologyUri(config.ontologyId)))
-            .withNumTerms(config.numTerms ?? null)
-            .withAcronym(config.ontologyId)
-            .withName(config.ontologyName ?? '')
-            .withExclusions(config.exclusions ?? [])
-            .build(),
-        );
+        const ontology = new ControlledTermOntologyBuilder()
+          .withVersion(version)
+          .withLinks(config.links ?? null)
+          .withIri(config.iri ? new Iri(config.iri) : null)
+          .withSourceSystem(config.sourceSystem ?? null)
+          .withNumTerms(config.numTerms ?? null)
+          .withAcronym(config.ontologyId)
+          .withName(config.ontologyName ?? '')
+          .withExclusions(config.exclusions ?? []);
+        /*
+         * A lookup reads the source system and the acronym, and `iri` is the ontology's canonical
+         * identity. A service address is written only where a stored constraint states one, and then
+         * unchanged. None is derived from the acronym.
+         */
+        if (config.uri) ontology.withUri(new Iri(config.uri));
+        controlled.addOntology(ontology.build());
       }
       break;
     case 'ontology-branch':
@@ -165,6 +149,12 @@ function versionRefOf(entry: {
   };
 }
 
+/** The service address a stored ontology constraint states, and nothing where it states none. */
+function serviceAddress(ontology: { readonly uri: Iri | null }): { uri?: string } {
+  const uri = ontology.uri?.getValue();
+  return uri ? { uri } : {};
+}
+
 export function controlledTermConstraintsOf(field: TemplateField): ControlledTermSet | undefined {
   if (field.cedarFieldType !== CedarFieldType.CONTROLLED_TERM) return undefined;
   const c = (field as ControlledTermField).valueConstraints;
@@ -185,7 +175,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
       ...c.ontologies.map((o): ControlledTermConfig => ({
         ...common(o),
         sourceType: 'ontology',
-        uri: o.uri.getValue() ?? '',
+        ...serviceAddress(o),
         sourceId: o.acronym,
         ontologyId: o.acronym,
         ontologyName: o.name,

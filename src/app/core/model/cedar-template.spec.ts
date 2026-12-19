@@ -14,6 +14,7 @@ import {
   CedarWriters,
   ControlledTermBranchBuilder,
   ControlledTermField,
+  ControlledTermOntologyBuilder,
   Iri,
   TemporalField,
   Template,
@@ -428,10 +429,8 @@ describe('controlled-term constraints', () => {
 
     expect(built.valueConstraints.ontologies).toHaveLength(1);
     expect(built.valueConstraints.ontologies[0].acronym).toBe('DOID');
-    // An acronym is not a URI, and this used to write one into the URI slot: the
-    // JSON said `"uri": "DOID"` while the YAML path derived the real one, so the
-    // same template in the two formats named different things.
-    expect(built.valueConstraints.ontologies[0].uri.getValue()).toBe('https://data.bioontology.org/ontologies/DOID');
+    // A lookup reads the acronym, so a new constraint states no service address and none is derived.
+    expect(built.valueConstraints.ontologies[0].uri?.getValue() ?? null).toBeNull();
   });
 
   it('carries a branch constraint', () => {
@@ -667,6 +666,40 @@ describe('branch operators and inactive terms', () => {
     const silent = published(null, false);
     expect(silent).not.toHaveProperty('includeInactive');
     expect(silent.constraints[0]).not.toHaveProperty('operator');
+  });
+
+  it("projects an ontology operand's service address only where the published value constraint states one", () => {
+    const published = (uri: string | null) => {
+      const ontology = new ControlledTermOntologyBuilder()
+        .withAcronym('DOID')
+        .withName('Human Disease Ontology')
+        .withSourceSystem('bioportal')
+        .withIri(new Iri('http://purl.obolibrary.org/obo/doid.owl'));
+      if (uri !== null) ontology.withUri(new Iri(uri));
+      const definition = CedarBuilders.valueConstraintBuilder()
+        .withAtId('https://repo.metadatacenter.org/value-constraints/70000000-0000-4000-8000-000000000002')
+        .withSchemaName('Diseases')
+        .withSchemaDescription('Every disease.')
+        .withStatus(BiboStatus.PUBLISHED)
+        .withVersion('1.0.0')
+        .withDatatype(ValueConstraintDatatype.IRI)
+        .addOntology(ontology.build())
+        .build();
+      return readValueConstraint(CedarWriters.json().getStrict().getValueConstraintWriter().getAsJsonNode(definition))
+        .controlledTermSet.constraints[0];
+    };
+
+    const authored = published(null);
+    expect(authored).toMatchObject({
+      sourceType: 'ontology',
+      ontologyId: 'DOID',
+      sourceSystem: 'bioportal',
+      iri: 'http://purl.obolibrary.org/obo/doid.owl',
+    });
+    expect(authored).not.toHaveProperty('uri');
+    expect(published('https://data.bioontology.org/ontologies/DOID')).toMatchObject({
+      uri: 'https://data.bioontology.org/ontologies/DOID',
+    });
   });
 });
 

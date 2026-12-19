@@ -56,7 +56,10 @@ export interface OntologyConstraint extends ControlledTermCommon {
   /** The ontology's acronym, which is its identity here. */
   ontologyId: string;
   ontologyName?: string;
-  /** The ontology's URI, derived from the acronym when a source does not give one. */
+  /**
+   * The ontology's service address, which only a stored constraint may state. A new constraint
+   * leaves it out, and one that states it keeps it unchanged.
+   */
   uri?: string;
   /** The acronym again, as the picker's own hits carry it. */
   sourceId?: string;

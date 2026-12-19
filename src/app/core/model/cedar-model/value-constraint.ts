@@ -1,4 +1,5 @@
 import {
+  Iri,
   JsonNode,
   JsonSourcePolicy,
   JsonValueConstraintReader,
@@ -55,6 +56,12 @@ function versionRefOf(entry: {
   };
 }
 
+/** The service address a stored ontology entry states, kept as it is, and nothing where it states none. */
+function serviceAddress(entry: { readonly uri: Iri | null }): { uri?: string } {
+  const uri = entry.uri?.getValue();
+  return uri ? { uri } : {};
+}
+
 function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSet {
   const common = (
     entry: (typeof rules.ontologies)[number] | (typeof rules.branches)[number] | (typeof rules.classes)[number],
@@ -71,7 +78,7 @@ function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSe
       ...common(entry),
       ontologyId: entry.acronym ?? '',
       ontologyName: entry.name ?? undefined,
-      uri: entry.uri.getValue() ?? undefined,
+      ...serviceAddress(entry),
       numTerms: entry.numTerms,
       ...(entry.exclusions.length ? { exclusions: [...entry.exclusions] } : {}),
     })),
