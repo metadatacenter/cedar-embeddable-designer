@@ -92,6 +92,13 @@ it('preserves a bound equivalent spelling, locks shared controls and allows a lo
   edit('minute', '91');
   expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: 'PT91M' });
 });
+it('shows the granularity range the field holds, though the unit options are drawn after each select', () => {
+  const { root, refresh } = setup('day', 'hour');
+  const endpoint = (name: string) => root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!;
+  expect([endpoint('coarsestGranularity').value, endpoint('finestGranularity').value]).toEqual(['day', 'hour']);
+  refresh();
+  expect([endpoint('coarsestGranularity').value, endpoint('finestGranularity').value]).toEqual(['day', 'hour']);
+});
 it('keeps incomparable bounds pending until repaired', () => {
   const { edit, service } = setup(null, null);
   edit('month', '1', 'minValue');

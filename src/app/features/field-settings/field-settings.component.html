@@ -353,13 +353,17 @@
                     [name]="key"
                     [attr.aria-label]="'fieldSettings.duration.' + key | translate"
                     [disabled]="!!durationDraft('defaultValue')"
-                    [value]="duration[key] ?? ''"
                     (change)="saveDuration(key, endpoint.value)"
                     #endpoint
                   >
-                    <option value="">{{ 'fieldSettings.duration.unrestricted' | translate }}</option>
+                    <!-- Each option states whether it is chosen: the unit options are drawn after the select. -->
+                    <option value="" [selected]="!duration[key]">
+                      {{ 'fieldSettings.duration.unrestricted' | translate }}
+                    </option>
                     @for (unit of durationUnits; track unit) {
-                      <option [value]="unit">{{ 'fieldSettings.temporal.granularity.' + unit | translate }}</option>
+                      <option [value]="unit" [selected]="unit === duration[key]">
+                        {{ 'fieldSettings.temporal.granularity.' + unit | translate }}
+                      </option>
                     }
                   </select></label
                 >

@@ -3,7 +3,13 @@ import { temporalGranularities } from '../../core/model/cedar-template';
 import { TemporalSettings } from '../../core/models/types';
 import { TranslatePipe } from '../../i18n/i18n';
 
-/** Shared temporal type, precision, optional time format, and timezone controls. */
+/**
+ * Shared temporal type, precision, optional time format, and timezone controls.
+ *
+ * The precision options depend on the type, so they are drawn after the select's own bindings are
+ * set. A value bound to the select would then find no option to choose and fall back to the first,
+ * Year for a date, while the field holds Day. Each option states whether it is chosen.
+ */
 @Component({
   selector: 'app-temporal-rules',
   imports: [TranslatePipe],
@@ -30,11 +36,12 @@ import { TranslatePipe } from '../../i18n/i18n';
           name="granularity"
           [disabled]="locked || precisionLocked"
           [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
-          [value]="granularity"
           (change)="granularityChange.emit($any($event.target).value)"
         >
           @for (value of granularities; track value) {
-            <option [value]="value">{{ 'fieldSettings.temporal.granularity.' + value | translate }}</option>
+            <option [value]="value" [selected]="value === granularity">
+              {{ 'fieldSettings.temporal.granularity.' + value | translate }}
+            </option>
           }
         </select></label
       >
