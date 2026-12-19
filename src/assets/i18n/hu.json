@@ -846,8 +846,17 @@
     "versionBadge": "Verzió: {{version}}"
   },
   "valueConstraintBinding": {
-    "boundTo": "Értékmegkötéshez kötve:",
-    "view": "Megtekintés ↗",
+    "cardLabel": "Értékmegkötés",
+    "sharedConstraint": "Megosztott értékmegkötés",
+    "privateConstraint": "Privát értékmegkötés",
+    "open": "Megnyitás",
+    "openTitle": "Az értékmegkötés megnyitása a tárban",
+    "rulesLabel": "Az értékmegkötés szabályai",
+    "rules": {
+      "type": "Típus",
+      "timezone": "Időzóna",
+      "included": "Megadva"
+    },
     "changeVersion": "Verzió váltása…",
     "detach": "Leválasztás",
     "usePublished": "Közzétett értékmegkötés használata…",

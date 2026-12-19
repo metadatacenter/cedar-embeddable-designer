@@ -1,29 +1,57 @@
 @if (bindableFamily()) {
   @if (field.valueConstraintBinding; as binding) {
-    <div class="vc-binding-strip" data-setting="valueConstraintBinding">
-      <div class="vc-binding-info">
-        <span class="vc-binding-label">{{ 'valueConstraintBinding.boundTo' | translate }}</span>
-        <strong class="vc-binding-name" [title]="binding.id">{{ binding.name || shortId(binding.id) }}</strong>
-        <span class="vc-binding-version">{{
-          'valueConstraint.versionBadge' | translate: { version: binding.version }
-        }}</span>
-        @if (source()?.open) {
-          <button type="button" class="vc-link-btn" (click)="openBound()">
-            {{ 'valueConstraintBinding.view' | translate }}
-          </button>
-        }
-      </div>
-      @if (!locked()) {
-        <div class="vc-binding-actions">
-          @if (source()?.versions) {
-            <button type="button" class="vc-action-btn" (click)="openVersions()">
-              {{ 'valueConstraintBinding.changeVersion' | translate }}
+    <div
+      class="vc-identity"
+      role="group"
+      data-setting="valueConstraintBinding"
+      [attr.aria-label]="'valueConstraintBinding.cardLabel' | translate"
+    >
+      <div class="vc-identity-row">
+        <app-icon key="field-multi-list" class="vc-identity-icon" />
+        <div class="vc-identity-text">
+          <strong class="vc-identity-name" [title]="binding.id">{{ displayName() }}</strong>
+          <span class="vc-identity-meta"
+            >{{ binding.version }}
+            @if (statusKey(); as status) {
+              <span aria-hidden="true"> · </span>{{ status | translate }}
+            }
+          </span>
+          @if (description(); as text) {
+            <p class="vc-identity-description" [title]="text">{{ text }}</p>
+          }
+        </div>
+        <div class="vc-identity-actions">
+          @if (source()?.open) {
+            <button
+              type="button"
+              class="vc-action-btn vc-open-btn"
+              [title]="'valueConstraintBinding.openTitle' | translate"
+              (click)="openBound()"
+            >
+              <app-icon key="external" size="small" />{{ 'valueConstraintBinding.open' | translate }}
             </button>
           }
-          <button type="button" class="vc-action-btn" (click)="requestDetach()">
-            {{ 'valueConstraintBinding.detach' | translate }}
-          </button>
+          @if (!locked()) {
+            @if (source()?.versions) {
+              <button type="button" class="vc-action-btn" (click)="openVersions()">
+                {{ 'valueConstraintBinding.changeVersion' | translate }}
+              </button>
+            }
+            <button type="button" class="vc-action-btn" (click)="requestDetach()">
+              {{ 'valueConstraintBinding.detach' | translate }}
+            </button>
+          }
         </div>
+      </div>
+      @if (rules().length) {
+        <dl class="vc-rules" [attr.aria-label]="'valueConstraintBinding.rulesLabel' | translate">
+          @for (rule of rules(); track rule.label) {
+            <div class="vc-rule">
+              <dt>{{ rule.label | translate }}</dt>
+              <dd>{{ rule.value }}</dd>
+            </div>
+          }
+        </dl>
       }
     </div>
     @if (detachConfirmOpen()) {

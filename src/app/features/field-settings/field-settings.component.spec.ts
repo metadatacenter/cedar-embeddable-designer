@@ -382,3 +382,65 @@ it('labels all three Boolean choices, keeps No through translation and removes a
   expect(select.selectedIndex).toBe(2);
   expect(await choose(0)).toEqual({ kind: 'none' });
 });
+
+describe('a field bound to a value constraint', () => {
+  const published = (datatype: string, rules: Record<string, unknown>) => ({
+    '@id': 'https://repo.metadatacenter.org/value-constraints/33333333-3333-4333-8333-333333333333',
+    '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+    'schema:schemaVersion': '1.7.0',
+    'schema:name': 'Count',
+    'schema:description': '',
+    'pav:version': '1.0.0',
+    'bibo:status': 'bibo:published',
+    _valueConstraints: { datatype, ...rules },
+  });
+  const bound = (type: string, datatype: string, rules: Record<string, unknown> = {}) => {
+    const service = TestBed.inject(TemplateService);
+    service.templateName.set('Study');
+    service.addField(type, 0);
+    const id = service.fields()[0].id;
+    service.updateFieldName(id, 'Bound');
+    expect(service.bindValueConstraint(id, published(datatype, rules)).ok).toBe(true);
+    const fixture = TestBed.createComponent(FieldSettingsComponent);
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    openSettings(fixture);
+    fixture.componentInstance.selectTab('Constraints');
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="tabpanel"][id$="-Constraints"]',
+    )!;
+    return { panel, fixture };
+  };
+
+  it('summarizes its rules instead of showing them as disabled inputs', () => {
+    const { panel } = bound('text', 'xsd:string', { minLength: 2 });
+    expect(panel.querySelector('app-value-constraint-binding .vc-rule')?.textContent).toContain('2');
+    expect(panel.querySelector('[name=minLength]')).toBeNull();
+    expect(panel.querySelector('[name=regex]')).toBeNull();
+    expect(panel.querySelector('app-field-default-value')).not.toBeNull();
+  });
+
+  it('keeps the numeric default value editable below the summary', () => {
+    const { panel } = bound('number', 'xsd:decimal', { minValue: 0 });
+    for (const name of ['numericType', 'numericMin', 'numericMax', 'decimalPlaces', 'unit']) {
+      expect(panel.querySelector(`[name=${name}]`)).toBeNull();
+    }
+    const input = panel.querySelector<HTMLInputElement>('app-field-default-value input');
+    expect(input).not.toBeNull();
+    expect(input!.disabled).toBe(false);
+  });
+
+  it("keeps a time's own time format, and no other temporal control", () => {
+    const { panel } = bound('time', 'xsd:time');
+    expect(panel.querySelector('[name=timeFormat]')).not.toBeNull();
+    expect(panel.querySelector('[name=temporalType]')).toBeNull();
+    expect(panel.querySelector('[name=granularity]')).toBeNull();
+    expect(panel.querySelector('[name=timezone]')).toBeNull();
+  });
+
+  it('keeps the duration default and drops the rule controls', () => {
+    const { panel } = bound('duration', 'xsd:duration');
+    expect(panel.querySelector('[data-setting=duration]')).toBeNull();
+    expect(panel.querySelector('[data-setting=defaultValue] app-duration-input')).not.toBeNull();
+  });
+});

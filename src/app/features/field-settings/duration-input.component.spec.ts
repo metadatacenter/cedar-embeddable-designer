@@ -75,7 +75,7 @@ it('rejects fractions without rounding, preserves long decimal seconds and appli
   expect(service.fields()[0].defaultValue).toEqual({ kind: 'duration', value: '-PT0.250000000000000001S' });
   expect(service.validationReport().canSave).toBe(true);
 });
-it('preserves a bound equivalent spelling, locks shared controls and allows a local default', () => {
+it('preserves a bound equivalent spelling, leaves shared rules to the value constraint and allows a local default', () => {
   const { field, group, root, service, edit } = setup('minute', 'minute', {
     defaultValue: { kind: 'duration', value: 'PT1H30M' },
     valueConstraintBinding: {
@@ -85,8 +85,9 @@ it('preserves a bound equivalent spelling, locks shared controls and allows a lo
     },
   });
   expect(group().querySelector('input')?.value).toBe('90');
-  expect(root.querySelector('[name=finestGranularity]')?.matches(':disabled')).toBe(true);
-  expect(group('minValue').querySelector('input')?.matches(':disabled')).toBe(true);
+  // The value constraint's card summarizes the shared rules, so the panel offers no control for them.
+  expect(root.querySelector('[name=finestGranularity]')).toBeNull();
+  expect(root.querySelector('[data-setting=minValue]')).toBeNull();
   expect(service.updateFieldSettings(field.id, { duration: undefined })).toBeTruthy();
   expect(service.fields()[0].defaultValue).toEqual(field.defaultValue);
   edit('minute', '91');

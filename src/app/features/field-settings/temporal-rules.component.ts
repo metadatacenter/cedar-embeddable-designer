@@ -16,37 +16,39 @@ import { TranslatePipe } from '../../i18n/i18n';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <fieldset [attr.aria-invalid]="invalid || null" [disabled]="locked" class="settings-fields">
-      <label
-        >{{ 'fieldSettings.temporal.type' | translate
-        }}<select
-          name="temporalType"
-          [disabled]="locked || typeLocked"
-          [attr.aria-label]="'fieldSettings.temporal.type' | translate"
-          [value]="type"
-          (change)="typeChange.emit($any($event.target).value)"
+      @if (!timeFormatOnly) {
+        <label
+          >{{ 'fieldSettings.temporal.type' | translate
+          }}<select
+            name="temporalType"
+            [disabled]="locked || typeLocked"
+            [attr.aria-label]="'fieldSettings.temporal.type' | translate"
+            [value]="type"
+            (change)="typeChange.emit($any($event.target).value)"
+          >
+            <option value="xsd:date">{{ 'fieldTypes.date.label' | translate }}</option>
+            <option value="xsd:time">{{ 'fieldTypes.time.label' | translate }}</option>
+            <option value="xsd:dateTime">{{ 'fieldTypes.dateTime.label' | translate }}</option>
+          </select></label
         >
-          <option value="xsd:date">{{ 'fieldTypes.date.label' | translate }}</option>
-          <option value="xsd:time">{{ 'fieldTypes.time.label' | translate }}</option>
-          <option value="xsd:dateTime">{{ 'fieldTypes.dateTime.label' | translate }}</option>
-        </select></label
-      >
-      <label
-        >{{ 'fieldSettings.temporal.precision' | translate
-        }}<select
-          name="granularity"
-          [disabled]="locked || precisionLocked"
-          [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
-          (change)="granularityChange.emit($any($event.target).value)"
+        <label
+          >{{ 'fieldSettings.temporal.precision' | translate
+          }}<select
+            name="granularity"
+            [disabled]="locked || precisionLocked"
+            [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
+            (change)="granularityChange.emit($any($event.target).value)"
+          >
+            @for (value of granularities; track value) {
+              <option [value]="value" [selected]="value === granularity">
+                {{ 'fieldSettings.temporal.granularity.' + value | translate }}
+              </option>
+            }
+          </select></label
         >
-          @for (value of granularities; track value) {
-            <option [value]="value" [selected]="value === granularity">
-              {{ 'fieldSettings.temporal.granularity.' + value | translate }}
-            </option>
-          }
-        </select></label
-      >
+      }
       @if (type !== 'xsd:date') {
-        @if (showTimeFormat) {
+        @if (showTimeFormat || timeFormatOnly) {
           <label
             >{{ 'fieldSettings.temporal.timeFormat' | translate
             }}<select
@@ -61,16 +63,18 @@ import { TranslatePipe } from '../../i18n/i18n';
             </select></label
           >
         }
-        <label class="check"
-          ><input
-            spellcheck="false"
-            type="checkbox"
-            name="timezone"
-            [disabled]="locked || precisionLocked || granularity === 'day'"
-            [checked]="timezoneEnabled"
-            (change)="timezoneChange.emit($any($event.target).checked)"
-          />{{ 'fieldSettings.temporal.showTimezone' | translate }}</label
-        >
+        @if (!timeFormatOnly) {
+          <label class="check"
+            ><input
+              spellcheck="false"
+              type="checkbox"
+              name="timezone"
+              [disabled]="locked || precisionLocked || granularity === 'day'"
+              [checked]="timezoneEnabled"
+              (change)="timezoneChange.emit($any($event.target).checked)"
+            />{{ 'fieldSettings.temporal.showTimezone' | translate }}</label
+          >
+        }
       }
     </fieldset>
   `,
@@ -136,6 +140,8 @@ export class TemporalRulesComponent {
   @Input() locked = false;
   @Input() typeLocked = false;
   @Input() precisionLocked = false;
+  /** Show only the time format, which the field holds, for a field whose rules a value constraint sets. */
+  @Input() timeFormatOnly = false;
   @Input() invalid = false;
 
   readonly typeChange = output<TemporalSettings['type']>();

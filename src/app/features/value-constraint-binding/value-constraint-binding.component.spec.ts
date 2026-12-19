@@ -7,6 +7,8 @@ import { DesignerConfigService } from '../../core/services/designer-config.servi
 import { provideCedTranslations } from '../../i18n/i18n';
 import { ValueConstraintBindingComponent } from './value-constraint-binding.component';
 import { CedJsonObject } from '../../ced-public-api';
+import type { Field } from '../../core/models/types';
+import { boundRuleSummary, clearIdentityCache } from './value-constraint-identity';
 
 describe('ValueConstraintBindingComponent & TemplateService binding', () => {
   const setup = () => {
@@ -104,25 +106,178 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
     if (!typeResult.ok) expect(typeResult.reason).toBe('incompatible-type');
   });
 
-  it('renders the provenance strip and View/Detach controls for a bound field', () => {
-    const { service, field } = setup();
-    const opened: string[] = [];
-    service.valueConstraintSource.set({
-      search: async () => ({ results: [] }),
-      load: async () => publishedTextVc(),
-      versions: async () => [],
-      open: (id) => opened.push(id),
-    });
-    service.bindValueConstraint(field.id, publishedTextVc());
+  const vcId = 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111';
 
+  const render = (service: TemplateService) => {
     const fixture = TestBed.createComponent(ValueConstraintBindingComponent);
     fixture.componentRef.setInput('field', service.fields()[0]);
     fixture.detectChanges();
+    return fixture;
+  };
+  const settle = async (fixture: ReturnType<typeof render>) => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
 
+  it('shows the bound value constraint by name, version and status, and opens it', async () => {
+    clearIdentityCache();
+    const { service, field } = setup();
+    service.bindValueConstraint(field.id, publishedTextVc());
+    const opened: string[] = [];
+    const loads: string[] = [];
+    service.valueConstraintSource.set({
+      search: async () => ({ results: [] }),
+      load: async (id, options) => {
+        loads.push(`${id}@${options.version}`);
+        return { ...publishedTextVc(), 'schema:description': 'Starts with SP- and a number.' };
+      },
+      versions: async () => [],
+      open: (id) => opened.push(id),
+    });
+
+    const fixture = render(service);
+    await settle(fixture);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Specimen code');
-    expect(el.textContent).toContain('Version 1.0.0');
-    (el.querySelector('.vc-link-btn') as HTMLButtonElement).click();
-    expect(opened).toEqual(['https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111']);
+    expect(el.querySelector('app-icon[key="field-multi-list"]')).not.toBeNull();
+    expect(el.querySelector('.vc-identity-name')?.textContent?.trim()).toBe('Specimen code');
+    expect(el.querySelector('.vc-identity-name')?.getAttribute('title')).toBe(vcId);
+    expect(el.querySelector('.vc-identity-meta')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1.0.0 · Published');
+    expect(el.querySelector('.vc-identity-description')?.textContent).toBe('Starts with SP- and a number.');
+    expect(el.textContent).not.toContain('Bound to');
+    expect(el.textContent).not.toContain('↗');
+
+    const open = el.querySelector('.vc-open-btn') as HTMLButtonElement;
+    expect(open.textContent?.trim()).toBe('Open');
+    expect(open.querySelector('app-icon[key="external"]')).not.toBeNull();
+    open.click();
+    expect(opened).toEqual([vcId]);
+
+    const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
+    expect(buttons).toEqual(['Open', 'Change version…', 'Detach']);
+
+    // A second card for the same version reads the cached identity.
+    const again = render(service);
+    await settle(again);
+    expect((again.nativeElement as HTMLElement).querySelector('.vc-identity-name')?.textContent?.trim()).toBe(
+      'Specimen code',
+    );
+    expect(loads).toEqual([`${vcId}@1.0.0`]);
+  });
+
+  it('summarizes the rules the bound value constraint imposes, omitting unset ones', async () => {
+    clearIdentityCache();
+    const { service, field } = setup();
+    service.bindValueConstraint(field.id, publishedTextVc());
+    const fixture = render(service);
+    await settle(fixture);
+    const rules = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.vc-rule')].map((rule) => [
+      rule.querySelector('dt')?.textContent?.trim(),
+      rule.querySelector('dd')?.textContent?.trim(),
+    ]);
+    expect(rules).toEqual([
+      ['Minimum length', '4'],
+      ['Maximum length', '10'],
+      ['Regular expression', '^SP-[0-9]+$'],
+    ]);
+  });
+
+  it('names a value constraint it cannot read by whether the user may read it, never by its identifier', async () => {
+    for (const [error, label] of [
+      [Object.assign(new Error('Forbidden'), { status: 403 }), 'Private value constraint'],
+      [new Error('offline'), 'Shared value constraint'],
+    ] as const) {
+      clearIdentityCache();
+      TestBed.resetTestingModule();
+      const { service, field } = setup();
+      service.bindValueConstraint(field.id, publishedTextVc());
+      service.valueConstraintSource.set({
+        search: async () => ({ results: [] }),
+        load: async () => {
+          throw error;
+        },
+      });
+      // A template read from storage carries only the identifier and version.
+      const fixture = TestBed.createComponent(ValueConstraintBindingComponent);
+      fixture.componentRef.setInput('field', {
+        ...service.fields()[0],
+        valueConstraintBinding: { id: vcId, version: '1.0.0', fieldType: 'text' },
+      });
+      fixture.detectChanges();
+      await settle(fixture);
+      const el = fixture.nativeElement as HTMLElement;
+      const name = el.querySelector('.vc-identity-name');
+      expect(name?.textContent?.trim()).toBe(label);
+      expect(name?.getAttribute('title')).toBe(vcId);
+      expect(el.querySelector('.vc-identity-meta')?.textContent?.trim()).toBe('1.0.0');
+      expect(el.querySelector('.vc-identity-description')).toBeNull();
+      expect(el.querySelector('.vc-open-btn')).toBeNull();
+    }
+  });
+});
+
+describe('boundRuleSummary', () => {
+  const t = (key: string) => key;
+  const base: Field = {
+    id: 1,
+    type: 'number',
+    name: 'Count',
+    status: 'optional',
+    options: [],
+    allowMultiple: false,
+    defaultValue: { kind: 'none' },
+    valueConstraintBinding: { id: 'urn:vc', version: '1.0.0', fieldType: 'number' },
+  };
+
+  it('lists numeric rules in order and leaves out those the constraint does not set', () => {
+    expect(
+      boundRuleSummary(
+        { ...base, numeric: { type: 'xsd:float', min: null, max: 10, decimalPlaces: 0, unit: null } },
+        t,
+      ),
+    ).toEqual([
+      { label: 'valueConstraintBinding.rules.type', value: 'xsd:float' },
+      { label: 'fieldSettings.numeric.max', value: '10' },
+      { label: 'fieldSettings.numeric.decimalPlaces', value: '0' },
+    ]);
+  });
+
+  it('renders temporal, duration and Boolean rules in words', () => {
+    expect(
+      boundRuleSummary(
+        {
+          ...base,
+          type: 'time',
+          temporal: { type: 'xsd:time', granularity: 'second', timezoneEnabled: true, inputTimeFormat: '12h' },
+        },
+        t,
+      ),
+    ).toEqual([
+      { label: 'valueConstraintBinding.rules.type', value: 'fieldTypes.time.label' },
+      { label: 'fieldSettings.temporal.precision', value: 'fieldSettings.temporal.granularity.second' },
+      { label: 'valueConstraintBinding.rules.timezone', value: 'valueConstraintBinding.rules.included' },
+    ]);
+    expect(
+      boundRuleSummary(
+        {
+          ...base,
+          type: 'duration',
+          duration: { coarsestGranularity: 'day', finestGranularity: null, minValue: 'P1DT2H', maxValue: null },
+        },
+        t,
+      ),
+    ).toEqual([
+      { label: 'fieldSettings.duration.coarsestGranularity', value: 'fieldSettings.temporal.granularity.day' },
+      {
+        label: 'fieldSettings.duration.minValue',
+        value: '1 fieldSettings.duration.day, 2 fieldSettings.duration.hour',
+      },
+    ]);
+    expect(boundRuleSummary({ ...base, type: 'boolean' }, t)).toEqual([
+      { label: 'valueConstraintBinding.rules.type', value: 'fieldTypes.boolean.label' },
+    ]);
+  });
+
+  it("leaves a coded field's terms to the controlled-term panel", () => {
+    expect(boundRuleSummary({ ...base, type: 'controlledTerms' }, t)).toEqual([]);
   });
 });

@@ -846,8 +846,17 @@
     "versionBadge": "Version {{version}}"
   },
   "valueConstraintBinding": {
-    "boundTo": "Bound to value constraint:",
-    "view": "View ↗",
+    "cardLabel": "Value constraint",
+    "sharedConstraint": "Shared value constraint",
+    "privateConstraint": "Private value constraint",
+    "open": "Open",
+    "openTitle": "Open the value constraint in the repository",
+    "rulesLabel": "Rules of the value constraint",
+    "rules": {
+      "type": "Type",
+      "timezone": "Timezone",
+      "included": "Included"
+    },
     "changeVersion": "Change version…",
     "detach": "Detach",
     "usePublished": "Use published value constraint…",

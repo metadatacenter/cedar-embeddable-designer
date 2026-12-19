@@ -200,12 +200,12 @@
         @if (fieldValues(); as valuesTemplate) {
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
         }
-        @if (accepts('textLength')) {
+        @if (ownsTextRules) {
           <div class="settings">
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
-                [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                [disabled]="definitionLocked"
                 class="settings-fields constraint-fields"
               >
                 <label
@@ -255,7 +255,7 @@
             }
           </div>
         }
-        @if (accepts('numericBounds')) {
+        @if (ownsNumericRules) {
           <div class="settings">
             <form #numericForm (ngSubmit)="saveNumeric(numericForm)" class="row">
               <fieldset
@@ -268,7 +268,7 @@
                   }}<select
                     name="numericType"
                     data-setting="numberType"
-                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                    [disabled]="definitionLocked"
                     [attr.aria-label]="'fieldSettings.numeric.datatype' | translate"
                     [(ngModel)]="numeric.type"
                     (ngModelChange)="saveNumeric(numericForm, 'numericType')"
@@ -285,7 +285,7 @@
                     autocomplete="off"
                     name="numericMin"
                     data-setting="minValue"
-                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                    [disabled]="definitionLocked"
                     type="number"
                     step="any"
                     [value]="numeric.min ?? ''"
@@ -298,7 +298,7 @@
                     autocomplete="off"
                     name="numericMax"
                     data-setting="maxValue"
-                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                    [disabled]="definitionLocked"
                     type="number"
                     step="any"
                     [value]="numeric.max ?? ''"
@@ -317,7 +317,7 @@
                     autocomplete="off"
                     name="decimalPlaces"
                     data-setting="decimalPlace"
-                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                    [disabled]="definitionLocked"
                     type="number"
                     min="0"
                     step="1"
@@ -331,7 +331,7 @@
                     autocomplete="off"
                     name="unit"
                     data-setting="unitOfMeasure"
-                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
+                    [disabled]="definitionLocked"
                     [(ngModel)]="numeric.unit"
                     (ngModelChange)="saveNumeric(numericForm, 'unit')"
                     [placeholder]="'fieldSettings.numeric.unitPlaceholder' | translate"
@@ -343,9 +343,9 @@
             }
           </div>
         }
-        @if (accepts('durationRules')) {
+        @if (ownsDurationRules) {
           <div class="settings" data-setting="duration">
-            <fieldset class="settings-fields" [disabled]="definitionLocked || !!field.valueConstraintBinding">
+            <fieldset class="settings-fields" [disabled]="definitionLocked">
               @for (key of endpoints; track key) {
                 <label
                   >{{ 'fieldSettings.duration.' + key | translate }}
@@ -373,7 +373,7 @@
               <app-duration-input
                 [attr.data-setting]="bound"
                 [label]="'fieldSettings.duration.' + bound | translate"
-                [locked]="definitionLocked || !!field.valueConstraintBinding"
+                [locked]="definitionLocked"
                 [value]="duration[bound]"
                 [draft]="durationDraft(bound)"
                 (invalidDraft)="setDurationDraft(bound, $event)"
@@ -381,6 +381,8 @@
               />
             }
           </div>
+        }
+        @if (accepts('durationRules')) {
           <div class="settings" data-setting="defaultValue">
             <app-duration-input
               [label]="'defaultValue.label' | translate"
@@ -396,7 +398,7 @@
             }
           </div>
         }
-        @if (accepts('temporalPrecision')) {
+        @if (showsTemporalSettings) {
           <div class="settings">
             <form (ngSubmit)="saveTemporal()" class="row">
               <app-temporal-rules
@@ -408,6 +410,7 @@
                 [locked]="definitionLocked"
                 [typeLocked]="!!field.valueConstraintBinding"
                 [precisionLocked]="!!field.valueConstraintBinding && !field.legacyTemporal"
+                [timeFormatOnly]="!ownsTemporalRules"
                 [invalid]="!!error"
                 (typeChange)="changeTemporalType($event); saveTemporal()"
                 (granularityChange)="temporal.granularity = $event; saveTemporal()"
@@ -420,7 +423,7 @@
             }
           </div>
         }
-        @if (allowsDefault(field.type) && !accepts('numericBounds') && !accepts('durationRules')) {
+        @if (allowsDefault(field.type) && !ownsNumericRules && !accepts('durationRules')) {
           <div class="settings" role="group" [attr.aria-labelledby]="'field-default-label-' + field.id">
             <span class="default-label" [id]="'field-default-label-' + field.id">{{
               'defaultValue.label' | translate
@@ -481,13 +484,7 @@
             }
           </div>
         }
-        @if (
-          error &&
-          !accepts('textLength') &&
-          !accepts('numericBounds') &&
-          !accepts('temporalPrecision') &&
-          !accepts('mediaDimensions')
-        ) {
+        @if (error && !ownsTextRules && !ownsNumericRules && !showsTemporalSettings && !accepts('mediaDimensions')) {
           <div class="settings">
             <p role="alert">{{ error }}</p>
           </div>

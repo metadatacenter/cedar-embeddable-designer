@@ -6,34 +6,93 @@
   display: block;
 }
 
-.vc-binding-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--cedar-space-2);
-  padding: var(--cedar-space-2) var(--cedar-space-3);
+.vc-identity {
   margin-bottom: var(--cedar-space-2);
+  padding: var(--cedar-space-2) var(--cedar-space-3);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
   background: var(--cedar-surface-subtle);
   font-size: var(--cedar-font-size-small);
 }
 
-.vc-binding-info {
+.vc-identity-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--cedar-space-2);
 }
 
-.vc-binding-label,
-.vc-binding-version,
+.vc-identity-icon {
+  flex: none;
+  color: var(--cedar-text-muted);
+}
+
+.vc-identity-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--cedar-space-1);
+  min-width: 0;
+}
+
+.vc-identity-name {
+  overflow-wrap: anywhere;
+}
+
+.vc-identity-meta,
 .vc-muted {
   color: var(--cedar-text-muted);
 }
 
-.vc-binding-actions,
+.vc-identity-description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--cedar-text-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.vc-identity-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--cedar-space-1);
+}
+
+.vc-open-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cedar-space-1);
+}
+
+.vc-rules {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cedar-space-1) var(--cedar-space-3);
+  margin: var(--cedar-space-2) 0 0;
+  padding-top: var(--cedar-space-2);
+  border-top: 1px solid var(--cedar-border-rule);
+}
+
+.vc-rule {
+  display: flex;
+  gap: var(--cedar-space-1);
+  min-width: 0;
+  dt {
+    color: var(--cedar-text-muted);
+    &::after {
+      content: ':';
+    }
+  }
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
 .vc-confirm-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -44,8 +103,7 @@
   margin-bottom: var(--cedar-space-2);
 }
 
-.vc-action-btn,
-.vc-link-btn {
+.vc-action-btn {
   padding: var(--cedar-space-1) var(--cedar-space-2);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
@@ -58,13 +116,6 @@
     border-color: var(--cedar-color-primary);
     color: var(--cedar-color-on-primary);
   }
-}
-
-.vc-link-btn {
-  border-color: transparent;
-  background: transparent;
-  color: var(--cedar-color-primary);
-  text-decoration: underline;
 }
 
 .vc-detach-confirm,
