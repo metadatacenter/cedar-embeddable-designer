@@ -1,4 +1,4 @@
-import type { ConstraintLinks } from '../model/cedar-model/types';
+import type { BranchOperator, ConstraintLinks } from '../model/cedar-model/types';
 import { english } from '../../i18n/messages';
 /** A reusable field carries the same complete specification as a template field. */
 export interface CustomField {
@@ -75,6 +75,8 @@ export interface BranchConstraint extends ControlledTermCommon {
   source?: string;
   ontologyName?: string;
   searchDepth?: number;
+  /** How the branch selects terms beneath its root. Absent means `is-a`. */
+  operator?: BranchOperator;
 }
 
 /** One term, named exactly. */
@@ -119,6 +121,8 @@ export interface ControlledTermAction {
 export interface ControlledTermSet {
   constraints: ControlledTermConfig[];
   actions: ControlledTermAction[];
+  /** Whether the set admits terms their source marks obsolete or retired. Absent means `false`. */
+  includeInactive?: boolean;
 }
 
 /** Values shared with CEF; absence is explicit and zero is a real default. */

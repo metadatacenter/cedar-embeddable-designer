@@ -37,6 +37,8 @@ function ontologyUri(acronym: string): string {
 export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTermSet | undefined): void {
   if (!set) return;
   for (const config of set.constraints) buildControlledTerm(builder, config);
+  // Only a set that admits inactive terms says so; the model library writes nothing for false.
+  if (set.includeInactive === true) (builder as ControlledTermFieldBuilder).withIncludeInactive(true);
   for (const action of set.actions) {
     (builder as ControlledTermFieldBuilder).addAction(
       new ControlledTermActionBuilder()
@@ -105,6 +107,8 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
             // No depth means every level, as the terminology server and the legacy designer read it.
             // Writing 1 turned a branch without one into its root's direct subtypes on the next save.
             .withMaxDepth(config.searchDepth ?? 0)
+            // No operator is written as none, which selects as `is-a` does.
+            .withOperator(config.operator ?? null)
             .build(),
         );
       }
@@ -196,6 +200,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         branchRootId: b.uri.getValue() ?? '',
         branchRootName: b.name,
         searchDepth: b.maxDepth,
+        ...(b.operator === null ? {} : { operator: b.operator }),
       })),
       ...c.classes.map((t): ControlledTermConfig => ({
         ...common(t),
@@ -225,5 +230,6 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
       type: a.type.getJsonValue() as 'OntologyClass' | 'Value',
       ...(a.to === null ? {} : { to: a.to }),
     })),
+    ...(c.includeInactive ? { includeInactive: true } : {}),
   };
 }

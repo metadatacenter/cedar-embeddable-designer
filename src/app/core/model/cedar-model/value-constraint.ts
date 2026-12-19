@@ -83,6 +83,7 @@ function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSe
       sourceId: entry.acronym ?? undefined,
       source: entry.source ?? undefined,
       searchDepth: entry.maxDepth ?? 0,
+      ...(entry.operator === null ? {} : { operator: entry.operator }),
     })),
     ...rules.classes.map((entry): ControlledTermConfig => ({
       sourceType: 'ontology-term',
@@ -95,7 +96,7 @@ function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSe
       termType: (entry.type.getJsonValue() as 'OntologyClass' | 'Value') ?? 'OntologyClass',
     })),
   ];
-  return { constraints, actions: [] };
+  return { constraints, actions: [], ...(rules.includeInactive ? { includeInactive: true } : {}) };
 }
 
 export function readValueConstraint(source: object | string): ValueConstraintDraft {

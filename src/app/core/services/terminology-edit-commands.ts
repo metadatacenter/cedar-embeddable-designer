@@ -12,7 +12,8 @@ type Outcome = 'applied' | 'rejected' | 'stale' | 'needs-clear';
 const KINDS: readonly string[] = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
 
 /**
- * Whether a set holds the same constraints and actions as the field's.
+ * Whether a set holds the same constraints and actions as the field's, and admits inactive terms
+ * exactly when the field's does.
  *
  * Constraints of different kinds are stored apart, so their order across kinds says nothing. The
  * reader lists a field's ontologies first and the dialog lists its branches first, so compared as
@@ -23,7 +24,11 @@ function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | un
   if (current === undefined) return false;
   const rank = (kind: string) => (KINDS.includes(kind) ? KINDS.indexOf(kind) : KINDS.length);
   const grouped = (of: ControlledTermSet) =>
-    JSON.stringify([[...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)), of.actions]);
+    JSON.stringify([
+      [...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)),
+      of.actions,
+      of.includeInactive === true,
+    ]);
   return grouped(set) === grouped(current);
 }
 export interface TerminologyEdit {

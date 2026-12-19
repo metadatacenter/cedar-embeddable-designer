@@ -17,6 +17,7 @@ import {
   BranchConstraint,
   ClassConstraint,
   ControlledTermConfig,
+  ControlledTermSet,
   OntologyConstraint,
   ValueSetConstraint,
 } from './types';
@@ -49,6 +50,38 @@ describe('the constraint union', () => {
     expect(term.branchRootId).toBeUndefined();
     // @ts-expect-error a term has no search depth
     expect(term.searchDepth).toBeUndefined();
+  });
+
+  it('takes only the three branch operators, and only on a branch', () => {
+    const operators: BranchConstraint[] = (['is-a', 'descendant-of', 'descendant-leaf'] as const).map((operator) => ({
+      sourceType: 'ontology-branch',
+      branchRootId: 'urn:disease',
+      operator,
+    }));
+    const misspelled: BranchConstraint = {
+      sourceType: 'ontology-branch',
+      branchRootId: 'urn:disease',
+      // @ts-expect-error a branch selects with one of three operators, spelled exactly
+      operator: 'child-of',
+    };
+    // @ts-expect-error an operator selects beneath a root, so only a branch has one
+    const onAnOntology: OntologyConstraint = { sourceType: 'ontology', ontologyId: 'DOID', operator: 'is-a' };
+
+    expect(operators.map((branch) => branch.operator)).toEqual(['is-a', 'descendant-of', 'descendant-leaf']);
+    expect([misspelled.operator, onAnOntology.sourceType]).toEqual(['child-of', 'ontology']);
+  });
+
+  it('says whether a set admits inactive terms with a boolean, or not at all', () => {
+    const admitting: ControlledTermSet = { constraints: [], actions: [], includeInactive: true };
+    const silent: ControlledTermSet = { constraints: [], actions: [] };
+    // @ts-expect-error includeInactive is a boolean, not its spelling
+    const spelled: ControlledTermSet = { constraints: [], actions: [], includeInactive: 'true' };
+
+    expect([admitting.includeInactive, silent.includeInactive, spelled.includeInactive]).toEqual([
+      true,
+      undefined,
+      'true',
+    ]);
   });
 
   it('reads the fields of whichever variant it has been narrowed to', () => {
@@ -95,6 +128,7 @@ describe('the constraint union', () => {
             source?: string;
             ontologyName?: string;
             searchDepth?: number;
+            operator?: 'is-a' | 'descendant-of' | 'descendant-leaf';
           }
         | {
             sourceType: 'ontology-term';
@@ -126,7 +160,13 @@ describe('the constraint union', () => {
         links: { landingPage: 'https://example.org/doid' },
         version: { id: 'hash', effectiveDate: '2026-11-01', declaredVersion: '2026-11-01' },
       },
-      { sourceType: 'ontology-branch', branchRootId: 'urn:disease', sourceId: 'DOID', searchDepth: 2 },
+      {
+        sourceType: 'ontology-branch',
+        branchRootId: 'urn:disease',
+        sourceId: 'DOID',
+        searchDepth: 2,
+        operator: 'descendant-leaf',
+      },
       { sourceType: 'ontology-term', sourceId: 'urn:melanoma', label: 'melanoma' },
       { sourceType: 'value-set', sourceId: 'urn:list', sourceName: 'A list' },
     ];
@@ -140,6 +180,17 @@ describe('the constraint union', () => {
       'ontology-term',
       'value-set',
     ]);
+
+    // The set itself: the picker publishes whether it admits inactive terms beside the constraints.
+    type PublishedSet = {
+      constraints: PublishedConfig[];
+      actions: ControlledTermSet['actions'];
+      includeInactive?: boolean;
+    };
+    const ourSet: ControlledTermSet = { constraints: ours, actions: [], includeInactive: true };
+    const setAsPublished: PublishedSet = ourSet;
+    const setAsOurs: ControlledTermSet = setAsPublished;
+    expect(setAsOurs.includeInactive).toBe(true);
   });
 
   /** The wire shape is the picker's, so narrowing must not have added or renamed a key. */
@@ -152,6 +203,7 @@ describe('the constraint union', () => {
       source: 'DOID',
       ontologyName: 'Human Disease Ontology',
       searchDepth: 3,
+      operator: 'descendant-of',
       iri: 'urn:doid',
       sourceSystem: 'bioportal',
       version: { id: 'hash' },
@@ -174,6 +226,7 @@ describe('the constraint union', () => {
       'branchRootId',
       'branchRootName',
       'searchDepth',
+      'operator',
       'version',
     ]);
 

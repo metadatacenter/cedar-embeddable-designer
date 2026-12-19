@@ -8,12 +8,18 @@
 import {
   JsonSourcePolicy,
   AbstractDynamicChildDeploymentInfo,
+  BiboStatus,
+  BranchOperator,
+  CedarBuilders,
   CedarWriters,
+  ControlledTermBranchBuilder,
   ControlledTermField,
+  Iri,
   TemporalField,
   Template,
+  ValueConstraintDatatype,
 } from 'cedar-model-typescript-library';
-import { Field } from '../models/types';
+import { BranchConstraint, ControlledTermSet, Field } from '../models/types';
 import { FIELD_TYPES } from '../models/types';
 import {
   DesignerTemplate,
@@ -30,6 +36,7 @@ import {
   readField,
   newFieldIdentity,
   readTemplate,
+  readValueConstraint,
   templateToJson,
   templateToYaml,
   toDesignerTemplate,
@@ -561,6 +568,105 @@ describe('controlled-term constraints', () => {
     ).getField('F') as ControlledTermField;
 
     expect(built.valueConstraints.ontologies).toHaveLength(1);
+  });
+});
+
+describe('branch operators and inactive terms', () => {
+  const branch = (operator?: BranchOperator): BranchConstraint => ({
+    sourceType: 'ontology-branch',
+    sourceId: 'DOID',
+    source: 'DOID',
+    branchRootId: 'http://purl.obolibrary.org/obo/DOID_4',
+    branchRootName: 'disease',
+    searchDepth: 2,
+    ...(operator === undefined ? {} : { operator }),
+  });
+  const terms = (set: ControlledTermSet) =>
+    templateOf(field({ type: 'controlledTerms', name: 'F', controlledTermConstraints: set }));
+  const stored = (state: DesignerTemplate) =>
+    (json(state)['properties'] as Record<string, Record<string, Record<string, unknown>>>)['F']['_valueConstraints'];
+  /** The set as the designer has it again after a save in each format. */
+  const reopened = (state: DesignerTemplate) =>
+    [templateToJson(buildTemplate(state)), templateToYaml(buildTemplate(state))].map(
+      (source) => toDesignerTemplate(readTemplate(source)).fields[0].controlledTermConstraints,
+    );
+
+  it.each(['is-a', 'descendant-of', 'descendant-leaf'] as const)(
+    'writes and reads back the %s operator',
+    (operator) => {
+      const state = terms({ constraints: [branch(operator)], actions: [] });
+
+      expect((stored(state)['branches'] as Record<string, unknown>[])[0]['operator']).toBe(operator);
+      for (const set of reopened(state)) {
+        expect(set?.constraints).toEqual([branch(operator)]);
+      }
+    },
+  );
+
+  it('writes a branch that states no operator without one, and reads it back without one', () => {
+    const state = terms({ constraints: [branch()], actions: [] });
+
+    expect((stored(state)['branches'] as Record<string, unknown>[])[0]).not.toHaveProperty('operator');
+    for (const set of reopened(state)) {
+      expect(set?.constraints).toEqual([branch()]);
+      expect(set?.constraints[0]).not.toHaveProperty('operator');
+    }
+  });
+
+  it('writes and reads back a set that admits inactive terms', () => {
+    const state = terms({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+
+    expect(stored(state)['includeInactive']).toBe(true);
+    for (const set of reopened(state)) {
+      expect(set).toEqual({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+    }
+  });
+
+  it.each([undefined, false])('writes nothing for includeInactive %s, and reads it back absent', (includeInactive) => {
+    const state = terms({
+      constraints: [branch()],
+      actions: [],
+      ...(includeInactive === undefined ? {} : { includeInactive }),
+    });
+
+    expect(stored(state)).not.toHaveProperty('includeInactive');
+    for (const set of reopened(state)) {
+      expect(set).not.toHaveProperty('includeInactive');
+    }
+  });
+
+  it('projects both from a published value constraint, and omits them where it states neither', () => {
+    const published = (operator: BranchOperator | null, includeInactive: boolean) => {
+      const builder = CedarBuilders.valueConstraintBuilder()
+        .withAtId('https://repo.metadatacenter.org/value-constraints/70000000-0000-4000-8000-000000000001')
+        .withSchemaName('Diseases')
+        .withSchemaDescription('A disease branch.')
+        .withStatus(BiboStatus.PUBLISHED)
+        .withVersion('1.0.0')
+        .withDatatype(ValueConstraintDatatype.IRI)
+        .addBranch(
+          new ControlledTermBranchBuilder()
+            .withSource('DOID')
+            .withAcronym('DOID')
+            .withName('disease')
+            .withUri(new Iri('http://purl.obolibrary.org/obo/DOID_4'))
+            .withMaxDepth(2)
+            .withOperator(operator)
+            .build(),
+        );
+      if (includeInactive) builder.withIncludeInactive(true);
+      const definition = builder.build();
+      return readValueConstraint(CedarWriters.json().getStrict().getValueConstraintWriter().getAsJsonNode(definition))
+        .controlledTermSet;
+    };
+
+    const stating = published('descendant-leaf', true);
+    expect(stating.includeInactive).toBe(true);
+    expect(stating.constraints[0]).toMatchObject({ sourceType: 'ontology-branch', operator: 'descendant-leaf' });
+
+    const silent = published(null, false);
+    expect(silent).not.toHaveProperty('includeInactive');
+    expect(silent.constraints[0]).not.toHaveProperty('operator');
   });
 });
 

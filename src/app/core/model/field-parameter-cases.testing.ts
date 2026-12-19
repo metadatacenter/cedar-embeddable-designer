@@ -359,18 +359,22 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
             branchRootId: 'http://purl.obolibrary.org/obo/DOID_4',
             branchRootName: 'disease',
             searchDepth: 3,
+            operator: 'descendant-of' as const,
           },
         ],
         actions: [],
+        includeInactive: true,
       },
     }),
     /*
      * Assert the canonical branch identity rather than the whole config object:
-     * `_valueConstraints.branches[]` stores the source identifier, root IRI and depth,
-     * not the ontology's display name (which is resolved again from the terminology server).
+     * `_valueConstraints.branches[]` stores the source identifier, root IRI, depth and
+     * operator, not the ontology's display name (which is resolved again from the
+     * terminology server). Whether the set admits inactive terms is stored beside the
+     * branches and read with them.
      */
-    read: (field) =>
-      (field.controlledTermConstraints?.constraints ?? []).flatMap((constraint) =>
+    read: (field) => ({
+      branches: (field.controlledTermConstraints?.constraints ?? []).flatMap((constraint) =>
         constraint.sourceType === 'ontology-branch'
           ? [
               {
@@ -379,10 +383,13 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
                 branchRootId: constraint.branchRootId,
                 branchRootName: constraint.branchRootName,
                 searchDepth: constraint.searchDepth,
+                operator: constraint.operator,
               },
             ]
           : [],
       ),
+      includeInactive: field.controlledTermConstraints?.includeInactive,
+    }),
   },
   options: {
     set: () => ({ options: ['Alpha', 'Beta', 'Gamma'] }),
