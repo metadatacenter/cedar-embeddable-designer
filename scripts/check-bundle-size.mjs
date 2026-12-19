@@ -27,12 +27,13 @@ import { gzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 
-// 2026-12-17: extracted <cedar-embeddable-value-constraint-designer> to standalone CEVCD package;
-// retained field value-constraint binding UX (Bind, Provenance, Change version, Detach).
-// Measured 2,042,877 raw / 513,264 gzip and 1,920,237 raw / 419,127 gzip with host fonts.
+// 2026-12-18: updated cedar-model-typescript-library adds compositional coded rules
+// (reference, intersection, exclude) and branch operators + includeInactive schemas (~39 KB raw).
+// Measured ~2,082,130 raw standalone against reactor model library; keep ~32 KB raw headroom and
+// the ~122 KB raw / ~93 KB gzip-9 offset between standalone and host-fonts.
 const LIMITS = {
-  [OUT]: { raw: 2_070_000, gzip: 526_000 },
-  [HOST_FONTS_OUT]: { raw: 1_948_000, gzip: 433_000 },
+  [OUT]: { raw: 2_115_000, gzip: 538_000 },
+  [HOST_FONTS_OUT]: { raw: 1_993_000, gzip: 445_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;
