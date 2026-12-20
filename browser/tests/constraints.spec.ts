@@ -117,7 +117,9 @@ test('choosing a term closes the picker', async ({ page }) => {
   await clickCentred(panel.getByRole('button', { name: /Select controlled-term constraints/ }));
   await page.locator('#stub-pick').click();
 
-  await expect(page.locator('cedar-embeddable-term-picker')).toHaveCount(0);
+  // The summary's read-only picker stays; the dialog's editable one closes.
+  await expect(page.getByRole('dialog', { name: 'Controlled-term constraints' })).toHaveCount(0);
+  await expect(page.locator('#stub-pick')).toHaveCount(0);
 });
 
 test('the picker starts without a field-name query and receives the terminology endpoint', async ({ page }) => {

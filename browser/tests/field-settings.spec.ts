@@ -160,7 +160,7 @@ test('authors numeric datatype bounds precision and units', async ({ page }) => 
   const card = page.locator('app-field-card').first();
   await loadFieldFixture(page, 'numeric');
   const section = await openSettings(card, 'Constraint');
-  await section.getByLabel('Value constraint type').selectOption('xsd:int');
+  await section.getByLabel('Datatype', { exact: true }).selectOption('xsd:int');
   await section.getByLabel('Minimum value').fill('1');
   await section.getByLabel('Maximum value').fill('12');
   await section.getByLabel('Decimal places').fill('0');

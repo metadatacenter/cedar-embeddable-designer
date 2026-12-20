@@ -68,15 +68,20 @@ test('an applied constraint set says how many constraints the field now has', as
   await expect(region(designer)).toHaveText('Disease now has 2 constraints.');
   await openSettings(field);
   await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
-  await designer.locator('cedar-embeddable-term-picker').evaluate((picker) =>
-    picker.dispatchEvent(
-      new CustomEvent('constraintsSelected', {
-        detail: { constraints: [], actions: [] },
-        bubbles: true,
-        composed: true,
-      }),
-    ),
-  );
+  // The constraint summary shows the constraints in a read-only picker of its own, so the
+  // editable one is found in the dialog.
+  await designer
+    .getByRole('dialog', { name: 'Controlled-term constraints' })
+    .locator('cedar-embeddable-term-picker')
+    .evaluate((picker) =>
+      picker.dispatchEvent(
+        new CustomEvent('constraintsSelected', {
+          detail: { constraints: [], actions: [] },
+          bubbles: true,
+          composed: true,
+        }),
+      ),
+    );
   await expect(region(designer)).toHaveText('Disease no longer has constraints.');
 });
 

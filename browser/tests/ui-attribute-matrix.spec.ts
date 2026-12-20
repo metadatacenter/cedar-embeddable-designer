@@ -138,7 +138,7 @@ const CONTROLS: readonly Control[] = [
   },
   {
     name: 'numeric constraints',
-    find: (page) => card(page).getByLabel('Value constraint type', { exact: true }),
+    find: (page) => card(page).getByLabel('Datatype', { exact: true }),
     expected: (type) => accepts(type, 'numericBounds'),
   },
   {
@@ -588,8 +588,8 @@ const LIFECYCLES: readonly Lifecycle[] = [
     control: 'numeric datatype',
     paletteType: 'number',
     prepare: (page) => open(page, 'Constraint'),
-    set: async (page) => chooseIn(page, 'Constraint', 'Value constraint type', 'xsd:int'),
-    restore: async (page) => chooseIn(page, 'Constraint', 'Value constraint type', 'xsd:decimal'),
+    set: async (page) => chooseIn(page, 'Constraint', 'Datatype', 'xsd:int'),
+    restore: async (page) => chooseIn(page, 'Constraint', 'Datatype', 'xsd:decimal'),
   },
   {
     control: 'minimum value',
