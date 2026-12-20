@@ -210,8 +210,10 @@ test('choosing an allowed term leaves the default visibly empty and absent from 
   await page.locator('#stub-pick').click();
   await expect.poll(async () => (await constraints(page))['classes']).toHaveLength(1);
   const summary = page.locator('app-controlled-term-config');
-  await expect(summary.locator('.cee-spec-box')).toContainText('cancer');
+  await expect(summary.locator('.cee-spec-box')).toHaveCount(0);
+  await expect(summary.locator('cedar-embeddable-term-picker.constraint-table')).toHaveCount(1);
   await expect(summary.locator('app-cedar-component-header')).toHaveCount(0);
+  await expect(page.locator('app-field-summary .cee-spec-box')).toContainText('cancer');
   await expect(control.getByRole('textbox', { name: 'Default value', exact: true })).toHaveValue('');
   expect((await constraints(page))['defaultValue']).toBeUndefined();
   await test.info().attach('constraint-without-default', {
@@ -269,14 +271,9 @@ test('controlled default uses the term picker and verifies field membership', as
     const expected = await constraintEdit.evaluate((node, key) => getComputedStyle(node)[key], property);
     await expect.poll(() => chooser.evaluate((node, key) => getComputedStyle(node)[key], property)).toBe(expected);
   }
-  const constraintBox = page.locator('app-controlled-term-config .cee-spec-box');
-  const previewBox = page.locator('app-field-summary .cee-spec-box');
-  for (const property of ['fontSize', 'minHeight', 'borderRadius'] as const) {
-    const expected = await previewBox.evaluate((node, key) => getComputedStyle(node)[key], property);
-    await expect
-      .poll(() => constraintBox.evaluate((node, key) => getComputedStyle(node)[key], property))
-      .toBe(expected);
-  }
+  // The constraint summary renders the read-only term picker rather than CEF's condensed spec box.
+  await expect(page.locator('app-controlled-term-config .cee-spec-box')).toHaveCount(0);
+  await expect(page.locator('app-controlled-term-config cedar-embeddable-term-picker.constraint-table')).toHaveCount(1);
   const valueBox = (await control.locator('.default-value-control').boundingBox())!;
   const actionBox = (await chooser.boundingBox())!;
   expect(actionBox.x).toBeGreaterThanOrEqual(valueBox.x + valueBox.width);
@@ -702,7 +699,7 @@ for (const type of ['number', 'date']) {
     );
     const settings = page.locator('app-field-settings');
     const neighbor = settings.getByRole('combobox', {
-      name: type === 'number' ? 'Value constraint type' : 'Temporal type',
+      name: type === 'number' ? 'Datatype' : 'Temporal type',
       exact: true,
     });
     const defaultBox =

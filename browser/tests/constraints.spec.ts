@@ -294,14 +294,14 @@ test(
     );
     await expect(designer.locator('app-controlled-term-config')).toBeAttached();
     const panel = designer.locator('app-controlled-term-config');
-    if (process.env.CEF_BUNDLE) {
-      const summary = panel.locator('cedar-embeddable-field');
-      await expect(summary.getByText(/Disease Ontology/)).toBeVisible();
-      await expect(summary.getByText(/Cancer Thesaurus/)).toBeVisible();
-      await expect(summary.locator('input')).toHaveCount(0);
-    }
+    const summary = panel.locator('cedar-embeddable-term-picker.constraint-table');
+    await expect(summary.getByText(/Disease Ontology/)).toBeVisible();
+    await expect(summary.getByText(/Cancer Thesaurus/)).toBeVisible();
+    await expect(summary.locator('input')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Select controlled-term constraints' }).click();
-    const picker = panel.locator('cedar-embeddable-term-picker');
+    const picker = panel
+      .getByRole('dialog', { name: 'Controlled-term constraints' })
+      .locator('cedar-embeddable-term-picker');
     await expect(picker.locator('.constraint-table').first().locator('.constraint-toggle')).toHaveCount(2);
     await picker.getByRole('button', { name: 'Remove constraint 1', exact: true }).click();
     await picker.getByRole('button', { name: 'Cancel', exact: true }).click();
