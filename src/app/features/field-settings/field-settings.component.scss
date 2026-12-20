@@ -14,6 +14,9 @@
   background: var(--cedar-surface-subtle);
   border-radius: var(--cedar-radius);
 }
+.vc-binding-panel {
+  margin-top: var(--cedar-space-2);
+}
 .row {
   display: flex;
   align-items: end;

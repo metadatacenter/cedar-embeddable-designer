@@ -85,9 +85,9 @@ it('preserves a bound equivalent spelling, leaves shared rules to the value cons
     },
   });
   expect(group().querySelector('input')?.value).toBe('90');
-  // The value constraint's card summarizes the shared rules, so the panel offers no control for them.
-  expect(root.querySelector('[name=finestGranularity]')).toBeNull();
-  expect(root.querySelector('[data-setting=minValue]')).toBeNull();
+  // Shared rules remain visible as read-only inputs while the local default stays editable.
+  expect(root.querySelector<HTMLSelectElement>('[name=finestGranularity]')?.disabled).toBe(true);
+  expect(root.querySelector('[data-setting=minValue] input')?.matches(':disabled')).toBe(true);
   expect(service.updateFieldSettings(field.id, { duration: undefined })).toBeTruthy();
   expect(service.fields()[0].defaultValue).toEqual(field.defaultValue);
   edit('minute', '91');

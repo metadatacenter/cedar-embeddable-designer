@@ -141,19 +141,22 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
     expect(el.querySelector('app-icon[key="field-multi-list"]')).not.toBeNull();
     expect(el.querySelector('.vc-identity-name')?.textContent?.trim()).toBe('Specimen code');
     expect(el.querySelector('.vc-identity-name')?.getAttribute('title')).toBe(vcId);
-    expect(el.querySelector('.vc-identity-meta')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('1.0.0 · Published');
+    expect(el.querySelector('.vc-identity-version')?.textContent?.trim()).toBe('1.0.0');
+    expect(el.querySelector('.vc-identity-status')?.textContent?.trim()).toBe('Published');
     expect(el.querySelector('.vc-identity-description')?.textContent).toBe('Starts with SP- and a number.');
     expect(el.textContent).not.toContain('Bound to');
     expect(el.textContent).not.toContain('↗');
 
-    const open = el.querySelector('.vc-open-btn') as HTMLButtonElement;
-    expect(open.textContent?.trim()).toBe('Open');
+    const open = el.querySelector('.vc-icon-btn') as HTMLButtonElement;
+    expect(open.textContent?.trim()).toBe('');
+    expect(open.getAttribute('aria-label')).toBe('Open the value constraint');
+    expect(open.getAttribute('title')).toBe('Open the value constraint');
     expect(open.querySelector('app-icon[key="external"]')).not.toBeNull();
     open.click();
     expect(opened).toEqual([vcId]);
 
     const buttons = [...el.querySelectorAll('button')].map((b) => b.textContent?.trim());
-    expect(buttons).toEqual(['Open', 'Change version…', 'Detach']);
+    expect(buttons).toEqual(['Change version…', 'Detach', '']);
 
     // A second card for the same version reads the cached identity.
     const again = render(service);
@@ -164,21 +167,15 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
     expect(loads).toEqual([`${vcId}@1.0.0`]);
   });
 
-  it('summarizes the rules the bound value constraint imposes, omitting unset ones', async () => {
+  it('shows the bound value constraint family badge above the constraint details', async () => {
     clearIdentityCache();
     const { service, field } = setup();
     service.bindValueConstraint(field.id, publishedTextVc());
     const fixture = render(service);
     await settle(fixture);
-    const rules = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.vc-rule')].map((rule) => [
-      rule.querySelector('dt')?.textContent?.trim(),
-      rule.querySelector('dd')?.textContent?.trim(),
-    ]);
-    expect(rules).toEqual([
-      ['Minimum length', '4'],
-      ['Maximum length', '10'],
-      ['Regular expression', '^SP-[0-9]+$'],
-    ]);
+    const family = (fixture.nativeElement as HTMLElement).querySelector('.vc-family-current');
+    expect(family?.querySelector('.vc-field-label')?.textContent?.trim()).toBe('Value constraint type');
+    expect(family?.querySelector('.vc-badge')?.textContent?.trim()).toBe('Text');
   });
 
   it('names a value constraint it cannot read by whether the user may read it, never by its identifier', async () => {
@@ -208,9 +205,10 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
       const name = el.querySelector('.vc-identity-name');
       expect(name?.textContent?.trim()).toBe(label);
       expect(name?.getAttribute('title')).toBe(vcId);
-      expect(el.querySelector('.vc-identity-meta')?.textContent?.trim()).toBe('1.0.0');
+      expect(el.querySelector('.vc-identity-version')?.textContent?.trim()).toBe('1.0.0');
+      expect(el.querySelector('.vc-identity-status')).toBeNull();
       expect(el.querySelector('.vc-identity-description')).toBeNull();
-      expect(el.querySelector('.vc-open-btn')).toBeNull();
+      expect(el.querySelector('.vc-icon-btn')).toBeNull();
     }
   });
 });

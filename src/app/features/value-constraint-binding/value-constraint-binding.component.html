@@ -6,31 +6,40 @@
       data-setting="valueConstraintBinding"
       [attr.aria-label]="'valueConstraintBinding.cardLabel' | translate"
     >
-      <div class="vc-identity-row">
-        <app-icon key="field-multi-list" class="vc-identity-icon" />
-        <div class="vc-identity-text">
-          <strong class="vc-identity-name" [title]="binding.id">{{ displayName() }}</strong>
-          <span class="vc-identity-meta"
-            >{{ binding.version }}
+      <span class="vc-type-label" aria-hidden="true">{{ 'valueConstraintBinding.cardLabel' | translate }}</span>
+      <div class="vc-identity-body">
+        <div class="vc-identity-icon">
+          <app-icon key="field-multi-list" size="large" />
+        </div>
+        <div class="vc-identity-grid">
+          <div class="vc-identity-field vc-identity-name-group">
+            <span class="vc-field-label">{{ 'containerEditor.name' | translate }}</span>
+            <strong class="vc-identity-name" [title]="binding.id">{{ displayName() }}</strong>
+          </div>
+
+          <div class="vc-identity-field vc-identity-version-group">
+            <span class="vc-field-label">{{ 'containerEditor.version' | translate }}</span>
+            <span class="vc-identity-version">{{ binding.version }}</span>
             @if (statusKey(); as status) {
-              <span aria-hidden="true"> · </span>{{ status | translate }}
+              <span
+                class="vc-identity-status"
+                role="group"
+                [attr.aria-label]="'common.publicationStatus' | translate"
+                >{{ status | translate }}</span
+              >
             }
-          </span>
+          </div>
+
           @if (description(); as text) {
-            <p class="vc-identity-description" [title]="text">{{ text }}</p>
+            <div class="vc-identity-field vc-identity-description-group">
+              <span class="vc-field-label">{{ 'containerEditor.description' | translate }}</span>
+              <p class="vc-identity-description" [title]="text">{{ text }}</p>
+            </div>
           }
         </div>
-        <div class="vc-identity-actions">
-          @if (source()?.open) {
-            <button
-              type="button"
-              class="vc-action-btn vc-open-btn"
-              [title]="'valueConstraintBinding.openTitle' | translate"
-              (click)="openBound()"
-            >
-              <app-icon key="external" size="small" />{{ 'valueConstraintBinding.open' | translate }}
-            </button>
-          }
+      </div>
+      @if (!locked() || source()?.open) {
+        <div class="vc-identity-actions-row">
           @if (!locked()) {
             @if (source()?.versions) {
               <button type="button" class="vc-action-btn" (click)="openVersions()">
@@ -41,17 +50,18 @@
               {{ 'valueConstraintBinding.detach' | translate }}
             </button>
           }
-        </div>
-      </div>
-      @if (rules().length) {
-        <dl class="vc-rules" [attr.aria-label]="'valueConstraintBinding.rulesLabel' | translate">
-          @for (rule of rules(); track rule.label) {
-            <div class="vc-rule">
-              <dt>{{ rule.label | translate }}</dt>
-              <dd>{{ rule.value }}</dd>
-            </div>
+          @if (source()?.open) {
+            <button
+              type="button"
+              class="vc-icon-btn"
+              [attr.aria-label]="'valueConstraintBinding.openTitle' | translate"
+              [title]="'valueConstraintBinding.openTitle' | translate"
+              (click)="openBound()"
+            >
+              <app-icon key="external" size="small" />
+            </button>
           }
-        </dl>
+        </div>
       }
     </div>
     @if (detachConfirmOpen()) {
@@ -70,6 +80,12 @@
           </button>
         </div>
       </div>
+    }
+    @if (bindableFamily(); as family) {
+      <p class="vc-family-current">
+        <span class="vc-field-label">{{ 'valueConstraintBinding.datatypeFamily' | translate }}</span>
+        <span class="vc-badge">{{ 'valueConstraintBinding.families.' + family | translate }}</span>
+      </p>
     }
   }
 

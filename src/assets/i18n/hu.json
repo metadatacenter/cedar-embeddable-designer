@@ -406,7 +406,7 @@
       "regexPlaceholder": "pl. ^[A-Z]+$"
     },
     "numeric": {
-      "datatype": "Értékmegkötés típusa",
+      "datatype": "Adattípus",
       "min": "Minimális érték",
       "max": "Maximális érték",
       "decimalPlaces": "Tizedesjegyek",
@@ -847,10 +847,19 @@
   },
   "valueConstraintBinding": {
     "cardLabel": "Értékmegkötés",
+    "datatypeFamily": "Értékmegkötés típusa",
+    "families": {
+      "iri": "Ellenőrzött fogalom",
+      "text": "Szöveg",
+      "numeric": "Szám",
+      "temporal": "Időadat",
+      "duration": "Időtartam",
+      "boolean": "Logikai"
+    },
     "sharedConstraint": "Megosztott értékmegkötés",
     "privateConstraint": "Privát értékmegkötés",
     "open": "Megnyitás",
-    "openTitle": "Az értékmegkötés megnyitása a tárban",
+    "openTitle": "Az értékmegkötés megnyitása",
     "rulesLabel": "Az értékmegkötés szabályai",
     "rules": {
       "type": "Típus",

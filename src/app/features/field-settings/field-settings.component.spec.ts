@@ -412,35 +412,47 @@ describe('a field bound to a value constraint', () => {
     return { panel, fixture };
   };
 
-  it('summarizes its rules instead of showing them as disabled inputs', () => {
-    const { panel } = bound('text', 'xsd:string', { minLength: 2 });
-    expect(panel.querySelector('app-value-constraint-binding .vc-rule')?.textContent).toContain('2');
-    expect(panel.querySelector('[name=minLength]')).toBeNull();
-    expect(panel.querySelector('[name=regex]')).toBeNull();
+  it('shows read-only text constraint inputs alongside the local default value', async () => {
+    const { panel, fixture } = bound('text', 'xsd:string', { minLength: 2 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(panel.querySelector('app-value-constraint-binding .vc-badge')?.textContent?.trim()).toBe('Text');
+    const minLength = panel.querySelector<HTMLInputElement>('[name=minLength]');
+    expect(minLength).not.toBeNull();
+    expect(minLength!.value).toBe('2');
+    expect(minLength!.matches(':disabled')).toBe(true);
+    expect(panel.querySelector<HTMLInputElement>('[name=regex]')?.matches(':disabled')).toBe(true);
     expect(panel.querySelector('app-field-default-value')).not.toBeNull();
   });
 
-  it('keeps the numeric default value editable below the summary', () => {
-    const { panel } = bound('number', 'xsd:decimal', { minValue: 0 });
+  it('shows read-only numeric constraint inputs and keeps the default value editable', async () => {
+    const { panel, fixture } = bound('number', 'xsd:decimal', { minValue: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
     for (const name of ['numericType', 'numericMin', 'numericMax', 'decimalPlaces', 'unit']) {
-      expect(panel.querySelector(`[name=${name}]`)).toBeNull();
+      const control = panel.querySelector<HTMLInputElement | HTMLSelectElement>(`[name=${name}]`);
+      expect(control).not.toBeNull();
+      expect(control!.disabled).toBe(true);
     }
     const input = panel.querySelector<HTMLInputElement>('app-field-default-value input');
     expect(input).not.toBeNull();
     expect(input!.disabled).toBe(false);
   });
 
-  it("keeps a time's own time format, and no other temporal control", () => {
+  it("keeps a time's own time format editable while temporal rule controls stay read-only", () => {
     const { panel } = bound('time', 'xsd:time');
-    expect(panel.querySelector('[name=timeFormat]')).not.toBeNull();
-    expect(panel.querySelector('[name=temporalType]')).toBeNull();
-    expect(panel.querySelector('[name=granularity]')).toBeNull();
-    expect(panel.querySelector('[name=timezone]')).toBeNull();
+    const timeFormat = panel.querySelector<HTMLSelectElement>('[name=timeFormat]');
+    expect(timeFormat).not.toBeNull();
+    expect(timeFormat!.disabled).toBe(false);
+    expect(panel.querySelector<HTMLSelectElement>('[name=temporalType]')?.disabled).toBe(true);
+    expect(panel.querySelector<HTMLSelectElement>('[name=granularity]')?.disabled).toBe(true);
+    expect(panel.querySelector<HTMLInputElement>('[name=timezone]')?.disabled).toBe(true);
   });
 
-  it('keeps the duration default and drops the rule controls', () => {
+  it('keeps the duration default editable while duration rule controls stay read-only', () => {
     const { panel } = bound('duration', 'xsd:duration');
-    expect(panel.querySelector('[data-setting=duration]')).toBeNull();
+    expect(panel.querySelector('[data-setting=duration]')).not.toBeNull();
+    expect(panel.querySelector<HTMLSelectElement>('[name=coarsestGranularity]')?.disabled).toBe(true);
     expect(panel.querySelector('[data-setting=defaultValue] app-duration-input')).not.toBeNull();
   });
 });

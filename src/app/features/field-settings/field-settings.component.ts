@@ -153,28 +153,6 @@ export class FieldSettingsComponent implements OnChanges {
   get showValueConstraintBinding(): boolean {
     return Boolean(this.field.valueConstraintBinding);
   }
-  /*
-   * A bound field takes its rules from the value constraint, whose card summarizes them, so the
-   * panel offers rule controls only on a field that holds its own. Field-local settings, such as
-   * the default value and the time format, stay in the panel either way.
-   */
-  get ownsTextRules(): boolean {
-    return this.accepts('textLength') && !this.field.valueConstraintBinding;
-  }
-  get ownsNumericRules(): boolean {
-    return this.accepts('numericBounds') && !this.field.valueConstraintBinding;
-  }
-  get ownsDurationRules(): boolean {
-    return this.accepts('durationRules') && !this.field.valueConstraintBinding;
-  }
-  /** A legacy temporal field keeps its precision in the field, so its rules stay in the panel. */
-  get ownsTemporalRules(): boolean {
-    return this.accepts('temporalPrecision') && (!this.field.valueConstraintBinding || !!this.field.legacyTemporal);
-  }
-  /** Whether the panel shows temporal controls: the rules, or a bound time's own time format. */
-  get showsTemporalSettings(): boolean {
-    return this.ownsTemporalRules || (this.accepts('temporalPrecision') && this.temporal.type !== 'xsd:date');
-  }
   /** Whether its placement in the parent is locked: it is inside a published element. */
   get placementLocked(): boolean {
     return this.service.placementLocked(this.field.id);

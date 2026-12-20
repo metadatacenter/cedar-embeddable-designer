@@ -406,7 +406,7 @@
       "regexPlaceholder": "e.g., ^[A-Z]+$"
     },
     "numeric": {
-      "datatype": "Value constraint type",
+      "datatype": "Datatype",
       "min": "Minimum value",
       "max": "Maximum value",
       "decimalPlaces": "Decimal places",
@@ -847,10 +847,19 @@
   },
   "valueConstraintBinding": {
     "cardLabel": "Value constraint",
+    "datatypeFamily": "Value constraint type",
+    "families": {
+      "iri": "Controlled term",
+      "text": "Text",
+      "numeric": "Numeric",
+      "temporal": "Temporal",
+      "duration": "Duration",
+      "boolean": "Boolean"
+    },
     "sharedConstraint": "Shared value constraint",
     "privateConstraint": "Private value constraint",
     "open": "Open",
-    "openTitle": "Open the value constraint in the repository",
+    "openTitle": "Open the value constraint",
     "rulesLabel": "Rules of the value constraint",
     "rules": {
       "type": "Type",

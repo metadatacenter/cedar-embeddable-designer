@@ -2,17 +2,26 @@
 @use '../../shared/field-error';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 
-// CEF owns the read-only specification's layout; CED adds only the editing affordance.
+// CETP renders the read-only constraint table; CED adds only the editing affordance when editable.
 .constraint-summary {
   display: flex;
-  align-items: center;
-  gap: var(--cedar-space-3);
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--cedar-space-2);
   margin: var(--cedar-space-1) 0;
 }
-cedar-embeddable-field {
+.constraint-summary--empty {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--cedar-space-3);
+}
+.constraint-table {
   display: block;
-  flex: 1;
+  width: 100%;
   min-width: 0;
+}
+.constraint-edit-action {
+  align-self: flex-start;
 }
 
 .empty-constraint {
