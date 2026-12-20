@@ -443,18 +443,17 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
     const params = request.parameterObject ?? request;
     expect(params.inputText).toBe('cancer');
     // The field repeats one pin; it is searched once, and the second release stays a release of its own.
+    // The stored constraints state no service address, so none is derived and none is sent.
     expect(params.valueConstraints).toEqual({
       ontologies: [
         {
           acronym: 'DOID',
           name: 'Disease Ontology',
-          uri: 'https://data.bioontology.org/ontologies/DOID',
           version: { id: 'pinned-release' },
         },
         {
           acronym: 'DOID',
           name: 'Disease Ontology',
-          uri: 'https://data.bioontology.org/ontologies/DOID',
           version: { id: 'another-release' },
         },
       ],
