@@ -297,7 +297,8 @@ test(
     const summary = panel.locator('cedar-embeddable-term-picker.constraint-table');
     await expect(summary.getByText(/Disease Ontology/)).toBeVisible();
     await expect(summary.getByText(/Cancer Thesaurus/)).toBeVisible();
-    await expect(summary.locator('input')).toHaveCount(0);
+    await expect(summary).toHaveJSProperty('inline', true);
+    await expect(summary).toHaveJSProperty('readOnly', true);
     await panel.getByRole('button', { name: 'Select controlled-term constraints' }).click();
     const picker = panel
       .getByRole('dialog', { name: 'Controlled-term constraints' })

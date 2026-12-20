@@ -254,7 +254,16 @@ test('controlled default uses the term picker and verifies field membership', as
     'controlledTerms',
     {
       controlledTermConstraints: {
-        constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
+        // Released CEE 2.0.48 still requires an ontology service address; address-less
+        // ontology search requests are covered separately in the real-picker test below.
+        constraints: [
+          {
+            sourceType: 'ontology',
+            ontologyId: 'DOID',
+            ontologyName: 'Disease Ontology',
+            uri: 'https://data.bioontology.org/ontologies/DOID',
+          },
+        ],
         actions: [],
       },
     },
@@ -395,7 +404,16 @@ test('a known invalid controlled default is rejected by selection and blocks an 
     'controlledTerms',
     {
       controlledTermConstraints: {
-        constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
+        // Released CEE 2.0.48 still requires an ontology service address; address-less
+        // ontology search requests are covered separately in the real-picker test below.
+        constraints: [
+          {
+            sourceType: 'ontology',
+            ontologyId: 'DOID',
+            ontologyName: 'Disease Ontology',
+            uri: 'https://data.bioontology.org/ontologies/DOID',
+          },
+        ],
         actions: [],
       },
     },
