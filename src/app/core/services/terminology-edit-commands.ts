@@ -60,6 +60,31 @@ export class TerminologyEditCommands {
     });
   }
 
+  /**
+   * Whether a controlled-term field's default term stays permitted under the constraints a binding to a
+   * published value constraint gives the field. The policy is the one a change of constraints follows:
+   * a refusal blocks the default, while an unavailable or unconfigured terminology server does not. A
+   * composed constraint is `unconfirmed` without a request, since its term set leaves out the
+   * references, intersections and exclusions that decide membership.
+   */
+  async boundDefaultVerdict(
+    field: Field,
+    composed: boolean,
+    signal: AbortSignal,
+  ): Promise<'permitted' | 'refused' | 'unconfirmed'> {
+    const value = field.defaultValue;
+    if (value.kind !== 'iri') return 'permitted';
+    if (composed) return 'unconfirmed';
+    if (!field.controlledTermConstraints?.constraints.length) return 'refused';
+    const allowed = await this.terminology.allowsDefault(
+      fieldToJson({ ...field, defaultValue: { kind: 'none' }, importedChoiceDefault: undefined }),
+      value.iri,
+      value.label ?? value.iri,
+      signal,
+    );
+    return allowed ? 'permitted' : 'refused';
+  }
+
   changeConstraints(id: number, constraints: ControlledTermSet): TerminologyEdit {
     const set = JsonSourcePolicy.clone(constraints);
     return this.run(id, 'controlledTerms', async (field, signal) => {

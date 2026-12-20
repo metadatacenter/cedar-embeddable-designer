@@ -6,6 +6,31 @@ import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-te
 import { surfaceCases, checkSurface } from './surface-contracts.generated.mjs';
 const registry = JSON.parse(readFileSync(new URL('../../.ui-surfaces.json', import.meta.url), 'utf8'));
 const scenarios: Record<string, (page: Page) => Promise<void>> = {
+  'vc-bind-picker': async (page) => {
+    const d = await openDesigner(page);
+    await page.evaluate(() => {
+      const host = document.querySelector('cedar-embeddable-designer') as any;
+      host.valueConstraintSource = {
+        search: async () => ({
+          results: [
+            {
+              id: 'https://repo.metadatacenter.org/value-constraints/1',
+              name: 'Specimen code',
+              description: 'Starts with SP-',
+              version: '1.0.0',
+              status: 'bibo:published',
+              datatype: 'xsd:string',
+            },
+          ],
+          nextCursor: '1',
+        }),
+        load: async () => ({}),
+      };
+    });
+    const panel = await openSettings(d.locator('app-field-card').first(), 'Constraint');
+    await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
+    await panel.locator('dialog.vc-bind-picker-dialog[open] .vc-candidate-row').waitFor();
+  },
   'vc-version-picker': async (page) => {
     const d = await openDesigner(page);
     const artifact = templateToJson(

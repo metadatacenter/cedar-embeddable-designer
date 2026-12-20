@@ -11,11 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import type { CedArtifactVersion, CedJsonObject, CedValueConstraintSummary } from '../../ced-public-api';
-import { bindableFamilyForFieldType, datatypeFamilyOf, readValueConstraint } from '../../core/model/cedar-template';
+import {
+  bindableFamilyForFieldType,
+  compatibleDatatypesForFieldType,
+  readValueConstraint,
+} from '../../core/model/cedar-template';
 import type { Field } from '../../core/models/types';
-import { TemplateService } from '../../core/services/template.service';
+import { TemplateService, type BindOutcome } from '../../core/services/template.service';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { TranslatePipe } from '../../i18n/i18n';
+import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { publicationStatusLabel } from '../../shared/publication-status';
 import {
@@ -30,11 +35,14 @@ import {
   type ValueConstraintIdentity,
 } from './value-constraint-identity';
 
+/** How long typing pauses before the picker searches. */
+const SEARCH_DEBOUNCE_MS = 200;
+
 @Component({
   selector: 'app-value-constraint-binding',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, TranslatePipe],
+  imports: [DialogHeaderComponent, IconComponent, TranslatePipe],
   templateUrl: './value-constraint-binding.component.html',
   styleUrl: './value-constraint-binding.component.scss',
 })
@@ -93,8 +101,13 @@ export class ValueConstraintBindingComponent {
   readonly pickerOpen = signal(false);
   readonly searchQuery = signal('');
   readonly loading = signal(false);
+  readonly loadingMore = signal(false);
   readonly results = signal<CedValueConstraintSummary[]>([]);
+  /** The cursor of the next page of the search whose results are shown, or null after the last page. */
+  readonly nextCursor = signal<string | null>(null);
   readonly pickerError = signal<string | null>(null);
+  /** Whether a controlled-term default is being checked against the constraint being bound. */
+  readonly checkingDefault = signal(false);
 
   readonly versionsOpen = signal(false);
   readonly versionsLoading = signal(false);
@@ -102,12 +115,25 @@ export class ValueConstraintBindingComponent {
   readonly versionError = signal<string | null>(null);
 
   readonly detachConfirmOpen = signal(false);
-  readonly pendingDefaultClear = signal<{ artifact: CedJsonObject; name: string } | null>(null);
+  readonly pendingDefaultClear = signal<{ artifact: CedJsonObject; name: string; unconfirmed: boolean } | null>(null);
+  /** What the confirmation says: that the bound rules refuse the default, or that they cannot confirm it. */
+  readonly pendingKey = computed(() =>
+    this.pendingDefaultClear()?.unconfirmed
+      ? 'valueConstraintBinding.unconfirmedDefault'
+      : 'valueConstraintBinding.incompatibleDefault',
+  );
+  readonly busyKey = computed(() =>
+    this.checkingDefault() ? 'valueConstraintBinding.checkingDefault' : 'valueConstraintBinding.loading',
+  );
   readonly actionError = signal<string | null>(null);
 
   private readonly pickerDialog = viewChild<ElementRef<HTMLDialogElement>>('pickerDialog');
+  private readonly pickerTrigger = viewChild<ElementRef<HTMLButtonElement>>('pickerTrigger');
   private readonly versionsDialog = viewChild<ElementRef<HTMLDialogElement>>('versionsDialog');
   private activeAbort: AbortController | null = null;
+  /** The query whose results are shown, which Load more continues. */
+  private shownQuery = '';
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     effect(() => {
@@ -146,7 +172,10 @@ export class ValueConstraintBindingComponent {
         },
       );
     });
-    this.destroyRef.onDestroy(() => this.activeAbort?.abort());
+    this.destroyRef.onDestroy(() => {
+      clearTimeout(this.searchTimer);
+      this.activeAbort?.abort();
+    });
   }
 
   openBound(): void {
@@ -161,58 +190,106 @@ export class ValueConstraintBindingComponent {
     this.pendingDefaultClear.set(null);
     this.actionError.set(null);
     this.searchQuery.set('');
+    this.results.set([]);
+    this.nextCursor.set(null);
     this.pickerOpen.set(true);
     await this.runSearch('');
   }
 
   closePicker(): void {
+    clearTimeout(this.searchTimer);
     this.activeAbort?.abort();
+    this.pickerDialog()?.nativeElement.close();
     this.pickerOpen.set(false);
+    // Not every engine returns focus from a closed dialog inside a shadow root. After a binding the
+    // trigger is gone and the bound card takes its place.
+    this.pickerTrigger()?.nativeElement.focus();
+    this.loading.set(false);
+    this.loadingMore.set(false);
+    this.checkingDefault.set(false);
     this.pendingDefaultClear.set(null);
     this.pickerError.set(null);
   }
 
-  async onSearchInput(query: string): Promise<void> {
+  /** Search once typing pauses, so each keystroke does not send a request. */
+  onSearchInput(query: string): void {
     this.searchQuery.set(query);
-    await this.runSearch(query);
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => void this.runSearch(query), SEARCH_DEBOUNCE_MS);
   }
 
-  private async runSearch(query: string): Promise<void> {
+  async loadMore(): Promise<void> {
+    const cursor = this.nextCursor();
+    if (cursor !== null && !this.loading() && !this.loadingMore()) await this.runSearch(this.shownQuery, cursor);
+  }
+
+  /**
+   * Whether the picker offers a search result: a published value constraint whose datatype the field
+   * can bind to. A result that states no datatype stays, since a host may not know it; the bind itself
+   * refuses an incompatible one.
+   */
+  private offered(item: CedValueConstraintSummary, datatypes: readonly string[]): boolean {
+    if (item.status && item.status !== 'bibo:published') return false;
+    return !item.datatype || datatypes.includes(item.datatype);
+  }
+
+  /** Show the first page of `query`, or, given a cursor, append the next page to the results shown. */
+  private async runSearch(query: string, cursor?: string): Promise<void> {
     const src = this.source();
     if (!src) return;
+    const more = cursor !== undefined;
+    // A search still waiting for typing to pause replaces the results a further page would extend.
+    if (!more) clearTimeout(this.searchTimer);
     this.activeAbort?.abort();
     const controller = new AbortController();
     this.activeAbort = controller;
-    this.loading.set(true);
+    this.loading.set(!more);
+    this.loadingMore.set(more);
     this.pickerError.set(null);
     try {
-      const page = await src.search(query, { signal: controller.signal });
-      if (controller.signal.aborted) return;
-      const expectedFamily = this.bindableFamily();
-      const filtered = page.results.filter((item) => {
-        if (item.status && item.status !== 'bibo:published') return false;
-        if (!item.datatype || !expectedFamily) return true;
-        return datatypeFamilyOf(item.datatype) === expectedFamily;
+      const datatypes = compatibleDatatypesForFieldType(this.field.type);
+      const page = await src.search(query, {
+        signal: controller.signal,
+        ...(more ? { cursor } : {}),
+        datatypes,
       });
-      this.results.set(filtered);
+      if (controller.signal.aborted) return;
+      const seen = new Set(more ? this.results().map((item) => item.id) : []);
+      const fresh = page.results.filter((item) => {
+        if (seen.has(item.id) || !this.offered(item, datatypes)) return false;
+        seen.add(item.id);
+        return true;
+      });
+      this.results.set(more ? [...this.results(), ...fresh] : fresh);
+      this.nextCursor.set(page.nextCursor || null);
+      this.shownQuery = query;
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
       this.pickerError.set(
         error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.searchFailed'),
       );
-      this.results.set([]);
+      // A page that fails to load leaves the results shown, and Load more can ask for it again.
+      if (!more) {
+        this.results.set([]);
+        this.nextCursor.set(null);
+      }
     } finally {
-      if (!controller.signal.aborted) this.loading.set(false);
+      if (!controller.signal.aborted) {
+        this.loading.set(false);
+        this.loadingMore.set(false);
+      }
     }
   }
 
   async selectCandidate(item: CedValueConstraintSummary): Promise<void> {
     const src = this.source();
     if (!src) return;
+    clearTimeout(this.searchTimer);
     this.activeAbort?.abort();
     const controller = new AbortController();
     this.activeAbort = controller;
     this.loading.set(true);
+    this.loadingMore.set(false);
     this.pickerError.set(null);
     this.pendingDefaultClear.set(null);
     try {
@@ -221,7 +298,7 @@ export class ValueConstraintBindingComponent {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      this.applyLoadedArtifact(artifact, item.name, 'picker');
+      await this.bindLoaded(artifact, item.name, 'picker', controller.signal);
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
       this.pickerError.set(
@@ -281,7 +358,7 @@ export class ValueConstraintBindingComponent {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      this.applyLoadedArtifact(artifact, version.name, 'versions');
+      await this.bindLoaded(artifact, version.name, 'versions', controller.signal);
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
       this.versionError.set(
@@ -299,8 +376,34 @@ export class ValueConstraintBindingComponent {
     if (id && version) rememberIdentity(id, version, identityOf(artifact, version));
   }
 
-  private applyLoadedArtifact(artifact: CedJsonObject, fallbackName: string, origin: 'picker' | 'versions'): void {
-    const outcome = this.service.bindValueConstraint(this.field.id, artifact);
+  /**
+   * Bind the field to a loaded published version. A controlled-term default is first checked against
+   * the version's constraints, which can take a request to the terminology server.
+   */
+  private async bindLoaded(
+    artifact: CedJsonObject,
+    fallbackName: string,
+    origin: 'picker' | 'versions',
+    signal: AbortSignal,
+  ): Promise<void> {
+    const checks = this.field.type === 'controlledTerms' && this.field.defaultValue.kind === 'iri';
+    this.checkingDefault.set(checks);
+    let outcome: BindOutcome | { ok: false; reason: 'stale' };
+    try {
+      outcome = await this.service.bindValueConstraintChecked(this.field.id, artifact, signal);
+    } finally {
+      if (!signal.aborted) this.checkingDefault.set(false);
+    }
+    if (signal.aborted || (!outcome.ok && outcome.reason === 'stale')) return;
+    this.settleBinding(outcome, artifact, fallbackName, origin);
+  }
+
+  private settleBinding(
+    outcome: BindOutcome,
+    artifact: CedJsonObject,
+    fallbackName: string,
+    origin: 'picker' | 'versions',
+  ): void {
     if (outcome.ok) {
       this.rememberBound(artifact);
       if (origin === 'picker') this.closePicker();
@@ -314,7 +417,7 @@ export class ValueConstraintBindingComponent {
       } catch {
         // keep fallback
       }
-      this.pendingDefaultClear.set({ artifact, name });
+      this.pendingDefaultClear.set({ artifact, name, unconfirmed: outcome.unconfirmed === true });
       return;
     }
     if (origin === 'picker') this.pickerError.set(outcome.message);
@@ -325,14 +428,8 @@ export class ValueConstraintBindingComponent {
     const pending = this.pendingDefaultClear();
     if (!pending) return;
     const outcome = this.service.bindValueConstraint(this.field.id, pending.artifact, { clearDefault: true });
-    if (outcome.ok) {
-      this.rememberBound(pending.artifact);
-      if (origin === 'picker') this.closePicker();
-      else this.closeVersions();
-      return;
-    }
-    if (origin === 'picker') this.pickerError.set(outcome.message);
-    else this.versionError.set(outcome.message);
+    this.pendingDefaultClear.set(null);
+    this.settleBinding(outcome, pending.artifact, pending.name, origin);
   }
 
   requestDetach(): void {

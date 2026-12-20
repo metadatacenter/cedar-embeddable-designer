@@ -328,9 +328,15 @@ export interface CedValueConstraintSummary {
 
 /** Host-owned repository search and retrieval for binding fields to published value constraints. */
 export interface CedValueConstraintSource {
+  /**
+   * Return one page of published value constraints. Omit nextCursor on the final page; honor the abort
+   * signal. `datatypes` lists the datatypes the field can bind to, such as `['xsd:date', 'xsd:dateTime']`
+   * for a date field. A host should return only value constraints with one of them. The designer also
+   * hides every result whose stated datatype is not among them.
+   */
   search(
     query: string,
-    options: { signal: AbortSignal; cursor?: string },
+    options: { signal: AbortSignal; cursor?: string; datatypes?: readonly string[] },
   ): Promise<{
     results: CedValueConstraintSummary[];
     nextCursor?: string;

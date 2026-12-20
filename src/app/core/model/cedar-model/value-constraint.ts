@@ -42,6 +42,11 @@ export interface ValueConstraintDraft {
   durationMin: string | null;
   durationMax: string | null;
   controlledTermSet: ControlledTermSet;
+  /**
+   * Whether a controlled-term constraint references another value constraint, intersects operands or
+   * excludes terms. The term set holds only its top-level ontologies, branches and classes.
+   */
+  composed: boolean;
 }
 
 function versionRefOf(entry: {
@@ -144,6 +149,7 @@ export function readValueConstraint(source: object | string): ValueConstraintDra
     durationMin: durRules?.minValue ?? null,
     durationMax: durRules?.maxValue ?? null,
     controlledTermSet: dt.isIri() ? rulesToControlledTermSet(rules) : { constraints: [], actions: [] },
+    composed: rules.isComposed,
   };
 }
 
@@ -168,12 +174,26 @@ export function bindableFamilyForFieldType(fieldType: string): ValueConstraintFa
   }
 }
 
+/**
+ * The value-constraint datatypes a CED field type can bind to, in the model library's order, or none
+ * when the field type is not bindable. A time field takes only `xsd:time`; a date field takes the
+ * other temporal datatypes, `xsd:date` and `xsd:dateTime`.
+ */
+export function compatibleDatatypesForFieldType(fieldType: string): readonly string[] {
+  const family = bindableFamilyForFieldType(fieldType);
+  if (!family) return [];
+  return ValueConstraintDatatype.values()
+    .filter(
+      (datatype) =>
+        datatype.family === family &&
+        (family !== 'temporal' || datatype.equals(ValueConstraintDatatype.TIME) === (fieldType === 'time')),
+    )
+    .map((datatype) => datatype.getValue());
+}
+
 /** Whether a parsed ValueConstraintDraft can be bound to a given CED field type. */
 export function isDraftCompatibleWithFieldType(draft: ValueConstraintDraft, fieldType: string): boolean {
-  const expected = bindableFamilyForFieldType(fieldType);
-  if (!expected || draft.family !== expected) return false;
-  if (fieldType === 'time' && draft.datatype !== 'xsd:time') return false;
-  return true;
+  return compatibleDatatypesForFieldType(fieldType).includes(draft.datatype);
 }
 
 /** Materialize a ValueConstraintDraft's rules into the matching Field settings slice. */

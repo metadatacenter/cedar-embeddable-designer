@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { TemplateService } from '../../core/services/template.service';
 import { FieldLibraryService } from '../../core/services/field-library.service';
 import { TerminologyService } from '../../core/services/terminology.service';
@@ -6,7 +6,7 @@ import { PreferencesService } from '../../core/services/preferences.service';
 import { DesignerConfigService } from '../../core/services/designer-config.service';
 import { provideCedTranslations } from '../../i18n/i18n';
 import { ValueConstraintBindingComponent } from './value-constraint-binding.component';
-import { CedJsonObject } from '../../ced-public-api';
+import { CedJsonObject, CedValueConstraintSummary } from '../../ced-public-api';
 import type { Field } from '../../core/models/types';
 import { boundRuleSummary, clearIdentityCache } from './value-constraint-identity';
 
@@ -210,6 +210,359 @@ describe('ValueConstraintBindingComponent & TemplateService binding', () => {
       expect(el.querySelector('.vc-identity-description')).toBeNull();
       expect(el.querySelector('.vc-icon-btn')).toBeNull();
     }
+  });
+});
+
+describe('ValueConstraintBindingComponent picker', () => {
+  const realFetch = globalThis.fetch;
+  afterEach(() => {
+    globalThis.fetch = realFetch;
+  });
+
+  const setup = (type: string) => {
+    clearIdentityCache();
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideCedTranslations(),
+        FieldLibraryService,
+        TemplateService,
+        TerminologyService,
+        PreferencesService,
+        DesignerConfigService,
+      ],
+    });
+    const service = TestBed.inject(TemplateService);
+    service.resetTemplate('template', false);
+    service.addField(type, 0);
+    return { service, field: service.fields()[0] };
+  };
+  const render = (service: TemplateService) => {
+    const fixture = TestBed.createComponent(ValueConstraintBindingComponent);
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    fixture.detectChanges();
+    return fixture;
+  };
+  const settle = async (fixture: ComponentFixture<ValueConstraintBindingComponent>) => {
+    for (let i = 0; i < 3; i++) {
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve));
+      fixture.detectChanges();
+    }
+  };
+  const id = (n: number) => `https://repo.metadatacenter.org/value-constraints/${n}0000000-0000-4000-8000-000000000000`;
+  const summary = (n: number, datatype: string | null, extra: Partial<CedValueConstraintSummary> = {}) => ({
+    id: id(n),
+    name: `Constraint ${n}`,
+    version: '1.0.0',
+    status: 'bibo:published',
+    datatype,
+    ...extra,
+  });
+  const artifact = (n: number, rules: Record<string, unknown>, name = `Constraint ${n}`): CedJsonObject => ({
+    '@id': id(n),
+    '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+    'schema:schemaVersion': '1.7.0',
+    'schema:name': name,
+    'schema:description': '',
+    'pav:version': '1.0.0',
+    'bibo:status': 'bibo:published',
+    _valueConstraints: rules as CedJsonObject,
+  });
+  const neuron = {
+    type: 'class',
+    sourceAcronym: 'CL',
+    termIri: 'http://purl.obolibrary.org/obo/CL_0000540',
+    termType: 'class',
+    termLabel: 'neuron',
+  };
+  const buttonNamed = (el: HTMLElement, name: string) =>
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === name) as HTMLButtonElement | undefined;
+  const names = (el: HTMLElement) =>
+    [...el.querySelectorAll('.vc-bind-picker-dialog .vc-candidate-meta strong')].map((n) => n.textContent?.trim());
+
+  it('offers the picker on an editable unbound field only when the host can search', async () => {
+    const { service } = setup('text');
+    const without = render(service);
+    expect(buttonNamed(without.nativeElement, 'Use published value constraint…')).toBeUndefined();
+
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    const offered = render(service);
+    expect(buttonNamed(offered.nativeElement, 'Use published value constraint…')).toBeDefined();
+
+    vi.spyOn(service, 'definitionLocked').mockReturnValue(true);
+    const locked = render(service);
+    expect(buttonNamed(locked.nativeElement, 'Use published value constraint…')).toBeUndefined();
+  });
+
+  it('asks for the datatypes a date field binds to, hides the rest and appends further pages once', async () => {
+    const { service } = setup('date');
+    const calls: { query: string; cursor?: string; datatypes?: readonly string[] }[] = [];
+    service.valueConstraintSource.set({
+      search: async (query, { cursor, datatypes }) => {
+        calls.push({ query, cursor, datatypes });
+        return cursor === undefined
+          ? {
+              results: [
+                summary(1, 'xsd:date', { description: 'Calendar dates only.' }),
+                summary(2, 'xsd:time'),
+                summary(3, 'xsd:dateTime'),
+                summary(4, null),
+                summary(5, 'xsd:date', { status: 'bibo:draft' }),
+                summary(6, 'xsd:string'),
+              ],
+              nextCursor: '6',
+            }
+          : { results: [summary(3, 'xsd:dateTime'), summary(7, 'xsd:date'), summary(8, 'xsd:time')] };
+      },
+      load: async () => ({}),
+    });
+    const fixture = render(service);
+    const el = fixture.nativeElement as HTMLElement;
+    buttonNamed(el, 'Use published value constraint…')!.click();
+    await settle(fixture);
+
+    expect(calls).toEqual([{ query: '', cursor: undefined, datatypes: ['xsd:date', 'xsd:dateTime'] }]);
+    expect(names(el)).toEqual(['Constraint 1', 'Constraint 3', 'Constraint 4']);
+    const first = el.querySelector('.vc-bind-picker-dialog .vc-candidate-row')!;
+    expect([...first.querySelectorAll('.vc-badge')].map((b) => b.textContent?.trim())).toEqual([
+      'Version 1.0.0',
+      'xsd:date',
+    ]);
+    expect(first.querySelector('.vc-identity-description')?.textContent).toBe('Calendar dates only.');
+    const search = el.querySelector('.vc-bind-picker-dialog input[type="search"]') as HTMLInputElement;
+    expect(search.getAttribute('autocomplete')).toBe('off');
+    expect(search.getAttribute('spellcheck')).toBe('false');
+    expect(search.getAttribute('aria-label')).toBe('Search published value constraints');
+    expect(el.querySelector('.vc-bind-picker-dialog app-dialog-header h2')?.textContent?.trim()).toBe(
+      'Choose a published value constraint',
+    );
+
+    buttonNamed(el, 'Load more')!.click();
+    await settle(fixture);
+    expect(calls[1]).toEqual({ query: '', cursor: '6', datatypes: ['xsd:date', 'xsd:dateTime'] });
+    expect(names(el)).toEqual(['Constraint 1', 'Constraint 3', 'Constraint 4', 'Constraint 7']);
+    expect(buttonNamed(el, 'Load more')).toBeUndefined();
+  });
+
+  it('offers a time field only time constraints when the host ignores the datatypes', async () => {
+    const { service } = setup('time');
+    service.valueConstraintSource.set({
+      search: async () => ({ results: [summary(1, 'xsd:date'), summary(2, 'xsd:dateTime'), summary(3, 'xsd:time')] }),
+      load: async () => ({}),
+    });
+    const fixture = render(service);
+    await fixture.componentInstance.openPicker();
+    await settle(fixture);
+    expect(names(fixture.nativeElement)).toEqual(['Constraint 3']);
+  });
+
+  it('searches once typing pauses and abandons the search it replaces', async () => {
+    const { service } = setup('text');
+    const calls: { query: string; signal: AbortSignal }[] = [];
+    service.valueConstraintSource.set({
+      search: (query, { signal }) => {
+        calls.push({ query, signal });
+        return query === '' ? new Promise(() => {}) : Promise.resolve({ results: [summary(1, 'xsd:string')] });
+      },
+      load: async () => ({}),
+    });
+    const fixture = render(service);
+    const component = fixture.componentInstance;
+    void component.openPicker();
+    component.onSearchInput('s');
+    component.onSearchInput('sp');
+    component.onSearchInput('spe');
+    expect(calls.map((c) => c.query)).toEqual(['']);
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    await settle(fixture);
+    expect(calls.map((c) => c.query)).toEqual(['', 'spe']);
+    expect(calls[0].signal.aborted).toBe(true);
+    expect(names(fixture.nativeElement)).toEqual(['Constraint 1']);
+
+    // Closing cancels a pending search, and the component going away cancels the one in flight.
+    component.onSearchInput('spec');
+    component.closePicker();
+    await new Promise((resolve) => setTimeout(resolve, 260));
+    expect(calls.map((c) => c.query)).toEqual(['', 'spe']);
+    void component.openPicker();
+    fixture.destroy();
+    expect(calls[2].signal.aborted).toBe(true);
+  });
+
+  it('binds the chosen constraint, replacing inline rules without asking, and closes the picker', async () => {
+    const { service, field } = setup('text');
+    service.updateFieldSettings(field.id, { textConstraints: { minLength: 1, maxLength: 3, regex: null } });
+    service.valueConstraintSource.set({
+      search: async () => ({ results: [summary(1, 'xsd:string')] }),
+      load: async () => artifact(1, { datatype: 'xsd:string', minLength: 4 }),
+    });
+    const fixture = render(service);
+    const el = fixture.nativeElement as HTMLElement;
+    await fixture.componentInstance.openPicker();
+    await settle(fixture);
+    buttonNamed(el, 'Bind')!.click();
+    await settle(fixture);
+    expect(service.fields()[0].valueConstraintBinding).toMatchObject({ id: id(1), version: '1.0.0' });
+    expect(service.fields()[0].textConstraints).toEqual({ minLength: 4, maxLength: null, regex: null });
+    expect(fixture.componentInstance.pickerOpen()).toBe(false);
+    expect(el.querySelector('.vc-bind-picker-dialog')).toBeNull();
+  });
+
+  it('asks before clearing a default the chosen constraint refuses', async () => {
+    const { service, field } = setup('text');
+    service.updateDefaultValue(field.id, { kind: 'literal', value: 'bad' });
+    service.valueConstraintSource.set({
+      search: async () => ({ results: [summary(1, 'xsd:string')] }),
+      load: async () => artifact(1, { datatype: 'xsd:string', minLength: 4 }, 'Specimen code'),
+    });
+    const fixture = render(service);
+    const el = fixture.nativeElement as HTMLElement;
+    await fixture.componentInstance.openPicker();
+    await settle(fixture);
+    buttonNamed(el, 'Bind')!.click();
+    await settle(fixture);
+    expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+    expect(el.querySelector('.vc-default-warning')?.textContent).toContain(
+      "The field's current default value is not valid under Specimen code.",
+    );
+    buttonNamed(el, 'Clear default and bind')!.click();
+    await settle(fixture);
+    expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+    expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+  });
+
+  describe('a controlled-term default', () => {
+    const term = 'http://purl.obolibrary.org/obo/CL_0000540';
+    /** Answers checks against the bound constraint with `answer`, and every other check as not checked. */
+    const terminology = (answer: (signal?: AbortSignal | null) => Promise<Response> | Response) => {
+      const checked: unknown[] = [];
+      globalThis.fetch = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        if (JSON.stringify(body.valueConstraints ?? {}).includes('CL_0000540')) {
+          checked.push(body);
+          return answer(init?.signal);
+        }
+        return new Response(
+          JSON.stringify({ iri: body.termIri, status: 'notChecked', code: 'semanticNotChecked', message: '' }),
+        );
+      }) as typeof fetch;
+      return checked;
+    };
+    const verdict = (status: 'passed' | 'failed') =>
+      new Response(
+        JSON.stringify({
+          iri: term,
+          status,
+          code: status === 'passed' ? 'controlledTermVerified' : 'controlledTermMembership',
+          message: status,
+        }),
+      );
+    const withDefault = (rules: Record<string, unknown>, configured = true) => {
+      const { service, field } = setup('controlledTerms');
+      if (configured)
+        TestBed.inject(TerminologyService).configure({ terminologyBaseUrl: 'https://terminology.example/' });
+      service.updateDefaultValue(field.id, { kind: 'iri', iri: term, label: 'neuron' });
+      expect(service.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
+      service.valueConstraintSource.set({
+        search: async () => ({ results: [summary(1, 'iri')] }),
+        load: async () => artifact(1, rules, 'Cells'),
+        versions: async () => [{ id: id(1), name: 'Cells', version: '1.0.0', publicationStatus: 'bibo:published' }],
+      });
+      return service;
+    };
+    const bind = async (service: TemplateService) => {
+      const fixture = render(service);
+      await fixture.componentInstance.openPicker();
+      await settle(fixture);
+      buttonNamed(fixture.nativeElement, 'Bind')!.click();
+      await settle(fixture);
+      return fixture;
+    };
+
+    it('keeps a default the constraint permits', async () => {
+      const checked = terminology(() => verdict('passed'));
+      const service = withDefault({ datatype: 'iri', values: [neuron] });
+      await bind(service);
+      expect(checked).toEqual([{ termIri: term, valueConstraints: expect.objectContaining({}) }]);
+      expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(service.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
+    });
+
+    it('asks before clearing a default the constraint refuses', async () => {
+      terminology(() => verdict('failed'));
+      const service = withDefault({ datatype: 'iri', values: [neuron] });
+      const fixture = await bind(service);
+      const el = fixture.nativeElement as HTMLElement;
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+      expect(el.querySelector('.vc-default-warning')?.textContent).toContain('is not valid under Cells');
+      buttonNamed(el, 'Clear default and bind')!.click();
+      await settle(fixture);
+      expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+    });
+
+    it('asks before clearing a default a composed constraint cannot confirm, without a request', async () => {
+      const checked = terminology(() => verdict('passed'));
+      const exclude = [{ ...neuron, termIri: 'http://purl.obolibrary.org/obo/CL_0000066', termLabel: 'epithelium' }];
+      const service = withDefault({ datatype: 'iri', values: [neuron], exclude });
+      const fixture = await bind(service);
+      expect(checked).toEqual([]);
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.vc-default-warning')?.textContent).toContain(
+        'The designer cannot confirm that Cells permits',
+      );
+    });
+
+    it('keeps the default when the terminology server cannot answer or is not configured', async () => {
+      terminology(() => new Response('', { status: 503 }));
+      const unavailable = withDefault({ datatype: 'iri', values: [neuron] });
+      await bind(unavailable);
+      expect(unavailable.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(unavailable.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
+
+      TestBed.resetTestingModule();
+      const checked = terminology(() => verdict('failed'));
+      const unconfigured = withDefault({ datatype: 'iri', values: [neuron] }, false);
+      await bind(unconfigured);
+      expect(checked).toEqual([]);
+      expect(unconfigured.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(unconfigured.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
+    });
+
+    it('shows the check in progress and abandons it when the picker closes', async () => {
+      let signal: AbortSignal | null | undefined;
+      terminology((s) => {
+        signal = s;
+        return new Promise<Response>(() => {});
+      });
+      const service = withDefault({ datatype: 'iri', values: [neuron] });
+      const fixture = await bind(service);
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.vc-bind-picker-dialog [role="status"]')?.textContent?.trim()).toBe(
+        'Checking the default value against the value constraint…',
+      );
+      fixture.componentInstance.closePicker();
+      expect(signal?.aborted).toBe(true);
+      await settle(fixture);
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+    });
+
+    it('checks the default when the author changes the bound version', async () => {
+      terminology(() => verdict('failed'));
+      const service = withDefault({ datatype: 'iri', values: [neuron] });
+      const fieldId = service.fields()[0].id;
+      expect(service.bindValueConstraint(fieldId, artifact(2, { datatype: 'iri', values: [neuron] })).ok).toBe(true);
+      const fixture = render(service);
+      const el = fixture.nativeElement as HTMLElement;
+      await fixture.componentInstance.openVersions();
+      await settle(fixture);
+      buttonNamed(el, 'Use version')!.click();
+      await settle(fixture);
+      expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(2));
+      expect(el.querySelector('.vc-version-picker-dialog .vc-default-warning')?.textContent).toContain(
+        'is not valid under Cells',
+      );
+    });
   });
 });
 

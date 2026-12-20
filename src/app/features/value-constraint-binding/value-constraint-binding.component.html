@@ -87,10 +87,95 @@
         <span class="vc-badge">{{ 'valueConstraintBinding.families.' + family | translate }}</span>
       </p>
     }
+  } @else if (!locked() && source()) {
+    <div class="vc-bind-trigger">
+      <button #pickerTrigger type="button" class="vc-action-btn" (click)="openPicker()">
+        {{ 'valueConstraintBinding.usePublished' | translate }}
+      </button>
+    </div>
   }
 
   @if (actionError(); as err) {
     <p class="vc-binding-error" role="alert">{{ err }}</p>
+  }
+
+  @if (pickerOpen()) {
+    <dialog
+      #pickerDialog
+      class="vc-binding-dialog vc-bind-picker-dialog"
+      [attr.aria-label]="'valueConstraintBinding.pickerTitle' | translate"
+      (cancel)="$event.preventDefault(); closePicker()"
+    >
+      <app-dialog-header [heading]="'valueConstraintBinding.pickerTitle' | translate" (closed)="closePicker()" />
+      <div class="vc-dialog-body">
+        <input
+          class="vc-search"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          autofocus
+          [attr.aria-label]="'valueConstraintBinding.searchLabel' | translate"
+          [value]="searchQuery()"
+          [placeholder]="'valueConstraintBinding.searchPlaceholder' | translate"
+          (input)="onSearchInput($any($event.target).value)"
+        />
+        @if (pickerError(); as err) {
+          <p class="vc-binding-error" role="alert">{{ err }}</p>
+        }
+        @if (pendingDefaultClear(); as pending) {
+          <div class="vc-default-warning" role="alert">
+            <p>
+              {{ pendingKey() | translate: { name: pending.name } }}
+            </p>
+            <button
+              type="button"
+              class="vc-action-btn vc-action-primary"
+              (click)="confirmClearDefaultAndBind('picker')"
+            >
+              {{ 'valueConstraintBinding.clearDefaultAndBind' | translate }}
+            </button>
+          </div>
+        }
+        <div class="vc-candidate-list">
+          @if (loading()) {
+            <p class="vc-muted" role="status">
+              {{ busyKey() | translate }}
+            </p>
+          } @else {
+            @for (item of results(); track item.id) {
+              <div class="vc-candidate-row">
+                <div class="vc-candidate-meta">
+                  <strong>{{ item.name }}</strong>
+                  <span class="vc-candidate-badges">
+                    @if (item.version) {
+                      <span class="vc-badge">{{
+                        'valueConstraint.versionBadge' | translate: { version: item.version }
+                      }}</span>
+                    }
+                    @if (item.datatype) {
+                      <span class="vc-badge">{{ item.datatype }}</span>
+                    }
+                  </span>
+                  @if (item.description) {
+                    <p class="vc-identity-description">{{ item.description }}</p>
+                  }
+                </div>
+                <button type="button" class="vc-action-btn vc-action-primary" (click)="selectCandidate(item)">
+                  {{ 'valueConstraintBinding.bind' | translate }}
+                </button>
+              </div>
+            } @empty {
+              <p class="vc-muted">{{ 'valueConstraintBinding.noMatches' | translate }}</p>
+            }
+            @if (nextCursor()) {
+              <button type="button" class="vc-action-btn vc-load-more" [disabled]="loadingMore()" (click)="loadMore()">
+                {{ (loadingMore() ? 'valueConstraintBinding.loading' : 'valueConstraintBinding.loadMore') | translate }}
+              </button>
+            }
+          }
+        </div>
+      </div>
+    </dialog>
   }
 
   @if (versionsOpen()) {
@@ -111,7 +196,9 @@
       }
       @if (pendingDefaultClear(); as pending) {
         <div class="vc-default-warning" role="alert">
-          <p>{{ 'valueConstraintBinding.incompatibleDefault' | translate: { name: pending.name } }}</p>
+          <p>
+            {{ pendingKey() | translate: { name: pending.name } }}
+          </p>
           <button
             type="button"
             class="vc-action-btn vc-action-primary"
@@ -123,7 +210,9 @@
       }
       <div class="vc-candidate-list">
         @if (versionsLoading()) {
-          <p class="vc-muted">{{ 'valueConstraintBinding.loading' | translate }}</p>
+          <p class="vc-muted" role="status">
+            {{ busyKey() | translate }}
+          </p>
         } @else {
           @for (ver of versions(); track ver.id + ':' + (ver.version ?? '')) {
             <div class="vc-candidate-row">

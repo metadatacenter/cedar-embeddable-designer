@@ -45,6 +45,7 @@ export { DurationPolicy, durationUnits, durationComponentUnits } from './cedar-m
 export type { DurationUnit, DurationComponentUnit } from './cedar-model/value-policy';
 export {
   bindableFamilyForFieldType,
+  compatibleDatatypesForFieldType,
   datatypeFamilyOf,
   isDraftCompatibleWithFieldType,
   materializeValueConstraintToFieldPatch,

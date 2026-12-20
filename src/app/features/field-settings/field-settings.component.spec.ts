@@ -383,6 +383,44 @@ it('labels all three Boolean choices, keeps No through translation and removes a
   expect(await choose(0)).toEqual({ kind: 'none' });
 });
 
+describe('an unbound field and published value constraints', () => {
+  const constraintsPanel = (type: string) => {
+    const service = TestBed.inject(TemplateService);
+    service.addField(type, 0);
+    const fixture = TestBed.createComponent(FieldSettingsComponent);
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    openSettings(fixture);
+    fixture.componentInstance.selectTab('Constraints');
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="tabpanel"][id$="-Constraints"]',
+    )!;
+    return { service, panel, fixture };
+  };
+  const trigger = (panel: HTMLElement) =>
+    [...panel.querySelectorAll('app-value-constraint-binding button')].find(
+      (button) => button.textContent?.trim() === 'Use published value constraint…',
+    );
+
+  it('offers a published value constraint above the inline rules only when the host can search', () => {
+    const { service, panel, fixture } = constraintsPanel('text');
+    expect(panel.querySelector('app-value-constraint-binding')).toBeNull();
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    fixture.detectChanges();
+    expect(trigger(panel)).toBeDefined();
+    const binding = panel.querySelector('.vc-binding-panel')!;
+    const rules = panel.querySelector('[name=minLength]')!;
+    expect(binding.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('offers none on a field type that cannot bind', () => {
+    const { service, panel, fixture } = constraintsPanel('email');
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    fixture.detectChanges();
+    expect(panel.querySelector('app-value-constraint-binding')).toBeNull();
+  });
+});
+
 describe('a field bound to a value constraint', () => {
   const published = (datatype: string, rules: Record<string, unknown>) => ({
     '@id': 'https://repo.metadatacenter.org/value-constraints/33333333-3333-4333-8333-333333333333',

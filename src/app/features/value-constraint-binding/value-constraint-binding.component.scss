@@ -179,6 +179,8 @@
 }
 
 .vc-bind-trigger {
+  display: flex;
+  justify-content: flex-end;
   margin-bottom: var(--cedar-space-2);
 }
 
@@ -194,6 +196,10 @@
     background: var(--cedar-color-primary);
     border-color: var(--cedar-color-primary);
     color: var(--cedar-color-on-primary);
+  }
+  &:disabled {
+    opacity: var(--cedar-control-disabled-opacity);
+    cursor: default;
   }
 }
 
@@ -232,14 +238,22 @@
   }
 }
 
-.vc-search-label {
-  display: block;
-  margin-bottom: var(--cedar-space-3);
-  input {
-    width: 100%;
-    box-sizing: border-box;
-    @include authoring.compact-control;
-  }
+// The shared header carries its own inset and rule, so the body below it takes the dialog's inset.
+.vc-bind-picker-dialog {
+  padding: 0;
+}
+
+.vc-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cedar-space-2);
+  padding: var(--cedar-space-3);
+}
+
+.vc-search {
+  width: 100%;
+  box-sizing: border-box;
+  @include authoring.compact-control;
 }
 
 .vc-candidate-list {
@@ -260,9 +274,29 @@
   border-radius: var(--cedar-radius);
 }
 
+.vc-candidate-row > button {
+  flex: none;
+  white-space: nowrap;
+}
+
 .vc-candidate-meta {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--cedar-space-1);
   min-width: 0;
+}
+
+.vc-candidate-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cedar-space-1);
+}
+
+.vc-candidate-badges:empty {
+  display: none;
+}
+
+.vc-load-more {
+  align-self: center;
 }

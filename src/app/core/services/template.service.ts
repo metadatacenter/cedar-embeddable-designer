@@ -64,6 +64,16 @@ import {
 
 export { FIELD_TYPES } from '../models/types';
 
+type BindFailure = {
+  ok: false;
+  reason: 'locked' | 'invalid' | 'incompatible-type' | 'incompatible-default';
+  message: string;
+  /** An incompatible default the bound constraint could not be asked about, rather than one it refused. */
+  unconfirmed?: true;
+};
+/** What binding a field to a published value constraint did, or why it did nothing. */
+export type BindOutcome = { ok: true } | BindFailure;
+
 /** A control that should take focus once it renders: a child's card, or a container's Add field. */
 export type FocusRequest =
   { readonly kind: 'card'; readonly id: number } | { readonly kind: 'add-field'; readonly containerId: number };
@@ -1243,13 +1253,59 @@ export class TemplateService {
   readonly valueConstraintSource = signal<CedValueConstraintSource | null>(null);
   readonly hasDetachedBindings = signal(false);
 
-  bindValueConstraint(
+  /**
+   * Bind a field to the published value constraint `artifact`, replacing its inline rules. A default
+   * the bound rules refuse blocks the binding unless `clearDefault` clears it. A controlled-term default
+   * is checked against the terminology server only by `bindValueConstraintChecked`.
+   */
+  bindValueConstraint(fieldId: number, artifact: CedJsonObject, options?: { clearDefault?: boolean }): BindOutcome {
+    const plan = this.planBinding(fieldId, artifact, options?.clearDefault === true);
+    return plan.ok ? this.commitBinding(fieldId, plan.candidate) : plan;
+  }
+
+  /**
+   * Bind as `bindValueConstraint` does, and first ask whether a controlled-term field's default term is
+   * one the bound constraint admits, as a change of the field's constraints asks. `stale` means the
+   * request was cancelled or the field changed while the answer was pending, and nothing was bound.
+   */
+  async bindValueConstraintChecked(
     fieldId: number,
     artifact: CedJsonObject,
-    options?: { clearDefault?: boolean },
-  ):
-    | { ok: true }
-    | { ok: false; reason: 'locked' | 'invalid' | 'incompatible-type' | 'incompatible-default'; message: string } {
+    signal: AbortSignal,
+  ): Promise<BindOutcome | { ok: false; reason: 'stale' }> {
+    const plan = this.planBinding(fieldId, artifact, false);
+    if (!plan.ok) return plan;
+    const { candidate } = plan;
+    if (candidate.type !== 'controlledTerms' || candidate.defaultValue.kind !== 'iri') {
+      return this.commitBinding(fieldId, candidate);
+    }
+    const verdict = await this.terminologyEdits.boundDefaultVerdict(candidate, plan.composed, signal);
+    const current = this.planBinding(fieldId, artifact, false);
+    const unchanged = (field: Field) =>
+      JsonSourcePolicy.stringify([field.defaultValue, field.controlledTermConstraints ?? null]);
+    if (signal.aborted || !current.ok || unchanged(current.candidate) !== unchanged(candidate)) {
+      return { ok: false, reason: 'stale' };
+    }
+    if (verdict === 'refused') {
+      return { ok: false, reason: 'incompatible-default', message: this.i18n.t('defaultValue.termNotPermitted') };
+    }
+    if (verdict === 'unconfirmed') {
+      return {
+        ok: false,
+        reason: 'incompatible-default',
+        unconfirmed: true,
+        message: this.i18n.t('valueConstraintBinding.unconfirmedDefault', { name: plan.name }),
+      };
+    }
+    return this.commitBinding(fieldId, current.candidate);
+  }
+
+  /** The field a binding would produce, or the reason there is none. */
+  private planBinding(
+    fieldId: number,
+    artifact: CedJsonObject,
+    clearDefault: boolean,
+  ): BindFailure | { ok: true; candidate: Field; composed: boolean; name: string } {
     if (this.definitionLocked(fieldId)) {
       return { ok: false, reason: 'locked', message: this.i18n.t('errors.publishedReadOnly') };
     }
@@ -1285,14 +1341,18 @@ export class TemplateService {
     const candidate: Field = {
       ...field,
       ...patch,
-      ...(options?.clearDefault ? { defaultValue: { kind: 'none' } as FieldDefaultValue } : {}),
+      ...(clearDefault ? { defaultValue: { kind: 'none' } as FieldDefaultValue } : {}),
     };
-    if (!options?.clearDefault && candidate.defaultValue.kind !== 'none') {
+    if (!clearDefault && candidate.defaultValue.kind !== 'none') {
       const defErr = defaultValueError(candidate, candidate.defaultValue, (k, p) => this.i18n.t(k, p));
       if (defErr) {
         return { ok: false, reason: 'incompatible-default', message: defErr };
       }
     }
+    return { ok: true, candidate, composed: parsed.composed, name: parsed.name };
+  }
+
+  private commitBinding(fieldId: number, candidate: Field): { ok: true } {
     this.fieldsFor(fieldId).update((prev) => prev.map((f) => (f.id === fieldId ? candidate : f)));
     this.hostReport.set(null);
     return { ok: true };
