@@ -127,12 +127,13 @@
 } @else {
   <p role="status" class="default-help">{{ 'defaultValue.editorUnavailable' | translate }}</p>
 }
-@if (!native() && invalidDefaultText() !== null) {
+@let invalidText = native() ? null : invalidDefaultText();
+@if (invalidText !== null) {
   <div class="invalid-default-recovery">
     @if (!available() && !allowsControlledTerms()) {
       <p role="alert" class="ced-field-error">{{ error() }}</p>
     }
-    <p class="default-help">{{ 'defaultValue.suppliedValue' | translate: { value: invalidDefaultText() } }}</p>
+    <p class="default-help">{{ 'defaultValue.suppliedValue' | translate: { value: invalidText } }}</p>
     <button type="button" class="ced-text-action" [disabled]="locked()" (click)="clear()">
       {{ 'defaultValue.clearInvalid' | translate }}
     </button>

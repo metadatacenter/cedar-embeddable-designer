@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { defaultFromCef, defaultToCef } from '../../core/model/field-default';
 import { accepts, allowsOptions, fieldToJson } from '../../core/model/cedar-template';
-import { CeeTemplateObject } from '../../core/model/cee-preview';
+import { CeeTemplateObject, editorPreview } from '../../core/model/cee-preview';
 import { Field, FieldDefaultValue } from '../../core/models/types';
 import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
@@ -25,7 +25,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { PickedConstraint } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { valueLanguage } from '../../core/model/value-language';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { trapTab } from '../../shared/focus-trap';
 
@@ -156,21 +156,9 @@ export class FieldDefaultValueComponent {
 
   constructor() {
     const destroyRef = this.destroyRef;
-    afterRenderEffect((onCleanup) => {
+    afterRenderEffect(() => {
       const dialog = this.termDialog()?.nativeElement;
       if (!dialog) return;
-      // The separately bootstrapped picker first renders its default mode, then applies its
-      // inputs. Let that initialization keep the existing centering. Anchor before the first
-      // interaction changes content, so opening details cannot move the next click's target.
-      const events = ['pointerdown', 'keydown', 'beforeinput', 'input'];
-      const remove = () => events.forEach((event) => dialog.removeEventListener(event, anchor, true));
-      const anchor = () => {
-        dialog.style.setProperty('--ced-default-dialog-opening-height', `${dialog.getBoundingClientRect().height}px`);
-        dialog.dataset['positionStable'] = '';
-        remove();
-      };
-      events.forEach((event) => dialog.addEventListener(event, anchor, true));
-      onCleanup(remove);
       dialog.focus();
     });
     effect(() => {
@@ -247,7 +235,7 @@ export class FieldDefaultValueComponent {
       const key = JsonSourcePolicy.stringify(artifact);
       const rebuilt = key !== this.artifactKey;
       if (rebuilt) {
-        this.editor.fieldObject = artifact;
+        this.editor.fieldObject = editorPreview(artifact);
         this.artifactKey = key;
       }
       const input = this.service.validation.inputValue(field.id, 'defaultValue');

@@ -1,4 +1,10 @@
-import { CEE_PREVIEW_TAG, CeePreviewElement, ceePreviewAvailable, createCeePreview } from './cee-preview';
+import {
+  CEE_PREVIEW_TAG,
+  CeePreviewElement,
+  ceePreviewAvailable,
+  createCeePreview,
+  editorPreview,
+} from './cee-preview';
 
 /**
  * What the designer asks of CEE, checked without CEE.
@@ -90,5 +96,37 @@ describe('the editor the preview builds', () => {
       terminologyBaseUrl: 'https://terminology.example.org/',
       bridgeBaseUrl: 'https://bridge.example.org/',
     });
+  });
+});
+
+describe('temporal rules sent to an embedded editor', () => {
+  it.each([true, false])('mirrors a timezone setting of %s only on the preview copy', (timezoneEnabled) => {
+    const rules = { temporalGranularity: 'minute', timezoneEnabled };
+    const field = { _ui: { inputType: 'temporal' }, _valueConstraints: rules };
+    const result = editorPreview(field);
+    expect(result).toEqual({ _ui: { ...field._ui, ...rules }, _valueConstraints: rules });
+    expect(field._ui).toEqual({ inputType: 'temporal' });
+  });
+
+  it('reaches repeated fields in repeated elements and leaves date-only fields without a timezone setting', () => {
+    const field = { _ui: { inputType: 'temporal' }, _valueConstraints: { temporalGranularity: 'day' } };
+    const element = { properties: { dates: { type: 'array', items: field } } };
+    const source = { properties: { visits: { type: 'array', items: element } } };
+    const preview = editorPreview(source);
+    expect(preview).toHaveProperty('properties.visits.items.properties.dates.items._ui', {
+      inputType: 'temporal',
+      temporalGranularity: 'day',
+    });
+    expect(field._ui).toEqual({ inputType: 'temporal' });
+  });
+
+  it('preserves legacy settings, conflicting rules and unrelated fields for validation', () => {
+    const legacy = { _ui: { inputType: 'temporal', temporalGranularity: 'minute', timezoneEnabled: false } };
+    const conflict = { ...legacy, _valueConstraints: { temporalGranularity: 'second', timezoneEnabled: true } };
+    const duration = { _ui: { inputType: 'duration' }, _valueConstraints: { finestGranularity: 'second' } };
+    const source = { properties: { legacy, conflict, duration } };
+    const expected = structuredClone(source);
+    expect(editorPreview(source)).toEqual(expected);
+    expect(source).toEqual(expected);
   });
 });

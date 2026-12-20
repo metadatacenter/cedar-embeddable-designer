@@ -202,7 +202,7 @@ for (const [type, iri, authority] of authorities) {
 test('choosing an allowed term leaves the default visibly empty and absent from the saved schema', async ({ page }) => {
   const control = await openField(page, 'controlledTerms', {}, '?picker=stub');
   const notice = control.getByRole('status');
-  await expect(notice).toContainText('Choose a vocabulary constraint before setting a default');
+  await expect(notice).toContainText('Choose a constraint before setting a default');
   const controlBox = (await control.boundingBox())!;
   const noticeBox = (await notice.boundingBox())!;
   expect(noticeBox.x).toBeCloseTo(controlBox.x, 0);
@@ -210,8 +210,10 @@ test('choosing an allowed term leaves the default visibly empty and absent from 
   await page.locator('#stub-pick').click();
   await expect.poll(async () => (await constraints(page))['classes']).toHaveLength(1);
   const summary = page.locator('app-controlled-term-config');
-  await expect(summary.locator('.cee-spec-box')).toContainText('cancer');
+  await expect(summary.locator('.cee-spec-box')).toHaveCount(0);
+  await expect(summary.locator('cedar-embeddable-term-picker.constraint-table')).toHaveCount(1);
   await expect(summary.locator('app-cedar-component-header')).toHaveCount(0);
+  await expect(page.locator('app-field-summary .cee-spec-box')).toContainText('cancer');
   await expect(control.getByRole('textbox', { name: 'Default value', exact: true })).toHaveValue('');
   expect((await constraints(page))['defaultValue']).toBeUndefined();
   await test.info().attach('constraint-without-default', {
@@ -252,7 +254,16 @@ test('controlled default uses the term picker and verifies field membership', as
     'controlledTerms',
     {
       controlledTermConstraints: {
-        constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
+        // Released CEE 2.0.48 still requires an ontology service address; address-less
+        // ontology search requests are covered separately in the real-picker test below.
+        constraints: [
+          {
+            sourceType: 'ontology',
+            ontologyId: 'DOID',
+            ontologyName: 'Disease Ontology',
+            uri: 'https://data.bioontology.org/ontologies/DOID',
+          },
+        ],
         actions: [],
       },
     },
@@ -269,14 +280,9 @@ test('controlled default uses the term picker and verifies field membership', as
     const expected = await constraintEdit.evaluate((node, key) => getComputedStyle(node)[key], property);
     await expect.poll(() => chooser.evaluate((node, key) => getComputedStyle(node)[key], property)).toBe(expected);
   }
-  const constraintBox = page.locator('app-controlled-term-config .cee-spec-box');
-  const previewBox = page.locator('app-field-summary .cee-spec-box');
-  for (const property of ['fontSize', 'minHeight', 'borderRadius'] as const) {
-    const expected = await previewBox.evaluate((node, key) => getComputedStyle(node)[key], property);
-    await expect
-      .poll(() => constraintBox.evaluate((node, key) => getComputedStyle(node)[key], property))
-      .toBe(expected);
-  }
+  // The constraint summary renders the read-only term picker rather than CEF's condensed spec box.
+  await expect(page.locator('app-controlled-term-config .cee-spec-box')).toHaveCount(0);
+  await expect(page.locator('app-controlled-term-config cedar-embeddable-term-picker.constraint-table')).toHaveCount(1);
   const valueBox = (await control.locator('.default-value-control').boundingBox())!;
   const actionBox = (await chooser.boundingBox())!;
   expect(actionBox.x).toBeGreaterThanOrEqual(valueBox.x + valueBox.width);
@@ -398,7 +404,16 @@ test('a known invalid controlled default is rejected by selection and blocks an 
     'controlledTerms',
     {
       controlledTermConstraints: {
-        constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
+        // Released CEE 2.0.48 still requires an ontology service address; address-less
+        // ontology search requests are covered separately in the real-picker test below.
+        constraints: [
+          {
+            sourceType: 'ontology',
+            ontologyId: 'DOID',
+            ontologyName: 'Disease Ontology',
+            uri: 'https://data.bioontology.org/ontologies/DOID',
+          },
+        ],
         actions: [],
       },
     },
@@ -443,18 +458,17 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
     const params = request.parameterObject ?? request;
     expect(params.inputText).toBe('cancer');
     // The field repeats one pin; it is searched once, and the second release stays a release of its own.
+    // The stored constraints state no service address, so none is derived and none is sent.
     expect(params.valueConstraints).toEqual({
       ontologies: [
         {
           acronym: 'DOID',
           name: 'Disease Ontology',
-          uri: 'https://data.bioontology.org/ontologies/DOID',
           version: { id: 'pinned-release' },
         },
         {
           acronym: 'DOID',
           name: 'Disease Ontology',
-          uri: 'https://data.bioontology.org/ontologies/DOID',
           version: { id: 'another-release' },
         },
       ],
@@ -558,9 +572,9 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   await expect(picker.locator('.narrowing .chip.within')).toHaveCount(2);
   const opening = (await dialog.boundingBox())!;
   const openingTop = opening.y;
-  // The picker applies its inputs after bootstrapping. Preserve the original centered
-  // appearance before anchoring, rather than freezing the transient initialization height.
-  expect(opening.y + opening.height / 2).toBeCloseTo(page.viewportSize()!.height / 2, 1);
+  const expectedTop = Math.min(40, Math.max(8, page.viewportSize()!.height * 0.05));
+  // Top-anchored modal placement keeps the dialog near the top of the viewport and naturally stable as results grow.
+  expect(openingTop).toBeCloseTo(expectedTop, 1);
   await picker.locator('input[type=search]').fill('cancer');
   await expect.poll(() => searchedWithin).toBe(true);
   await expect(picker.locator('.tab')).toHaveCount(1);
@@ -590,7 +604,7 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
 
 test('an unfinished controlled-term field stays controlled when reopened', async ({ page }) => {
   const control = await openField(page, 'controlledTerms');
-  await expect(control.getByRole('status')).toContainText('Choose a vocabulary constraint');
+  await expect(control.getByRole('status')).toContainText('Choose a constraint');
   const before = await currentTemplate(page);
   expect(child(before, 'Value').properties).toHaveProperty('@id');
   await page.evaluate((template) => {
@@ -747,7 +761,7 @@ for (const host of ['CED', 'CEFD']) {
       await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
       await page.getByRole('button', { name: 'Temporal', exact: true }).click();
       await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Date field');
-      await openSettings(page.locator('app-field-card'), 'Constraints');
+      await openSettings(page.locator('app-field-card'), 'Constraint');
     }
     const native = page.getByRole('combobox', { name: 'Temporal type', exact: true });
     const cef = page.locator('app-field-default-value cedar-embeddable-field');
@@ -850,7 +864,7 @@ for (const type of ['checkboxes', 'multipleChoice', 'singleChoiceList', 'multipl
   test(`${type} option text and row spacing match default choices and host overrides`, async ({ page }) => {
     await openField(page, type);
     const card = page.locator('app-field-card').first();
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     if (type === 'checkboxes')
       await expect(card.locator('[role="tabpanel"][id$="-Configuration"] input[name="min"]')).toHaveCount(0);
     const option = card.getByRole('textbox', { name: 'Option 1', exact: true });
@@ -924,7 +938,7 @@ test('reducing date precision trims the default and updates the editor without a
     temporal: { type: 'xsd:date', granularity: 'month', timezoneEnabled: false, inputTimeFormat: null },
     defaultValue: { kind: 'temporal', value: '2021-11' },
   });
-  await page.getByLabel('Precision', { exact: true }).selectOption('year');
+  await page.getByLabel('Granularity', { exact: true }).selectOption('year');
   await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('2021');
   await expect(control.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('The default must match the selected precision.')).toHaveCount(0);

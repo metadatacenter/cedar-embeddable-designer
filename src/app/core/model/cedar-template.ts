@@ -41,3 +41,14 @@ export { ReservedNames } from './cedar-model/reserved-names';
 export type { AttributeValueFieldParent } from './cedar-model/reserved-names';
 
 export { NumericPolicy, JsonSourcePolicy, RegexChecks } from './cedar-model/value-policy';
+export { DurationPolicy, durationUnits, durationComponentUnits } from './cedar-model/value-policy';
+export type { DurationUnit, DurationComponentUnit } from './cedar-model/value-policy';
+export {
+  bindableFamilyForFieldType,
+  compatibleDatatypesForFieldType,
+  datatypeFamilyOf,
+  isDraftCompatibleWithFieldType,
+  materializeValueConstraintToFieldPatch,
+  readValueConstraint,
+} from './cedar-model/value-constraint';
+export type { ValueConstraintDraft, ValueConstraintFamilyId } from './cedar-model/value-constraint';

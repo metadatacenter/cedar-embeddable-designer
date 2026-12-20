@@ -70,3 +70,42 @@ it("checks no default again when Done lists the same constraints in the dialog's
   expect(await service.terminologyEdits.changeConstraints(1, deeper).result).toBe('applied');
   expect(check).toHaveBeenCalledOnce();
 });
+
+it('checks the default again when a branch operator or the inactive-term setting changes', async () => {
+  const service = TestBed.inject(TemplateService);
+  service.templateName.set('Study');
+  const branch: BranchConstraint = {
+    sourceType: 'ontology-branch',
+    sourceId: 'NCIT',
+    source: 'NCIT',
+    branchRootId: 'http://ncit/Root',
+    branchRootName: 'Root',
+    searchDepth: 0,
+  };
+  service.fields.set([
+    {
+      id: 1,
+      type: 'controlledTerms',
+      name: 'Term',
+      options: [],
+      status: 'optional',
+      allowMultiple: false,
+      defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
+      controlledTermConstraints: { constraints: [branch], actions: [], includeInactive: true },
+    },
+  ]);
+  const check = vi.spyOn(TestBed.inject(TerminologyService), 'allowsDefault').mockResolvedValue(true);
+  const same: ControlledTermSet = { constraints: [branch], actions: [], includeInactive: true };
+  expect(await service.terminologyEdits.changeConstraints(1, same).result).toBe('applied');
+  expect(check).not.toHaveBeenCalled();
+  // Excluding inactive terms can exclude the default.
+  const active: ControlledTermSet = { constraints: [branch], actions: [] };
+  expect(await service.terminologyEdits.changeConstraints(1, active).result).toBe('applied');
+  expect(check).toHaveBeenCalledTimes(1);
+  expect(service.fields()[0].controlledTermConstraints).not.toHaveProperty('includeInactive');
+  // Excluding the root can exclude the default too.
+  const narrower: ControlledTermSet = { constraints: [{ ...branch, operator: 'descendant-of' }], actions: [] };
+  expect(await service.terminologyEdits.changeConstraints(1, narrower).result).toBe('applied');
+  expect(check).toHaveBeenCalledTimes(2);
+  expect(service.fields()[0].controlledTermConstraints?.constraints[0]).toMatchObject({ operator: 'descendant-of' });
+});

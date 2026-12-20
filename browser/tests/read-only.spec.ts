@@ -186,7 +186,7 @@ test('host document replacement works while read-only without granting editing a
   });
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(field.getByRole('textbox', { name: 'Enter field name', exact: true })).toBeDisabled();
-  await field.getByRole('tab', { name: 'Constraints', exact: true }).click();
+  await field.getByRole('tab', { name: 'Constraint', exact: true }).click();
   await expect(field.locator('select[name="numericType"]')).toBeDisabled();
   expect(
     await field.evaluate((el: any) => ({ readOnly: el.readOnly, dirty: el.isDirty, canSave: el.canSave })),

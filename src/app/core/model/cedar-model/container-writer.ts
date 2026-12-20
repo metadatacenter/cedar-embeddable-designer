@@ -10,7 +10,8 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
-  CedarReaders,
+  YamlTemplateElementReader,
+  YamlTemplateReader,
   CedarWriters,
   ChildDeploymentInfoAlwaysMultipleBuilder,
   ChildDeploymentInfoBuilder,
@@ -188,6 +189,54 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
 }
 
 /**
+ * Bound YAML fields emit only their `constraint: { id, version }` reference and local
+ * settings (`default`, `required`, presentation), omitting constraint-owned rules. For
+ * this export check only, restore each matching bound field's constraint-owned rules
+ * from `source` while keeping the YAML-parsed default, requiredness, and all other
+ * local attributes for the exact comparison below.
+ */
+function verifyBoundPins(source: TemplateElement, parsed: TemplateElement): TemplateElement;
+function verifyBoundPins(
+  source: Template | TemplateElement,
+  parsed: Template | TemplateElement,
+): Template | TemplateElement;
+function verifyBoundPins(
+  source: Template | TemplateElement,
+  parsed: Template | TemplateElement,
+): Template | TemplateElement {
+  let result = parsed;
+  for (const info of parsed.getChildrenInfo().children) {
+    const before = source.getChild(info.name);
+    const after = parsed.getChild(info.name);
+    if (!before || !after) continue;
+    if (before instanceof TemplateElement && after instanceof TemplateElement) {
+      const nested = verifyBoundPins(before, after);
+      if (nested !== after) result = result.withChild(nested, info);
+    } else if (
+      !(before instanceof TemplateElement) &&
+      !(after instanceof TemplateElement) &&
+      before.cedarFieldType === after.cedarFieldType &&
+      before.valueConstraintResolved &&
+      after.valueConstraintRef &&
+      before.valueConstraintRef?.equals(after.valueConstraintRef)
+    ) {
+      const afterConstraints = after.valueConstraints as unknown as Record<string, unknown>;
+      const mergedConstraints =
+        'defaultValue' in afterConstraints
+          ? ModelCopies.withChanges(before.valueConstraints, {
+              defaultValue: afterConstraints['defaultValue'],
+            } as Partial<typeof before.valueConstraints>)
+          : before.valueConstraints;
+      result = result.withChild(
+        ModelCopies.withChanges(after, { valueConstraints: mergedConstraints, valueConstraintResolved: true }),
+        info,
+      );
+    }
+  }
+  return result;
+}
+
+/**
  * The template as YAML, or a refusal.
  *
  * The written YAML is read back and compared with the JSON, and a difference throws
@@ -212,8 +261,8 @@ export function templateToYaml(template: Template | TemplateElement): string {
   {
     const restored =
       template instanceof Template
-        ? CedarReaders.yaml().getStrict().getTemplateReader().readFromString(yaml).template
-        : CedarReaders.yaml().getStrict().getTemplateElementReader().readFromString(yaml).element;
+        ? YamlTemplateReader.getStrict().readFromString(yaml).template
+        : YamlTemplateElementReader.getStrict().readFromString(yaml).element;
     const canonical = (value: unknown): string => {
       if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -228,7 +277,7 @@ export function templateToYaml(template: Template | TemplateElement): string {
         );
       return JSON.stringify(value);
     };
-    if (canonical(templateToJson(template)) !== canonical(templateToJson(restored))) {
+    if (canonical(templateToJson(template)) !== canonical(templateToJson(verifyBoundPins(template, restored)))) {
       throw new LocalizedError(message('errors.yaml.lossy'));
     }
   }

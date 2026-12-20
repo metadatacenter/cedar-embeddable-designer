@@ -1,3 +1,4 @@
+import { CedLanguageService } from '../../i18n/ced-language.service';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FieldSettingsComponent } from './field-settings.component';
 import { TemplateService } from '../../core/services/template.service';
@@ -346,4 +347,150 @@ it('opens an unmounted panel when revealing an invalid numeric constraint', asyn
   expect(fixture.componentInstance.expanded).toBe(true);
   expect(fixture.componentInstance.selectedTab).toBe(issue!.tab);
   expect(fixture.nativeElement.querySelector('[name="numericMin"]')).not.toBeNull();
+});
+
+it('labels all three Boolean choices, keeps No through translation and removes a cleared default', async () => {
+  const service = TestBed.inject(TemplateService);
+  service.templateName.set('Study');
+  service.addField('boolean', 0);
+  service.updateFieldName(service.fields()[0].id, 'Frozen');
+  const fixture = TestBed.createComponent(FieldSettingsComponent);
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  openSettings(fixture);
+  await fixture.whenStable();
+  const root = fixture.nativeElement as HTMLElement;
+  const select = root.querySelector<HTMLSelectElement>('select[data-setting=defaultValue]')!;
+  const label = root.querySelector('#' + select.getAttribute('aria-labelledby'))!;
+  expect(label.textContent?.trim()).toBe('Default value');
+  const choices = () => Array.from(select.options, (option) => option.text);
+  expect(choices()).toEqual(['No default', 'True', 'False']);
+  expect(select.selectedIndex).toBe(0);
+  const choose = async (index: number) => {
+    select.selectedIndex = index;
+    select.dispatchEvent(new Event('change'));
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(service.validationReport().canSave).toBe(true);
+    return service.fields()[0].defaultValue;
+  };
+  expect(await choose(1)).toEqual({ kind: 'boolean', value: true });
+  expect(await choose(2)).toEqual({ kind: 'boolean', value: false });
+  TestBed.inject(CedLanguageService).setLanguage('hu');
+  fixture.detectChanges();
+  expect(choices()).toEqual(['Nincs alapértelmezés', 'Igaz', 'Hamis']);
+  expect(select.selectedIndex).toBe(2);
+  expect(await choose(0)).toEqual({ kind: 'none' });
+});
+
+describe('an unbound field and published value constraints', () => {
+  const constraintsPanel = (type: string) => {
+    const service = TestBed.inject(TemplateService);
+    service.addField(type, 0);
+    const fixture = TestBed.createComponent(FieldSettingsComponent);
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    openSettings(fixture);
+    fixture.componentInstance.selectTab('Constraints');
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="tabpanel"][id$="-Constraints"]',
+    )!;
+    return { service, panel, fixture };
+  };
+  const trigger = (panel: HTMLElement) =>
+    [...panel.querySelectorAll('app-value-constraint-binding button')].find(
+      (button) => button.textContent?.trim() === 'Use published value constraint…',
+    );
+
+  it('offers a published value constraint above the inline rules only when the host can search', () => {
+    const { service, panel, fixture } = constraintsPanel('text');
+    expect(panel.querySelector('app-value-constraint-binding')).toBeNull();
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    fixture.detectChanges();
+    expect(trigger(panel)).toBeDefined();
+    const binding = panel.querySelector('.vc-binding-panel')!;
+    const rules = panel.querySelector('[name=minLength]')!;
+    expect(binding.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('offers none on a field type that cannot bind', () => {
+    const { service, panel, fixture } = constraintsPanel('email');
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    fixture.detectChanges();
+    expect(panel.querySelector('app-value-constraint-binding')).toBeNull();
+  });
+});
+
+describe('a field bound to a value constraint', () => {
+  const published = (datatype: string, rules: Record<string, unknown>) => ({
+    '@id': 'https://repo.metadatacenter.org/value-constraints/33333333-3333-4333-8333-333333333333',
+    '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+    'schema:schemaVersion': '1.7.0',
+    'schema:name': 'Count',
+    'schema:description': '',
+    'pav:version': '1.0.0',
+    'bibo:status': 'bibo:published',
+    _valueConstraints: { datatype, ...rules },
+  });
+  const bound = (type: string, datatype: string, rules: Record<string, unknown> = {}) => {
+    const service = TestBed.inject(TemplateService);
+    service.templateName.set('Study');
+    service.addField(type, 0);
+    const id = service.fields()[0].id;
+    service.updateFieldName(id, 'Bound');
+    expect(service.bindValueConstraint(id, published(datatype, rules)).ok).toBe(true);
+    const fixture = TestBed.createComponent(FieldSettingsComponent);
+    fixture.componentRef.setInput('field', service.fields()[0]);
+    openSettings(fixture);
+    fixture.componentInstance.selectTab('Constraints');
+    fixture.detectChanges();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '[role="tabpanel"][id$="-Constraints"]',
+    )!;
+    return { panel, fixture };
+  };
+
+  it('shows read-only text constraint inputs alongside the local default value', async () => {
+    const { panel, fixture } = bound('text', 'xsd:string', { minLength: 2 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(panel.querySelector('app-value-constraint-binding .vc-badge')?.textContent?.trim()).toBe('Text');
+    const minLength = panel.querySelector<HTMLInputElement>('[name=minLength]');
+    expect(minLength).not.toBeNull();
+    expect(minLength!.value).toBe('2');
+    expect(minLength!.matches(':disabled')).toBe(true);
+    expect(panel.querySelector<HTMLInputElement>('[name=regex]')?.matches(':disabled')).toBe(true);
+    expect(panel.querySelector('app-field-default-value')).not.toBeNull();
+  });
+
+  it('shows read-only numeric constraint inputs and keeps the default value editable', async () => {
+    const { panel, fixture } = bound('number', 'xsd:decimal', { minValue: 0 });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    for (const name of ['numericType', 'numericMin', 'numericMax', 'decimalPlaces', 'unit']) {
+      const control = panel.querySelector<HTMLInputElement | HTMLSelectElement>(`[name=${name}]`);
+      expect(control).not.toBeNull();
+      expect(control!.disabled).toBe(true);
+    }
+    const input = panel.querySelector<HTMLInputElement>('app-field-default-value input');
+    expect(input).not.toBeNull();
+    expect(input!.disabled).toBe(false);
+  });
+
+  it("keeps a time's own time format editable while temporal rule controls stay read-only", () => {
+    const { panel } = bound('time', 'xsd:time');
+    const timeFormat = panel.querySelector<HTMLSelectElement>('[name=timeFormat]');
+    expect(timeFormat).not.toBeNull();
+    expect(timeFormat!.disabled).toBe(false);
+    expect(panel.querySelector<HTMLSelectElement>('[name=temporalType]')?.disabled).toBe(true);
+    expect(panel.querySelector<HTMLSelectElement>('[name=granularity]')?.disabled).toBe(true);
+    expect(panel.querySelector<HTMLInputElement>('[name=timezone]')?.disabled).toBe(true);
+  });
+
+  it('keeps the duration default editable while duration rule controls stay read-only', () => {
+    const { panel } = bound('duration', 'xsd:duration');
+    expect(panel.querySelector('[data-setting=duration]')).not.toBeNull();
+    expect(panel.querySelector<HTMLSelectElement>('[name=coarsestGranularity]')?.disabled).toBe(true);
+    expect(panel.querySelector('[data-setting=defaultValue] app-duration-input')).not.toBeNull();
+  });
 });

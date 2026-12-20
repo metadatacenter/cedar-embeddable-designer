@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ControlledTermConfig, Field } from '../models/types';
-import { fieldToJson } from './cedar-template';
+import { fieldToJson, readField } from './cedar-template';
 
 function terms(...constraints: ControlledTermConfig[]): Field {
   return {
@@ -23,19 +23,50 @@ function constraintsOf(field: Field): Record<string, unknown> {
 }
 
 describe('controlled-term constraints as written', () => {
-  it("derives an ontology's URI from its acronym and keeps an absolute one of either scheme", () => {
+  it('writes a new ontology by its system, acronym, name and IRI, and derives no service address', () => {
     const written = constraintsOf(
       terms(
-        { sourceType: 'ontology', ontologyId: 'OBI', ontologyName: 'Ontology for Biomedical Investigations' },
+        {
+          sourceType: 'ontology',
+          ontologyId: 'OBI',
+          ontologyName: 'Ontology for Biomedical Investigations',
+          sourceSystem: 'bioportal',
+          iri: 'http://purl.obolibrary.org/obo/obi.owl',
+        },
         { sourceType: 'ontology', ontologyId: 'http://purl.example.org/onto', ontologyName: 'Onto' },
-        { sourceType: 'ontology', ontologyId: 'https://purl.example.org/other', ontologyName: 'Other' },
       ),
     );
     expect(written['ontologies']).toEqual([
-      expect.objectContaining({ uri: 'https://data.bioontology.org/ontologies/OBI', acronym: 'OBI' }),
-      expect.objectContaining({ uri: 'http://purl.example.org/onto' }),
-      expect.objectContaining({ uri: 'https://purl.example.org/other' }),
+      {
+        acronym: 'OBI',
+        name: 'Ontology for Biomedical Investigations',
+        sourceSystem: 'bioportal',
+        iri: 'http://purl.obolibrary.org/obo/obi.owl',
+      },
+      { acronym: 'http://purl.example.org/onto', name: 'Onto' },
     ]);
+    expect(JSON.stringify(written)).not.toContain('data.bioontology.org');
+  });
+
+  it.each(['https://data.bioontology.org/ontologies/DOID', 'https://terms.example.org/doid'])(
+    'reads a stored ontology that states its service address (%s) and writes the address back unchanged',
+    (uri) => {
+      const stored = fieldToJson(
+        terms({ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology', uri }),
+      );
+      const reread = readField(JSON.stringify(stored));
+      expect(reread.controlledTermConstraints?.constraints).toEqual([
+        expect.objectContaining({ sourceType: 'ontology', ontologyId: 'DOID', uri }),
+      ]);
+      expect(constraintsOf(reread)['ontologies']).toEqual([expect.objectContaining({ acronym: 'DOID', uri })]);
+    },
+  );
+
+  it('reads an ontology that states no service address without inventing one', () => {
+    const reread = readField(
+      JSON.stringify(fieldToJson(terms({ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' }))),
+    );
+    expect(reread.controlledTermConstraints?.constraints[0]).not.toHaveProperty('uri');
   });
 
   it('writes no entry for a source the author has not identified yet', () => {
@@ -52,6 +83,38 @@ describe('controlled-term constraints as written', () => {
       [],
       [],
       [],
+    ]);
+  });
+
+  it('preserves per-source exclusions on ontologies and value sets across write and read', () => {
+    const field = terms(
+      {
+        sourceType: 'ontology',
+        ontologyId: 'DOID',
+        ontologyName: 'Human Disease Ontology',
+        exclusions: ['http://purl.obolibrary.org/obo/DOID_4'],
+      },
+      {
+        sourceType: 'value-set',
+        sourceId: 'http://vs/sex',
+        ontologyId: 'CEDARVS',
+        sourceName: 'Sex',
+        exclusions: ['http://vs/unknown'],
+      },
+    );
+    const written = fieldToJson(field);
+    const constraints = written['_valueConstraints'] as Record<string, unknown>;
+    expect(constraints['ontologies']).toEqual([
+      expect.objectContaining({ acronym: 'DOID', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
+    ]);
+    expect(constraints['valueSets']).toEqual([
+      expect.objectContaining({ uri: 'http://vs/sex', exclusions: ['http://vs/unknown'] }),
+    ]);
+
+    const reread = readField(JSON.stringify(written));
+    expect(reread.controlledTermConstraints?.constraints).toEqual([
+      expect.objectContaining({ sourceType: 'ontology', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
+      expect.objectContaining({ sourceType: 'value-set', exclusions: ['http://vs/unknown'] }),
     ]);
   });
 });

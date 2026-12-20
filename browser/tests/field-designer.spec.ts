@@ -1,5 +1,5 @@
 import { FIELD_TYPES } from '../../src/app/core/models/types';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import type { CedarEmbeddableFieldDesignerElement } from '../../src/app/ced-public-api';
 
 declare global {
@@ -74,6 +74,8 @@ for (const [label, type] of [
   ['Paragraph', 'textarea'],
   ['Number', 'numeric'],
   ['Temporal', 'temporal'],
+  ['Boolean', 'boolean'],
+  ['Duration', 'duration'],
   ['Email', 'email'],
   ['Link', 'link'],
   ['Phone', 'phone-number'],
@@ -151,7 +153,7 @@ test('preserves a manual collapse during edits and opens settings for the next f
     (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).newArtifact('number'),
   );
   await expect(page.getByRole('tab', { name: 'Presentation', exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toBeVisible();
 });
 
 test('hides placement controls, uses shadow styles and emits current artifacts', async ({ page }) => {
@@ -228,8 +230,8 @@ test('keeps invalid numeric settings dirty and unsaveable until corrected', asyn
     const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
     field.loadArtifact(field.currentArtifact!);
   });
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: 'Constraints', exact: true }).click();
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
   await page.getByLabel('Minimum value', { exact: true }).fill('10');
   await page.evaluate(() => document.body.style.setProperty('--cedar-control-error', '#993311'));
   await page.getByLabel('Maximum value', { exact: true }).fill('5');
@@ -239,7 +241,7 @@ test('keeps invalid numeric settings dirty and unsaveable until corrected', asyn
   await page.getByRole('tab', { name: 'Presentation', exact: true }).click();
   await summary.locator('summary').click();
   await summary.getByRole('button').first().click();
-  await expect(page.getByRole('tab', { name: 'Constraints', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: 'Constraint', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect
     .poll(() => page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave))
     .toBe(false);
@@ -304,7 +306,7 @@ for (const label of ['Multiple Choice', 'Checkboxes']) {
       await page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),
     ).toBe(false);
     // Leaving the name finishes it, so the option must now explain why saving is blocked.
-    await page.getByRole('tab', { name: 'Constraints', exact: true }).click();
+    await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
     const option = page.getByLabel('Option 1', { exact: true });
     await expect(option).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('.validation-summary')).toBeVisible();
@@ -317,3 +319,69 @@ for (const label of ['Multiple Choice', 'Checkboxes']) {
       .toBe(true);
   });
 }
+
+/**
+ * A select whose options are drawn after it shows the option the field holds. Bound by the select's
+ * own value, it found no option yet and fell back to its first: Year for a new date, whose
+ * definition holds Day, and Unrestricted for a duration range after a redraw.
+ */
+async function fieldConstraints(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate(
+    () =>
+      (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).currentArtifact?.[
+        '_valueConstraints'
+      ] as Record<string, unknown>,
+  );
+}
+
+/** Leave the Constraint tab and return, reload the field as saved, and lock and unlock it. */
+async function redrawConstraints(page: Page): Promise<void> {
+  const constraint = page.getByRole('tab', { name: 'Constraint', exact: true });
+  await page.getByRole('tab', { name: 'Presentation', exact: true }).click();
+  await constraint.click();
+  await page.evaluate(() => {
+    const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
+    field.loadArtifact(field.currentArtifact!);
+  });
+  await expect(constraint).toBeVisible();
+  await constraint.click();
+  for (const readOnly of [true, false]) {
+    await page.evaluate((readOnly) => {
+      (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).readOnly = readOnly;
+    }, readOnly);
+  }
+}
+
+test('a new Temporal field shows the precision it holds, and keeps a chosen one through redraws', async ({ page }) => {
+  await page.getByRole('button', { name: 'Temporal', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Visit date');
+  await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
+  const granularity = page.getByLabel('Granularity', { exact: true });
+  await expect(granularity.locator('option').first()).toHaveAttribute('value', 'year');
+  await expect.poll(async () => (await fieldConstraints(page))?.['temporalGranularity']).toBe('day');
+  await expect(granularity).toHaveValue('day');
+
+  await granularity.selectOption('month');
+  await expect.poll(async () => (await fieldConstraints(page))['temporalGranularity']).toBe('month');
+  await redrawConstraints(page);
+  await expect(granularity).toHaveValue('month');
+  expect((await fieldConstraints(page))['temporalGranularity']).toBe('month');
+});
+
+test('a Duration field shows its granularity range as held after edits and redraws', async ({ page }) => {
+  await page.getByRole('button', { name: 'Duration', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Window');
+  await page.getByRole('tab', { name: 'Constraint', exact: true }).click();
+  const coarsest = page.getByLabel('Coarsest granularity', { exact: true });
+  const finest = page.getByLabel('Finest granularity', { exact: true });
+  await expect(coarsest).toHaveValue('');
+  await coarsest.selectOption('day');
+  await finest.selectOption('hour');
+  await expect
+    .poll(async () => fieldConstraints(page))
+    .toMatchObject({ coarsestGranularity: 'day', finestGranularity: 'hour' });
+  await redrawConstraints(page);
+  await expect(coarsest).toHaveValue('day');
+  await expect(finest).toHaveValue('hour');
+  expect(await fieldConstraints(page)).toMatchObject({ coarsestGranularity: 'day', finestGranularity: 'hour' });
+});

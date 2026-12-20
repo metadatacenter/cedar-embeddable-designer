@@ -104,7 +104,7 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await designer.locator('.validation-summary summary').click();
       await designer.locator('.validation-summary button').click();
       const card = designer.locator('app-field-card');
-      await expect(card.getByRole('tabpanel', { name: 'Constraints', exact: true })).toBeVisible();
+      await expect(card.getByRole('tabpanel', { name: 'Constraint', exact: true })).toBeVisible();
       await expect(card).toContainText('Default value: relative/path');
       await expectOutlineNames(designer.locator('.outline-row.active .node-name'), 'Value');
       await card.getByLabel('Enter field name', { exact: true }).fill('Renamed value');
@@ -231,8 +231,8 @@ for (const kind of ['template', 'element'] as const)
           await link.focus();
           await page.keyboard.press('Enter');
           const card = designer.locator('app-field-card');
-          await expect(card.getByRole('tabpanel', { name: 'Constraints', exact: true })).toBeVisible();
-          await expect(card.getByRole('tab', { name: 'Constraints', exact: true })).toBeFocused();
+          await expect(card.getByRole('tabpanel', { name: 'Constraint', exact: true })).toBeVisible();
+          await expect(card.getByRole('tab', { name: 'Constraint', exact: true })).toBeFocused();
           await expect(card.getByRole('textbox', { name: 'Enter field name', exact: true })).toBeDisabled();
           await expect(
             designer.locator(

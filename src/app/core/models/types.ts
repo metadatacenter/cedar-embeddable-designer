@@ -1,4 +1,4 @@
-import type { ConstraintLinks } from '../model/cedar-model/types';
+import type { BranchOperator, ConstraintLinks } from '../model/cedar-model/types';
 import { english } from '../../i18n/messages';
 /** A reusable field carries the same complete specification as a template field. */
 export interface CustomField {
@@ -56,11 +56,15 @@ export interface OntologyConstraint extends ControlledTermCommon {
   /** The ontology's acronym, which is its identity here. */
   ontologyId: string;
   ontologyName?: string;
-  /** The ontology's URI, derived from the acronym when a source does not give one. */
+  /**
+   * The ontology's service address, which only a stored constraint may state. A new constraint
+   * leaves it out, and one that states it keeps it unchanged.
+   */
   uri?: string;
   /** The acronym again, as the picker's own hits carry it. */
   sourceId?: string;
   numTerms?: number | null;
+  exclusions?: string[];
 }
 
 /** Every term under one root, to a chosen depth. */
@@ -74,6 +78,8 @@ export interface BranchConstraint extends ControlledTermCommon {
   source?: string;
   ontologyName?: string;
   searchDepth?: number;
+  /** How the branch selects terms beneath its root. Absent means `is-a`. */
+  operator?: BranchOperator;
 }
 
 /** One term, named exactly. */
@@ -101,6 +107,7 @@ export interface ValueSetConstraint extends ControlledTermCommon {
   ontologyId?: string;
   ontologyName?: string;
   numTerms?: number | null;
+  exclusions?: string[];
 }
 
 export type ControlledTermConfig = OntologyConstraint | BranchConstraint | ClassConstraint | ValueSetConstraint;
@@ -117,6 +124,8 @@ export interface ControlledTermAction {
 export interface ControlledTermSet {
   constraints: ControlledTermConfig[];
   actions: ControlledTermAction[];
+  /** Whether the set admits terms their source marks obsolete or retired. Absent means `false`. */
+  includeInactive?: boolean;
 }
 
 /** Values shared with CEF; absence is explicit and zero is a real default. */
@@ -124,9 +133,18 @@ export type FieldDefaultValue =
   | { kind: 'none' }
   | { kind: 'literal'; value: string }
   | { kind: 'number'; value: number | string }
+  | { kind: 'boolean'; value: boolean }
+  | { kind: 'duration'; value: string }
   | { kind: 'temporal'; value: string }
   | { kind: 'iri'; iri: string; label: string | null }
   | { kind: 'literals'; values: string[] };
+
+export interface DurationSettings {
+  coarsestGranularity: string | null;
+  finestGranularity: string | null;
+  minValue: string | null;
+  maxValue: string | null;
+}
 
 export interface TemporalSettings {
   type: 'xsd:date' | 'xsd:time' | 'xsd:dateTime';
@@ -141,6 +159,21 @@ export interface NumericSettings {
   max: number | string | null;
   decimalPlaces: number | null;
   unit: string | null;
+}
+
+/**
+ * An imported field's binding to one published revision of a standalone value constraint.
+ *
+ * The designer holds the binding as plain data, so a draft can be copied and restored, and
+ * rebuilds the model's `ValueConstraintReference` from the identifier and version exactly as
+ * read. `fieldType` records the palette type the binding was read on. The writer refuses to
+ * write the binding onto any other type rather than drop it or move it.
+ */
+export interface ValueConstraintBinding {
+  id: string;
+  version: string;
+  fieldType: string;
+  name?: string;
 }
 
 export interface ArtifactMetadata {
@@ -184,6 +217,8 @@ export interface Field {
   defaultValue: FieldDefaultValue;
   /** Preserve the scalar form of an imported choice default until explicitly changed. */
   importedChoiceDefault?: string;
+  duration?: DurationSettings;
+  legacyTemporal?: 'ui' | 'absentZone';
   temporal?: TemporalSettings;
   numeric?: NumericSettings;
   textConstraints?: { minLength: number | null; maxLength: number | null; regex: string | null };
@@ -205,6 +240,8 @@ export interface Field {
   customFieldId?: number;
   libraryId?: number;
   controlledTermConstraints?: ControlledTermSet;
+  /** Preserved exactly from an imported field; the designer does not author bindings. */
+  valueConstraintBinding?: ValueConstraintBinding;
 }
 
 export interface UserPreferences {
@@ -255,6 +292,8 @@ export const FIELD_TYPES: Record<string, FieldTypeText> = {
   singleChoiceList: fieldType('fieldTypes.singleChoiceList.label', 'fieldTypes.singleChoiceList.preview'),
   multipleChoiceList: fieldType('fieldTypes.multipleChoiceList.label', 'fieldTypes.multipleChoiceList.preview'),
   date: fieldType('fieldTypes.date.label', 'fieldTypes.date.preview'),
+  boolean: fieldType('fieldTypes.boolean.label', 'fieldTypes.boolean.preview'),
+  duration: fieldType('fieldTypes.duration.label', 'fieldTypes.duration.preview'),
   time: fieldType('fieldTypes.time.label', 'fieldTypes.time.preview'),
   email: fieldType('fieldTypes.email.label', 'fieldTypes.email.preview'),
   link: fieldType('fieldTypes.link.label', 'fieldTypes.link.preview'),

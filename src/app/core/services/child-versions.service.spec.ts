@@ -490,14 +490,6 @@ describe('ChildVersionService', () => {
       expect(identifier).toContain(kind === 'element' ? '/template-elements/' : '/templates/');
       service.templateName.set('Unsaved specimen');
       expect(service.templateJson()['@id']).toBe(identifier);
-      const draft = service.captureDraft();
-      service.resetTemplate(kind, false);
-      service.restoreDraft(draft);
-      TestBed.tick();
-      versions.refreshDocument();
-      expect(versions.documentLookup()).toEqual({ status: 'unavailable' });
-      expect(lookup).not.toHaveBeenCalled();
-      expect(service.templateJson()['@id']).toBe(identifier);
     },
   );
 

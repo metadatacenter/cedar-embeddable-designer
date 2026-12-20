@@ -65,7 +65,7 @@ const STATES: Readonly<Record<string, State>> = {
   },
   // A selected field, its settings open on each tab in turn.
   ...Object.fromEntries(
-    ['Configuration', 'Presentation', 'Constraints', 'Annotations', 'Metadata'].map((tab) => [
+    ['Configuration', 'Presentation', 'Constraint', 'Annotations', 'Metadata'].map((tab) => [
       `field selected, ${tab} tab`,
       {
         reach: async (page: Page) => {
@@ -172,8 +172,7 @@ const STATES: Readonly<Record<string, State>> = {
     },
   },
   'property dialog': {
-    surface: '[role="dialog"]',
-    overlays: ['app-property-picker .overlay'],
+    surface: 'dialog',
     reach: async (page) => {
       const designer = await openDesigner(page, '?picker=stub');
       const panel = await openSettings(designer.locator('[id^=field-card-]').first(), 'Configuration');
@@ -182,8 +181,7 @@ const STATES: Readonly<Record<string, State>> = {
     },
   },
   'types dialog': {
-    surface: '[role="dialog"]',
-    overlays: ['app-types-picker .overlay'],
+    surface: 'dialog',
     reach: async (page) => {
       const designer = await openDesigner(page, '?picker=stub');
       await designer.getByRole('button', { name: 'Expand template settings', exact: true }).click();

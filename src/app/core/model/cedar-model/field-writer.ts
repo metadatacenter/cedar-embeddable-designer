@@ -21,7 +21,7 @@ import {
   AnnotationAtValue,
   Annotations,
   BiboStatus,
-  CedarReaders,
+  JsonTemplateFieldReader,
   CedarWriters,
   CheckboxFieldBuilder,
   ControlledTermDefaultValueBuilder,
@@ -38,12 +38,16 @@ import {
   StaticImageFieldBuilder,
   StaticYoutubeFieldBuilder,
   TemplateField,
+  BooleanFieldBuilder,
+  DurationFieldBuilder,
+  TemporalField,
   TemporalFieldBuilder,
   TemporalGranularity,
   TemporalType,
   TextAreaBuilder,
   TextFieldBuilder,
   TimeFormat,
+  ValueConstraintReference,
 } from 'cedar-model-typescript-library';
 import { defaultFormatError } from '../field-default';
 import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedTitle } from './metadata';
@@ -165,12 +169,14 @@ function validateNumericSettings(field: Field): void {
 function buildTemporal(builder: FieldBuilder, field: Field): void {
   const paletteType = field.type;
   const temporal = builder as TemporalFieldBuilder;
+  temporal.withConstraintRules(!field.legacyTemporal);
   if (field.temporal) {
     if (!temporalGranularities(field.temporal.type).includes(field.temporal.granularity))
       throw new LocalizedError(message('errors.temporal.precisionIncompatible'));
     temporal.withTemporalType(TemporalType.forValue(field.temporal.type));
     temporal.withTemporalGranularity(TemporalGranularity.forValue(field.temporal.granularity));
-    temporal.withTimezoneEnabled(field.temporal.timezoneEnabled);
+    if (field.legacyTemporal || TemporalGranularity.hasTime(TemporalGranularity.forValue(field.temporal.granularity)))
+      temporal.withTimezoneEnabled(field.temporal.timezoneEnabled);
     temporal.withInputTimeFormat(TimeFormat.forValue(field.temporal.inputTimeFormat));
     return;
   }
@@ -230,10 +236,28 @@ function buildStaticContent(builder: FieldBuilder, kind: 'markup' | 'url' | 'vid
   }
 }
 
+/** A resolved import already carries its rules. Its reference accompanies them on write.
+ * A reference-only builder would discard the snapshot required for a JSON save. */
+function preserveBinding(built: TemplateField, field: Field): TemplateField {
+  const binding = field.valueConstraintBinding;
+  if (!binding) return built;
+  if (
+    binding.fieldType !== field.type ||
+    !['text', 'number', 'controlledTerms', 'date', 'time', 'boolean', 'duration'].includes(field.type)
+  ) {
+    throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
+  }
+  return ModelCopies.withChanges(built, {
+    schema_schemaVersion: SchemaVersion.EXTENDED,
+    valueConstraintResolved: true,
+    valueConstraintRef: ValueConstraintReference.of(binding.id, binding.version),
+  });
+}
+
 function buildField(field: Field): TemplateField {
   if (field.publishedDefinition) {
     try {
-      return CedarReaders.json().getStrict().getTemplateFieldReader().readFromString(field.publishedDefinition).field;
+      return JsonTemplateFieldReader.getStrict().readFromString(field.publishedDefinition).field;
     } catch {
       // A published field loaded with a deferred invalid default or blank name cannot be
       // re-read strictly; fall through so validation and projection can rebuild it cleanly.
@@ -260,6 +284,14 @@ function buildField(field: Field): TemplateField {
     builder.withAtId(field.atId);
   }
 
+  if (accepts(field.type, 'durationRules') && field.duration) {
+    const { minValue, maxValue, coarsestGranularity, finestGranularity } = field.duration;
+    (builder as DurationFieldBuilder)
+      .withMinValue(minValue)
+      .withMaxValue(maxValue)
+      .withCoarsestGranularity(coarsestGranularity)
+      .withFinestGranularity(finestGranularity);
+  }
   if (accepts(field.type, 'temporalPrecision')) {
     buildTemporal(builder, field);
   }
@@ -330,8 +362,12 @@ function buildField(field: Field): TemplateField {
     } else {
       switch (value.kind) {
         case 'literal':
+        case 'duration':
         case 'temporal':
           (builder as FieldBuilder & { withDefaultValue(value: string): unknown }).withDefaultValue(value.value);
+          break;
+        case 'boolean':
+          (builder as BooleanFieldBuilder).withDefaultValue(value.value);
           break;
         case 'number':
           (builder as NumericFieldBuilder).withDefaultValue(value.value);
@@ -355,6 +391,12 @@ function buildField(field: Field): TemplateField {
   }
 
   let built = builder.build();
+  if (
+    field.legacyTemporal === 'absentZone' &&
+    !field.temporal?.timezoneEnabled &&
+    accepts(field.type, 'temporalPrecision')
+  )
+    built = ModelCopies.withChanges(built as TemporalField, { timezoneEnabled: null });
   if (field.artifact) built = applyArtifactMetadata(built, field.artifact);
   // The model library reads a title as its name gives it, so a renamed field's stored title would
   // come back changed. Write the one its name gives now.
@@ -375,7 +417,7 @@ function buildField(field: Field): TemplateField {
     }
     built = ModelCopies.withChanges(built, { annotations });
   }
-  return built;
+  return preserveBinding(built, field);
 }
 
 /**

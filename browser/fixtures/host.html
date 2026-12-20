@@ -64,7 +64,27 @@
           It emits the one event shape the designer reads.
         */
         class StubPicker extends HTMLElement {
+          /*
+            A read-only picker, such as the constraint summary's inline table, offers nothing to
+            pick, as the real component does. Angular may set the property after connection, so
+            each change renders again.
+          */
+          set readOnly(value) {
+            this._readOnly = !!value;
+            if (this.isConnected) this.render();
+          }
+          get readOnly() {
+            return !!this._readOnly;
+          }
           connectedCallback() {
+            this.render();
+          }
+          render() {
+            if (this.readOnly) {
+              this.innerHTML = '';
+              return;
+            }
+            if (this.querySelector('#stub-pick')) return;
             this.innerHTML = '<button type="button" id="stub-pick">pick a term</button>';
             this.querySelector('#stub-pick').addEventListener('click', () => {
               this.dispatchEvent(

@@ -214,7 +214,7 @@
   },
   "controlledTerms": {
     "constraints": "Controlled-term constraints",
-    "chooseConstraint": "Choose a vocabulary constraint",
+    "chooseConstraint": "Choose a constraint",
     "previewUnavailable": "Constraint preview needs the field editor.",
     "edit": "Select controlled-term constraints",
     "editButton": "Select",
@@ -230,8 +230,9 @@
     "applyFailed": "Could not apply constraints."
   },
   "defaultValue": {
+    "boolean": { "none": "No default", "yes": "True", "no": "False" },
     "label": "Default value",
-    "constraintFirst": "Choose a vocabulary constraint before setting a default.",
+    "constraintFirst": "Choose a constraint before setting a default.",
     "pickerUnavailable": "Term picker is unavailable.",
     "editTerm": "Select default term",
     "edit": "Select",
@@ -246,9 +247,9 @@
     "termNotPermitted": "This term is not permitted by the field constraints.",
     "termCheckFailed": "Could not check the term against the field constraints.",
     "temporal": {
-      "pattern": "Enter a default matching the temporal type and precision.",
+      "pattern": "Enter a default matching the temporal type and granularity.",
       "date": "Enter a valid calendar date for the default.",
-      "precision": "The default must match the selected precision.",
+      "precision": "The default must match the selected granularity.",
       "time": "Enter a valid time for the default.",
       "timezoneDisabled": "Enable Show timezone or remove the timezone from the default.",
       "offset": "Enter a timezone offset between −14:00 and +14:00."
@@ -287,7 +288,7 @@
       "defaultOutsideRange": "The default is outside the minimum and maximum. Change or clear it first."
     },
     "temporal": {
-      "precisionIncompatible": "The selected precision is incompatible with the temporal datatype."
+      "precisionIncompatible": "The selected granularity is incompatible with the temporal type."
     },
     "text": {
       "lengths": "Text lengths must be nonnegative numbers, with minimum no greater than maximum.",
@@ -329,6 +330,8 @@
       "containsElements": "This template contains elements ({{names}}). Element editing is not supported yet; the template was not opened to avoid losing nested content.",
       "fieldNeedsName": "The field definition needs a name.",
       "missingChild": "Cannot open missing child “{{name}}”.",
+      "missingBinding": "The value constraint for “{{name}}” must be resolved before editing.",
+      "boundType": "Cannot change the type of “{{name}}” while it is bound to {{id}}.",
       "unsupportedChild": "Cannot open unsupported child “{{name}}”.",
       "notContainer": "Open a CEDAR template or element document."
     },
@@ -373,6 +376,26 @@
     "chooseType": "Choose field type"
   },
   "fieldSettings": {
+    "duration": {
+      "coarsestGranularity": "Coarsest granularity",
+      "finestGranularity": "Finest granularity",
+      "unrestricted": "Unrestricted",
+      "minValue": "Minimum duration",
+      "maxValue": "Maximum duration",
+      "sign": "Sign",
+      "negative": "Negative",
+      "year": "Years",
+      "month": "Months",
+      "day": "Days",
+      "hour": "Hours",
+      "minute": "Minutes",
+      "second": "Seconds",
+      "invalid": "Enter whole numbers except for permitted fractional seconds.",
+      "below": "The default is below the minimum.",
+      "above": "The default exceeds the maximum.",
+      "incomparable": "The default cannot be compared with the duration limit.",
+      "inexact": "This amount cannot be expressed with the selected units."
+    },
     "label": "Field settings",
     "expand": "Expand field settings",
     "collapse": "Collapse field settings",
@@ -392,14 +415,14 @@
     },
     "temporal": {
       "type": "Temporal type",
-      "precision": "Precision",
+      "precision": "Granularity",
       "granularity": {
-        "year": "year",
-        "month": "month",
-        "day": "day",
-        "hour": "hour",
-        "minute": "minute",
-        "second": "second",
+        "year": "Year",
+        "month": "Month",
+        "day": "Day",
+        "hour": "Hour",
+        "minute": "Minute",
+        "second": "Second",
         "decimalSecond": "Fractional second"
       },
       "timeFormat": "Time format",
@@ -452,6 +475,8 @@
       "label": "Multi-select List",
       "preview": "Choose several from a list"
     },
+    "boolean": { "label": "Boolean", "preview": "True / False" },
+    "duration": { "label": "Duration", "preview": "1 day, 2 hours" },
     "date": {
       "label": "Date",
       "preview": "Date"
@@ -698,7 +723,7 @@
   "tabs": {
     "configuration": "Configuration",
     "display": "Presentation",
-    "constraints": "Constraints",
+    "constraints": "Constraint",
     "content": "Content",
     "annotations": "Annotations",
     "fieldMetadata": "Metadata",
@@ -816,5 +841,61 @@
       "confirm": "Replace"
     },
     "hostArtifact": "The host returned something other than an artifact."
+  },
+  "valueConstraint": {
+    "versionBadge": "Version {{version}}"
+  },
+  "valueConstraintBinding": {
+    "cardLabel": "Value constraint",
+    "datatypeFamily": "Value constraint type",
+    "families": {
+      "iri": "Controlled term",
+      "text": "Text",
+      "numeric": "Numeric",
+      "temporal": "Temporal",
+      "duration": "Duration",
+      "boolean": "Boolean"
+    },
+    "sharedConstraint": "Shared value constraint",
+    "privateConstraint": "Private value constraint",
+    "open": "Open",
+    "openTitle": "Open the value constraint",
+    "rulesLabel": "Rules of the value constraint",
+    "rules": {
+      "type": "Type",
+      "timezone": "Timezone",
+      "included": "Included"
+    },
+    "changeVersion": "Change version…",
+    "detach": "Detach",
+    "usePublished": "Use published value constraint…",
+    "detachConfirmTitle": "Confirm detaching value constraint",
+    "detachConfirmBody": "Detach this field from the published value constraint? Its current rules will be copied as editable inline rules.",
+    "detachConfirmAction": "Detach binding",
+    "cancel": "Cancel",
+    "close": "Close",
+    "pickerTitle": "Choose a published value constraint",
+    "searchLabel": "Search published value constraints",
+    "searchPlaceholder": "Search value constraints by name",
+    "loading": "Loading…",
+    "bind": "Bind",
+    "noMatches": "No compatible published value constraints found.",
+    "loadMore": "Load more",
+    "versionsTitle": "Choose a published version",
+    "currentVersion": "Current",
+    "useVersion": "Use version",
+    "noVersions": "No published versions available.",
+    "incompatibleDefault": "The field's current default value is not valid under {{name}}. Clear the default value to bind it?",
+    "clearDefaultAndBind": "Clear default and bind",
+    "checkingDefault": "Checking the default value against the value constraint…",
+    "unconfirmedDefault": "The designer cannot confirm that {{name}} permits the field's current default term. Clear the default value to bind it?",
+    "errors": {
+      "searchFailed": "Could not search value constraints.",
+      "loadFailed": "Could not load the selected value constraint.",
+      "versionsFailed": "Could not load versions of this value constraint.",
+      "invalidArtifact": "The selected artifact is not a valid value constraint.",
+      "publishedRequired": "Only published value constraints can be bound to a field.",
+      "incompatibleType": "This value constraint type is not compatible with this field."
+    }
   }
 }

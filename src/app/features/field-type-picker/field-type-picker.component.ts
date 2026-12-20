@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { TemplateService } from '../../core/services/template.service';
 import { CustomField } from '../../core/models/types';
 import { CedFieldType } from '../../ced-public-api';

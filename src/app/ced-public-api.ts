@@ -4,14 +4,6 @@ export interface CedLoadOptions {
   preserveView?: boolean;
 }
 
-/** Opaque JSON recovery state, including unfinished controls; never submit it as an artifact. */
-export interface CedRecoveryDraft {
-  format: 'cedar-designer-draft';
-  version: 1;
-  kind: 'template' | 'element' | 'field';
-  state: string;
-}
-
 /**
  * The contract an embedding page programs against.
  *
@@ -169,6 +161,10 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   ): void;
   /** Host-owned repository search and artifact retrieval. Replaceable between documents. */
   childSource: CedChildSource | null;
+  /** Host-owned published value-constraint lookup for field binding. */
+  valueConstraintSource: CedValueConstraintSource | null;
+  /** True when the author detached at least one bound field since the last load. */
+  readonly hasDetachedBindings: boolean;
   /** A template or element document. The legacy property name remains supported. */
   template: CedJsonObject | string | null;
   /**
@@ -178,9 +174,6 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   artifact: CedJsonObject | string | null;
   /** Load a document synchronously; throws if it cannot be read. */
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
-  captureDraft(): CedRecoveryDraft;
-  /** Throws before replacing the working document if the draft cannot be restored. */
-  restoreDraft(draft: CedRecoveryDraft): void;
   /** Start an empty template or element, without the demo's starter fields. */
   newArtifact(kind: 'template' | 'element'): void;
   /** Includes invalid, uncommitted setting edits. Reset by loading a saved document. */
@@ -322,6 +315,36 @@ export interface CedSupersededShape {
 }
 
 export type CedArtifactKind = 'template' | 'element' | 'field';
+
+/** A summary of a published standalone value constraint returned by the embedding host. */
+export interface CedValueConstraintSummary {
+  id: string;
+  name: string;
+  description?: string | null;
+  version?: string | null;
+  status?: string | null;
+  datatype?: string | null;
+}
+
+/** Host-owned repository search and retrieval for binding fields to published value constraints. */
+export interface CedValueConstraintSource {
+  /**
+   * Return one page of published value constraints. Omit nextCursor on the final page; honor the abort
+   * signal. `datatypes` lists the datatypes the field can bind to, such as `['xsd:date', 'xsd:dateTime']`
+   * for a date field. A host should return only value constraints with one of them. The designer also
+   * hides every result whose stated datatype is not among them.
+   */
+  search(
+    query: string,
+    options: { signal: AbortSignal; cursor?: string; datatypes?: readonly string[] },
+  ): Promise<{
+    results: CedValueConstraintSummary[];
+    nextCursor?: string;
+  }>;
+  load(id: string, options: { version?: string; signal: AbortSignal }): Promise<CedJsonObject>;
+  versions?(id: string, options: { signal: AbortSignal }): Promise<CedArtifactVersion[] | null>;
+  open?(id: string): void;
+}
 
 /** One reason the CEDAR meta-schema gives for its verdict on an artifact. */
 export interface CedArtifactFinding {
@@ -471,6 +494,8 @@ export type CedFieldType =
   | 'multipleChoiceList'
   | 'date'
   | 'time'
+  | 'boolean'
+  | 'duration'
   | 'email'
   | 'link'
   | 'phone'
@@ -496,6 +521,10 @@ export type CedFieldType =
  */
 export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   config: CedConfig | null;
+  /** Host-owned published value-constraint lookup for field binding. */
+  valueConstraintSource: CedValueConstraintSource | null;
+  /** True when the author detached a binding on this field since the last load. */
+  readonly hasDetachedBindings: boolean;
   /** The language of the field designer's own text, as on `CedarEmbeddableDesignerElement`. */
   get language(): CedLanguage;
   set language(value: CedLanguage | string | null);
@@ -508,8 +537,6 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   readOnly: boolean;
   /** Throws on invalid input, preserving the currently open document. */
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
-  captureDraft(): CedRecoveryDraft;
-  restoreDraft(draft: CedRecoveryDraft): void;
   /** Omit the type to show the field-type chooser. Resets the dirty baseline. */
   newArtifact(type?: CedFieldType): void;
   /** Null before choosing a type. May throw for an invalid draft; check canSave first. */

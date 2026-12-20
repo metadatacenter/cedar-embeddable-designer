@@ -13,6 +13,7 @@ import { buildContainer, PREVIEW_ELEMENT_KEY } from '../model/cedar-template';
 import { TestBed } from '@angular/core/testing';
 import nestedTemplate from '../model/fixtures/corpus/template-028.json';
 import { TemplateService } from './template.service';
+import { TerminologyService } from './terminology.service';
 import { Field } from '../models/types';
 import { templateToJson, templateToYaml } from '../model/cedar-template';
 
@@ -1174,5 +1175,86 @@ describe('the view around the document', () => {
     expect(service.deleteChild(elId)).toBe(true);
     expect(service.selectedField()).toBeNull();
     expect(childId).toBeGreaterThan(0);
+  });
+
+  describe('binding a controlled-term field with a default to a published value constraint', () => {
+    const term = 'http://purl.obolibrary.org/obo/CL_0000540';
+    const cells: CedJsonObject = {
+      '@id': 'https://repo.metadatacenter.org/value-constraints/44444444-4444-4444-8444-444444444444',
+      '@type': 'https://schema.metadatacenter.org/core/ValueConstraint',
+      'schema:schemaVersion': '1.7.0',
+      'schema:name': 'Cells',
+      'schema:description': '',
+      'pav:version': '1.0.0',
+      'bibo:status': 'bibo:published',
+      _valueConstraints: {
+        datatype: 'iri',
+        values: [{ type: 'class', sourceAcronym: 'CL', termIri: term, termType: 'class', termLabel: 'neuron' }],
+      },
+    };
+    const pendingCheck = () => {
+      let answer: (status: 'passed' | 'failed') => void = () => {};
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          () =>
+            new Promise<Response>((resolve) => {
+              answer = (status) =>
+                resolve(
+                  new Response(
+                    JSON.stringify({
+                      iri: term,
+                      status,
+                      code: status === 'passed' ? 'controlledTermVerified' : 'controlledTermMembership',
+                      message: status,
+                    }),
+                  ),
+                );
+            }),
+        ),
+      );
+      return (status: 'passed' | 'failed') => answer(status);
+    };
+    const withDefault = () => {
+      TestBed.inject(TerminologyService).configure({ terminologyBaseUrl: 'https://terminology.example/' });
+      service.addField('controlledTerms', 0);
+      const id = service.fields()[0].id;
+      service.updateDefaultValue(id, { kind: 'iri', iri: term, label: 'neuron' });
+      return id;
+    };
+
+    it('binds nothing when the default changes while the check is pending', async () => {
+      const answer = pendingCheck();
+      const id = withDefault();
+      const result = service.bindValueConstraintChecked(id, cells, new AbortController().signal);
+      service.updateDefaultValue(id, { kind: 'none' });
+      answer('passed');
+      await expect(result).resolves.toEqual({ ok: false, reason: 'stale' });
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+    });
+
+    it('binds nothing when the check is cancelled', async () => {
+      const answer = pendingCheck();
+      const id = withDefault();
+      const controller = new AbortController();
+      const result = service.bindValueConstraintChecked(id, cells, controller.signal);
+      controller.abort();
+      answer('passed');
+      await expect(result).resolves.toEqual({ ok: false, reason: 'stale' });
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+    });
+
+    it('reports a refused default as incompatible and binds a permitted one', async () => {
+      let answer = pendingCheck();
+      const id = withDefault();
+      let result = service.bindValueConstraintChecked(id, cells, new AbortController().signal);
+      answer('failed');
+      await expect(result).resolves.toMatchObject({ ok: false, reason: 'incompatible-default' });
+      answer = pendingCheck();
+      result = service.bindValueConstraintChecked(id, cells, new AbortController().signal);
+      answer('passed');
+      await expect(result).resolves.toEqual({ ok: true });
+      expect(service.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
+    });
   });
 });

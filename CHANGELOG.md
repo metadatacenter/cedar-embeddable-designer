@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.11] - 2026-12-20
+
+Aligns with `cedar-model-typescript-library@1.0.39`.
+
+- Find a published value constraint by search and bind a field to it. Show its name, version, status and read-only rules.
+- Display stored temporal precision and duration bounds in the field designer.
+- Move value-constraint authoring to the standalone `cedar-embeddable-value-constraint-designer` package.
+- Remove the `captureDraft` and `restoreDraft` reload recovery APIs.
+
 ## [1.0.10] - 2026-12-14
 
 Aligns with `cedar-model-typescript-library@1.0.38`.

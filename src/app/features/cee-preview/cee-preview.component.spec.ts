@@ -27,9 +27,10 @@ describe('the template the preview hands to CEE', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it('is a mutable copy rather than the memoized document every public output is copied from', async () => {
+  it('gives CEE a mutable preview with legacy day precision while keeping public output canonical', async () => {
     const service = TestBed.inject(TemplateService);
     service.templateName.set('Previewed');
+    const original = structuredClone(service.templateJson());
     const fixture = TestBed.createComponent(CeePreviewComponent);
     fixture.detectChanges();
     await vi.runAllTimersAsync();
@@ -37,7 +38,14 @@ describe('the template the preview hands to CEE', () => {
     const assigned = RecordingEditor.assigned.at(-1);
     expect(assigned).toBeDefined();
     expect(assigned).not.toBe(service.templateJson());
-    expect(assigned).toEqual(service.templateJson());
+    expect(service.templateJson()).toEqual(original);
     expect(holdsFrozen(assigned)).toBe(false);
+    // The sample contains one date. Its UI mirror is the only permitted difference.
+    const fields = Object.values(original['properties'] as Record<string, CeeTemplateObject>);
+    const date = fields.find((field) => (field['_ui'] as CeeTemplateObject | undefined)?.['inputType'] === 'temporal');
+    expect(date).toHaveProperty('_valueConstraints.temporalGranularity', 'day');
+    expect(date).not.toHaveProperty('_ui.temporalGranularity');
+    Object.assign(date?.['_ui'] as object, { temporalGranularity: 'day' });
+    expect(assigned).toEqual(original);
   });
 });

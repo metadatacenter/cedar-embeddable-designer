@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from './i18n/i18n';
 import { TemplateService } from './core/services/template.service';
 import { CED_VERSION } from './version';
 import { CLICK_SLOP, nextPresetSize } from './shared/preset-sizes';

@@ -280,15 +280,6 @@ describe('the superseded list over the life of a session', () => {
     delete constraints(at(source, pointer))['numberType'];
     return source;
   };
-  it('survives a restored draft, which still edits the artifact that was loaded', () => {
-    const service = TestBed.inject(TemplateService);
-    service.loadTemplate(defective());
-    const before = service.validationReport().superseded;
-    const draft = service.captureDraft();
-    service.restoreDraft(draft);
-    expect(before).toHaveLength(1);
-    expect(service.validationReport().superseded).toEqual(before);
-  });
   it('is replaced by the next load and cleared by a new artifact', () => {
     const service = TestBed.inject(TemplateService);
     service.loadTemplate(defective());

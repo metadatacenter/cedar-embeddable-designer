@@ -45,14 +45,9 @@ async function flatten(entry) {
     entryPoints: [entry],
     bundle: true,
     format: 'iife',
-    /*
-     * Whitespace only. Angular has already minified, downleveled and tree-shaken
-     * this; re-mangling names would add risk for nothing. But esbuild re-prints
-     * what it parses, and printing minified input with default formatting
-     * inflates the result substantially, so this undoes that and touches nothing
-     * else.
-     */
-    minifyWhitespace: true,
+    // Minify the final IIFE, including the bindings generated when flattening
+    // Angular's chunks. Leave property names intact for the public element API.
+    minify: true,
     write: false,
     logLevel: 'silent',
     platform: 'browser',

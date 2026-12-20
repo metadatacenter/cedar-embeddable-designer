@@ -154,7 +154,7 @@ for (const type of ['singleChoiceList', 'multipleChoiceList', 'multipleChoice', 
       card.locator('app-field-summary input[type=radio], app-field-summary input[type=checkbox]'),
     ).toHaveCount(0);
     expect(await currentTemplate(page)).toEqual(artifact);
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await card.getByRole('textbox', { name: 'Option 2', exact: true }).fill('Changed option');
     await card.getByRole('textbox', { name: 'Option 2', exact: true }).press('Tab');
     await expect(box).toContainText('Changed option');

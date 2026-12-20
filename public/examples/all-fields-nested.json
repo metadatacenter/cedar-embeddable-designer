@@ -46,6 +46,8 @@
       "Temporal Date (Year)",
       "Temporal Date (Month)",
       "Temporal Date (Day)",
+      "Boolean",
+      "Duration",
       "Temporal Time (Minute, 24h)",
       "Temporal Time (Second, 12h)",
       "Temporal DateTime (Day)",
@@ -93,6 +95,8 @@
       "Temporal Date (Year)": "Temporal Date (Year)",
       "Temporal Date (Month)": "Temporal Date (Month)",
       "Temporal Date (Day)": "Temporal Date (Day)",
+      "Boolean": "Boolean",
+      "Duration": "Duration",
       "Temporal Time (Minute, 24h)": "Temporal Time (Minute, 24h)",
       "Temporal Time (Second, 12h)": "Temporal Time (Second, 12h)",
       "Temporal DateTime (Day)": "Temporal DateTime (Day)",
@@ -140,6 +144,8 @@
       "Temporal Date (Year)": "A year. Stored as xsd:date.",
       "Temporal Date (Month)": "A year and a month. Stored as xsd:date.",
       "Temporal Date (Day)": "A calendar date. Stored as xsd:date.",
+      "Boolean": "Was the specimen frozen before extraction?",
+      "Duration": "How long did the procedure take?",
       "Temporal Time (Minute, 24h)": "A time of day, to the minute, on a 24-hour clock. Stored as xsd:time.",
       "Temporal Time (Second, 12h)": "A time of day, to the second, on a 12-hour clock. Stored as xsd:time.",
       "Temporal DateTime (Day)": "A date, with no time of day. Stored as xsd:dateTime.",
@@ -339,6 +345,12 @@
         "Temporal Date (Day)": {
           "enum": ["https://schema.metadatacenter.org/properties/t_temporal_date_day"]
         },
+        "Boolean": {
+          "enum": ["https://schema.metadatacenter.org/properties/t_boolean"]
+        },
+        "Duration": {
+          "enum": ["https://schema.metadatacenter.org/properties/t_duration"]
+        },
         "Temporal Time (Minute, 24h)": {
           "enum": ["https://schema.metadatacenter.org/properties/t_temporal_time_minute_24h"]
         },
@@ -439,6 +451,8 @@
         "Temporal Date (Year)",
         "Temporal Date (Month)",
         "Temporal Date (Day)",
+        "Boolean",
+        "Duration",
         "Temporal Time (Minute, 24h)",
         "Temporal Time (Second, 12h)",
         "Temporal DateTime (Day)",
@@ -1620,6 +1634,151 @@
       "pav:createdBy": "https://metadatacenter.org/users/0e97ec85-77a9-434c-8549-33f9eae22608",
       "pav:lastUpdatedOn": "2026-08-18T16:07:23-07:00",
       "oslc:modifiedBy": "https://metadatacenter.org/users/0e97ec85-77a9-434c-8549-33f9eae22608",
+      "schema:schemaVersion": "1.6.0",
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-04/schema#"
+    },
+    "Boolean": {
+      "@id": "https://repo.metadatacenter.org/template-fields/50000000-0000-4000-8000-000000000102",
+      "@type": "https://schema.metadatacenter.org/core/TemplateField",
+      "@context": {
+        "xsd": "http://www.w3.org/2001/XMLSchema#",
+        "pav": "http://purl.org/pav/",
+        "bibo": "http://purl.org/ontology/bibo/",
+        "oslc": "http://open-services.net/ns/core#",
+        "schema": "http://schema.org/",
+        "skos": "http://www.w3.org/2004/02/skos/core#",
+        "schema:name": {
+          "@type": "xsd:string"
+        },
+        "schema:description": {
+          "@type": "xsd:string"
+        },
+        "skos:prefLabel": {
+          "@type": "xsd:string"
+        },
+        "skos:altLabel": {
+          "@type": "xsd:string"
+        },
+        "pav:createdOn": {
+          "@type": "xsd:dateTime"
+        },
+        "pav:createdBy": {
+          "@type": "@id"
+        },
+        "pav:lastUpdatedOn": {
+          "@type": "xsd:dateTime"
+        },
+        "oslc:modifiedBy": {
+          "@type": "@id"
+        }
+      },
+      "type": "object",
+      "title": "Boolean field schema",
+      "description": null,
+      "_ui": {
+        "inputType": "boolean"
+      },
+      "_valueConstraints": {
+        "booleanType": "xsd:boolean",
+        "defaultValue": false,
+        "requiredValue": true
+      },
+      "properties": {
+        "@type": {
+          "type": "string",
+          "format": "uri"
+        },
+        "@value": {
+          "type": ["boolean", "null"]
+        }
+      },
+      "required": ["@value", "@type"],
+      "schema:name": "Boolean",
+      "schema:description": "Was the specimen frozen before extraction?",
+      "pav:createdOn": null,
+      "pav:createdBy": null,
+      "pav:lastUpdatedOn": null,
+      "oslc:modifiedBy": null,
+      "pav:version": "0.0.1",
+      "bibo:status": "bibo:draft",
+      "schema:schemaVersion": "1.6.0",
+      "additionalProperties": false,
+      "$schema": "http://json-schema.org/draft-04/schema#"
+    },
+    "Duration": {
+      "@id": "https://repo.metadatacenter.orgx/template-fields/10000000-0000-4000-8000-000000000042",
+      "@type": "https://schema.metadatacenter.org/core/TemplateField",
+      "@context": {
+        "xsd": "http://www.w3.org/2001/XMLSchema#",
+        "pav": "http://purl.org/pav/",
+        "bibo": "http://purl.org/ontology/bibo/",
+        "oslc": "http://open-services.net/ns/core#",
+        "schema": "http://schema.org/",
+        "skos": "http://www.w3.org/2004/02/skos/core#",
+        "schema:name": {
+          "@type": "xsd:string"
+        },
+        "schema:description": {
+          "@type": "xsd:string"
+        },
+        "skos:prefLabel": {
+          "@type": "xsd:string"
+        },
+        "skos:altLabel": {
+          "@type": "xsd:string"
+        },
+        "pav:createdOn": {
+          "@type": "xsd:dateTime"
+        },
+        "pav:createdBy": {
+          "@type": "@id"
+        },
+        "pav:lastUpdatedOn": {
+          "@type": "xsd:dateTime"
+        },
+        "oslc:modifiedBy": {
+          "@type": "@id"
+        }
+      },
+      "type": "object",
+      "title": "Duration field schema",
+      "description": null,
+      "_ui": {
+        "inputType": "duration"
+      },
+      "_valueConstraints": {
+        "durationType": "xsd:duration",
+        "coarsestGranularity": "day",
+        "finestGranularity": "minute",
+        "defaultValue": "P1DT2H30M",
+        "requiredValue": false
+      },
+      "properties": {
+        "@type": {
+          "type": "string",
+          "format": "uri"
+        },
+        "rdfs:label": {
+          "type": ["string", "null"]
+        },
+        "@value": {
+          "type": ["string", "null"]
+        },
+        "@language": {
+          "type": ["string", "null"],
+          "minLength": 1
+        }
+      },
+      "required": ["@value", "@type"],
+      "schema:name": "Duration",
+      "schema:description": "How long did the procedure take?",
+      "pav:createdOn": null,
+      "pav:createdBy": null,
+      "pav:lastUpdatedOn": null,
+      "oslc:modifiedBy": null,
+      "pav:version": "0.0.1",
+      "bibo:status": "bibo:draft",
       "schema:schemaVersion": "1.6.0",
       "additionalProperties": false,
       "$schema": "http://json-schema.org/draft-04/schema#"

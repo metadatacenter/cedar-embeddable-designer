@@ -192,6 +192,11 @@
         [id]="'field-panel-' + field.id + '-' + valuesTab"
         [attr.aria-labelledby]="'field-tab-' + field.id + '-' + valuesTab"
       >
+        @if (showValueConstraintBinding) {
+          <div class="vc-binding-panel">
+            <app-value-constraint-binding [field]="field" />
+          </div>
+        }
         @if (fieldValues(); as valuesTemplate) {
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
         }
@@ -200,7 +205,7 @@
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
-                [disabled]="definitionLocked"
+                [disabled]="definitionLocked || !!field.valueConstraintBinding"
                 class="settings-fields constraint-fields"
               >
                 <label
@@ -263,6 +268,7 @@
                   }}<select
                     name="numericType"
                     data-setting="numberType"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     [attr.aria-label]="'fieldSettings.numeric.datatype' | translate"
                     [(ngModel)]="numeric.type"
                     (ngModelChange)="saveNumeric(numericForm, 'numericType')"
@@ -279,6 +285,7 @@
                     autocomplete="off"
                     name="numericMin"
                     data-setting="minValue"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     step="any"
                     [value]="numeric.min ?? ''"
@@ -291,6 +298,7 @@
                     autocomplete="off"
                     name="numericMax"
                     data-setting="maxValue"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     step="any"
                     [value]="numeric.max ?? ''"
@@ -309,6 +317,7 @@
                     autocomplete="off"
                     name="decimalPlaces"
                     data-setting="decimalPlace"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     type="number"
                     min="0"
                     step="1"
@@ -322,6 +331,7 @@
                     autocomplete="off"
                     name="unit"
                     data-setting="unitOfMeasure"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding"
                     [(ngModel)]="numeric.unit"
                     (ngModelChange)="saveNumeric(numericForm, 'unit')"
                     [placeholder]="'fieldSettings.numeric.unitPlaceholder' | translate"
@@ -333,73 +343,104 @@
             }
           </div>
         }
-        @if (accepts('temporalPrecision')) {
-          <div class="settings">
-            <form (ngSubmit)="saveTemporal()" class="row">
-              <fieldset [attr.aria-invalid]="!!error" [disabled]="definitionLocked" class="settings-fields">
+        @if (accepts('durationRules')) {
+          <div class="settings" data-setting="duration">
+            <fieldset class="settings-fields" [disabled]="definitionLocked || !!field.valueConstraintBinding">
+              @for (key of endpoints; track key) {
                 <label
-                  >{{ 'fieldSettings.temporal.type' | translate
-                  }}<select
-                    name="temporalType"
-                    [attr.aria-label]="'fieldSettings.temporal.type' | translate"
-                    [ngModel]="temporal.type"
-                    (ngModelChange)="changeTemporalType($event); saveTemporal()"
+                  >{{ 'fieldSettings.duration.' + key | translate }}
+                  <select
+                    [name]="key"
+                    [attr.aria-label]="'fieldSettings.duration.' + key | translate"
+                    [disabled]="definitionLocked || !!field.valueConstraintBinding || !!durationDraft('defaultValue')"
+                    (change)="saveDuration(key, endpoint.value)"
+                    #endpoint
                   >
-                    <option value="xsd:date">{{ 'fieldTypes.date.label' | translate }}</option>
-                    <option value="xsd:time">{{ 'fieldTypes.time.label' | translate }}</option>
-                    <option value="xsd:dateTime">{{ 'fieldTypes.dateTime.label' | translate }}</option>
-                  </select></label
-                >
-                <label
-                  >{{ 'fieldSettings.temporal.precision' | translate
-                  }}<select
-                    name="granularity"
-                    [attr.aria-label]="'fieldSettings.temporal.precision' | translate"
-                    [(ngModel)]="temporal.granularity"
-                    (ngModelChange)="saveTemporal()"
-                  >
-                    @for (value of granularities; track value) {
-                      <option [value]="value">{{ 'fieldSettings.temporal.granularity.' + value | translate }}</option>
+                    <!-- Each option states whether it is chosen: the unit options are drawn after the select. -->
+                    <option value="" [selected]="!duration[key]">
+                      {{ 'fieldSettings.duration.unrestricted' | translate }}
+                    </option>
+                    @for (unit of durationUnits; track unit) {
+                      <option [value]="unit" [selected]="unit === duration[key]">
+                        {{ 'fieldSettings.temporal.granularity.' + unit | translate }}
+                      </option>
                     }
                   </select></label
                 >
-                @if (temporal.type !== 'xsd:date') {
-                  <label
-                    >{{ 'fieldSettings.temporal.timeFormat' | translate
-                    }}<select
-                      name="timeFormat"
-                      [attr.aria-label]="'fieldSettings.temporal.timeFormat' | translate"
-                      [(ngModel)]="temporal.inputTimeFormat"
-                      (ngModelChange)="saveTemporal()"
-                    >
-                      <option [ngValue]="null">{{ 'fieldSettings.temporal.defaultFormat' | translate }}</option>
-                      <option value="12h">{{ 'fieldSettings.temporal.twelveHour' | translate }}</option>
-                      <option value="24h">{{ 'fieldSettings.temporal.twentyFourHour' | translate }}</option>
-                    </select></label
-                  >
-                  <label class="check"
-                    ><input
-                      spellcheck="false"
-                      type="checkbox"
-                      name="timezone"
-                      [(ngModel)]="temporal.timezoneEnabled"
-                      (ngModelChange)="saveTemporal()"
-                    />{{ 'fieldSettings.temporal.showTimezone' | translate }}</label
-                  >
-                }
-              </fieldset>
+              }
+            </fieldset>
+            @for (bound of bounds; track bound) {
+              <app-duration-input
+                [attr.data-setting]="bound"
+                [label]="'fieldSettings.duration.' + bound | translate"
+                [locked]="definitionLocked || !!field.valueConstraintBinding"
+                [value]="duration[bound]"
+                [draft]="durationDraft(bound)"
+                (invalidDraft)="setDurationDraft(bound, $event)"
+                (changed)="saveDuration(bound, $event)"
+              />
+            }
+          </div>
+          <div class="settings" data-setting="defaultValue">
+            <app-duration-input
+              [label]="'defaultValue.label' | translate"
+              [locked]="definitionLocked"
+              [rules]="field.duration"
+              [value]="durationDefault"
+              [draft]="durationDraft('defaultValue')"
+              (invalidDraft)="setDurationDraft('defaultValue', $event)"
+              (changed)="saveDurationDefault($event)"
+            />
+            @if (durationError) {
+              <p role="alert">{{ durationError }}</p>
+            }
+          </div>
+        }
+        @if (accepts('temporalPrecision')) {
+          <div class="settings">
+            <form (ngSubmit)="saveTemporal()" class="row">
+              <app-temporal-rules
+                [type]="temporal.type"
+                [granularity]="temporal.granularity"
+                [timezoneEnabled]="!!temporal.timezoneEnabled"
+                [showTimeFormat]="true"
+                [inputTimeFormat]="temporal.inputTimeFormat ?? null"
+                [locked]="definitionLocked"
+                [typeLocked]="!!field.valueConstraintBinding"
+                [precisionLocked]="!!field.valueConstraintBinding && !field.legacyTemporal"
+                [invalid]="!!error"
+                (typeChange)="changeTemporalType($event); saveTemporal()"
+                (granularityChange)="temporal.granularity = $event; saveTemporal()"
+                (timeFormatChange)="temporal.inputTimeFormat = $event; saveTemporal()"
+                (timezoneChange)="temporal.timezoneEnabled = $event; saveTemporal()"
+              />
             </form>
             @if (error) {
               <p role="alert">{{ error }}</p>
             }
           </div>
         }
-        @if (allowsDefault(field.type) && !accepts('numericBounds')) {
+        @if (allowsDefault(field.type) && !accepts('numericBounds') && !accepts('durationRules')) {
           <div class="settings" role="group" [attr.aria-labelledby]="'field-default-label-' + field.id">
             <span class="default-label" [id]="'field-default-label-' + field.id">{{
               'defaultValue.label' | translate
             }}</span>
-            <app-field-default-value [field]="field" />
+            @if (field.type === 'boolean') {
+              <select
+                class="wide"
+                data-setting="defaultValue"
+                [attr.aria-labelledby]="'field-default-label-' + field.id"
+                [disabled]="definitionLocked"
+                [ngModel]="booleanDefault"
+                (ngModelChange)="saveBooleanDefault($event)"
+              >
+                <option [ngValue]="null">{{ 'defaultValue.boolean.none' | translate }}</option>
+                <option [ngValue]="true">{{ 'defaultValue.boolean.yes' | translate }}</option>
+                <option [ngValue]="false">{{ 'defaultValue.boolean.no' | translate }}</option>
+              </select>
+            } @else {
+              <app-field-default-value [field]="field" />
+            }
           </div>
         }
 

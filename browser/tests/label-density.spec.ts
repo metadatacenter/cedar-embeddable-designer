@@ -43,7 +43,7 @@ for (const width of [1280, 375]) {
     for (const label of await designer.locator('.template-field-label').all()) {
       await expect(label).toHaveCSS('text-transform', 'none');
     }
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await expect(help).toBeHidden();
     const value = card.getByRole('textbox', { name: 'Default value', exact: true });
     await expect(value).toHaveAttribute('rows', '1');
@@ -86,7 +86,7 @@ for (const type of ['checkboxes', 'multipleChoice', 'singleChoiceList', 'multipl
     }, template);
     await applyPreset(page, 'semantic');
     const card = designer.locator('app-field-card').first();
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await expect(card.getByRole('textbox', { name: 'Option 1', exact: true })).toHaveCSS('font-size', '14px');
     await expect(card.locator('.choice-options app-icon svg').first()).toHaveAttribute('width', '20');
     await expect(card.locator('.choice-options')).toHaveCSS('padding-top', '8px');
@@ -101,7 +101,7 @@ for (const type of ['checkboxes', 'multipleChoice', 'singleChoiceList', 'multipl
     await expect(help).toHaveCount(1);
     await help.fill('Choose an option.');
     expect(child(await currentTemplate(page), 'Choices')['schema:description']).toBe('Choose an option.');
-    await openSettings(card, 'Constraints');
+    await openSettings(card, 'Constraint');
     await expect(help).toBeHidden();
   });
 }

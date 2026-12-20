@@ -68,7 +68,7 @@ To run the browser integration tests against real sibling bundles after building
 
 ```bash
 CEF_BUNDLE="$PWD/../cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js" \
-PICKER_BUNDLE="$PWD/../cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js" \
+PICKER_BUNDLE="$PWD/../cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js" \
 npm run test:browser:prebuilt
 ```
 
@@ -92,11 +92,11 @@ npm run test:browser:prebuilt -- --project=webkit
 To try all three scripts together from source:
 
 ```bash
-npm --prefix ../cedar-embeddable-term-picker run dist
+npm --prefix ../cedar-embeddable-value-constraint-designer run dist
 npm --prefix ../cedar-embeddable-editor run build:production
 npm --prefix ../cedar-embeddable-editor/visual run bundle
 npm run dist
-cp ../cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js dist-bundle/
+cp ../cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js dist-bundle/
 cp ../cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js dist-bundle/
 ```
 

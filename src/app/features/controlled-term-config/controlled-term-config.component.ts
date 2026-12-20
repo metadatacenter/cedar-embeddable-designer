@@ -13,7 +13,7 @@ import {
   computed,
   DestroyRef,
 } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
@@ -66,6 +66,12 @@ export class ControlledTermConfigComponent implements OnChanges {
     return this.fieldSignal()!;
   }
   pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
+
+  get pickerTermTypes(): readonly ('ontology' | 'class' | 'branch' | 'valueSet')[] {
+    return this.pickerConstraints.constraints.some((c) => c.sourceType === 'value-set')
+      ? ['ontology', 'class', 'branch', 'valueSet']
+      : ['ontology', 'class', 'branch'];
+  }
 
   private orderedConstraints(set: ControlledTermSet): ControlledTermSet {
     // Match the CEF summary's grouping; retain order within each kind.
@@ -152,7 +158,7 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   openPicker(): void {
-    if (this.service.definitionLocked(this.field.id)) return;
+    if (this.service.definitionLocked(this.field.id) || this.field.valueConstraintBinding) return;
     this.draftChanged();
     this.pickerOpen.set(true);
   }

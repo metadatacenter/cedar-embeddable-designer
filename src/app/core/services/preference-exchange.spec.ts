@@ -87,6 +87,8 @@ it('names the same field types in the contract as the designer has', () => {
     singleChoiceList: true,
     multipleChoiceList: true,
     date: true,
+    boolean: true,
+    duration: true,
     time: true,
     email: true,
     link: true,

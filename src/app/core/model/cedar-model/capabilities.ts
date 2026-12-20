@@ -6,7 +6,7 @@ import {
   NumberType,
   RadioFieldBuilder,
   SingleChoiceListFieldBuilder,
-  TemporalGranularity,
+  TemporalDefaultPolicy,
 } from 'cedar-model-typescript-library';
 import type { FieldBuilder } from './types';
 import { FieldDefaultValue } from '../../models/types';
@@ -43,6 +43,7 @@ type DeploymentKind = 'plain' | 'alwaysSingle' | 'alwaysMultiple' | 'static';
 export type FieldParameter =
   | 'textLength'
   | 'textPattern'
+  | 'durationRules'
   | 'numericBounds'
   | 'numericPrecision'
   | 'numericType'
@@ -60,15 +61,16 @@ export type FieldParameter =
 export const PARAMETER_SETTERS: Record<FieldParameter, readonly string[]> = {
   textLength: ['withMinLength', 'withMaxLength'],
   textPattern: ['withRegex'],
+  durationRules: ['withMinValue', 'withMaxValue', 'withCoarsestGranularity', 'withFinestGranularity'],
   numericBounds: ['withMinValue', 'withMaxValue'],
   numericPrecision: ['withDecimalPlaces'],
   numericType: ['withNumberType'],
   numericUnit: ['withUnitOfMeasure'],
-  temporalPrecision: ['withTemporalType', 'withTemporalGranularity'],
+  temporalPrecision: ['withConstraintRules', 'withTemporalType', 'withTemporalGranularity'],
   temporalTimezone: ['withTimezoneEnabled'],
   temporalTimeFormat: ['withInputTimeFormat'],
   mediaDimensions: ['withWidth', 'withHeight'],
-  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'addValueSet'],
+  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'addValueSet', 'withIncludeInactive'],
 };
 
 interface FieldDescriptor {
@@ -136,6 +138,19 @@ export const FIELD_DESCRIPTORS: Record<string, FieldDescriptor> = {
     build: () => CedarBuilders.multipleChoiceListFieldBuilder(),
     deployment: 'alwaysMultiple',
     options: (builder, label, selected) => (builder as MultipleChoiceListFieldBuilder).addListOption(label, selected),
+  },
+  boolean: {
+    defaultKind: 'boolean',
+    cedarType: CedarFieldType.BOOLEAN,
+    build: () => CedarBuilders.booleanFieldBuilder(),
+    deployment: 'plain',
+  },
+  duration: {
+    defaultKind: 'duration',
+    cedarType: CedarFieldType.DURATION,
+    build: () => CedarBuilders.durationFieldBuilder(),
+    deployment: 'plain',
+    parameters: ['durationRules'],
   },
   date: {
     defaultKind: 'temporal',
@@ -294,14 +309,7 @@ export function accepts(paletteType: string, parameter: FieldParameter): boolean
 }
 
 export function temporalGranularities(type: string) {
-  const time = TemporalGranularity.valuesWithTimes();
-  const choices =
-    type === 'xsd:date'
-      ? [TemporalGranularity.YEAR, TemporalGranularity.MONTH, TemporalGranularity.DAY]
-      : type === 'xsd:time'
-        ? time
-        : [TemporalGranularity.DAY, ...time];
-  return choices.map((choice) => choice.getValue()!);
+  return TemporalDefaultPolicy.granularitiesFor(type);
 }
 
 export const NUMERIC_TYPES = NumberType.values().map((type) => type.getValue()!);

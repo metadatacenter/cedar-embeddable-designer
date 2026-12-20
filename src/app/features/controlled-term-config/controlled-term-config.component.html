@@ -1,24 +1,31 @@
-<div class="constraint-summary" role="group" [attr.aria-label]="'controlledTerms.constraints' | translate">
+<div
+  class="constraint-summary"
+  [class.constraint-summary--empty]="!field.controlledTermConstraints?.constraints?.length"
+  role="group"
+  [attr.aria-label]="'controlledTerms.constraints' | translate"
+>
   @if (!field.controlledTermConstraints?.constraints?.length) {
     <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
-  } @else if (summaryAvailable() && summaryArtifact) {
-    <!-- CEF applies its configuration once, so a new language or endpoint config needs a new element. -->
-    @for (config of [summaryConfig()]; track summaryConfigKey()) {
-      <cedar-embeddable-field
-        [config]="config"
-        [fieldObject]="summaryArtifact"
-        [value]="summaryValue"
-      ></cedar-embeddable-field>
-    }
+  } @else if (pickerAvailable()) {
+    <cedar-embeddable-term-picker
+      class="constraint-table"
+      [inline]="true"
+      [readOnly]="true"
+      [language]="language()"
+      [terminologyBaseUrl]="terminologyBaseUrl()"
+      [termTypes]="pickerTermTypes"
+      [constraintSet]="pickerConstraints"
+    ></cedar-embeddable-term-picker>
   } @else {
     <span role="status">{{ 'controlledTerms.previewUnavailable' | translate }}</span>
   }
-  @if (pickerAvailable() && terminologyBaseUrl()) {
+  @if (
+    pickerAvailable() && terminologyBaseUrl() && !service.definitionLocked(field.id) && !field.valueConstraintBinding
+  ) {
     <button
       #editButton
-      class="ced-text-action"
+      class="ced-text-action constraint-edit-action"
       type="button"
-      [disabled]="service.definitionLocked(field.id)"
       (click)="openPicker()"
       [attr.aria-label]="'controlledTerms.edit' | translate"
     >
@@ -65,7 +72,7 @@
       }
       <cedar-embeddable-term-picker
         [selectionMode]="'constraints'"
-        [termTypes]="['ontology', 'class', 'branch', 'valueSet']"
+        [termTypes]="pickerTermTypes"
         [constraintSet]="pickerConstraints"
         [terminologyBaseUrl]="terminologyBaseUrl()"
         [language]="language()"

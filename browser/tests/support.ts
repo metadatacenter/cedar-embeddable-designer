@@ -251,7 +251,7 @@ export async function applyPreset(page: Page, preset: 'basic' | 'semantic' | 'mo
 }
 
 /** Reveal one field's settings without changing the document. */
-export async function openSettings(card: Locator, tab = 'Constraints'): Promise<Locator> {
+export async function openSettings(card: Locator, tab = 'Constraint'): Promise<Locator> {
   // Public artifact inputs update the model before Angular paints the replacement card.
   // Click only after that render, otherwise the click targets the outgoing field.
   await card.evaluate(
@@ -266,7 +266,7 @@ export async function openSettings(card: Locator, tab = 'Constraints'): Promise<
   // not there yet, and the wait below is then for a Constraints tab the field does not have.
   await expect(settings.getByRole('tab').first()).toBeVisible();
   if (
-    tab === 'Constraints' &&
+    tab === 'Constraint' &&
     (await settings.getByRole('tab', { name: 'Content', exact: true, includeHidden: true }).count())
   )
     tab = 'Content';

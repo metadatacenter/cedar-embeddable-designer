@@ -11,7 +11,12 @@ import {
   CedarArtifactType,
   CedarBuilders,
   CedarFieldType,
-  CedarReaders,
+  JsonTemplateElementReader,
+  JsonTemplateFieldReader,
+  JsonTemplateReader,
+  YamlTemplateElementReader,
+  YamlTemplateFieldReader,
+  YamlTemplateReader,
   CedarWriters,
   ChildDeploymentInfo,
   ControlledTermDefaultValue,
@@ -33,6 +38,7 @@ import {
   Template,
   TemplateElement,
   TemplateField,
+  DurationField,
   TemporalField,
   TemporalType,
   TextArea,
@@ -77,10 +83,9 @@ export function readTemplate(source: string | object): Template {
   const trimmed = typeof source === 'string' ? source : null;
   if (trimmed === null || trimmed.trimStart().startsWith('{')) {
     const json = (trimmed === null ? source : JsonSourcePolicy.parse(trimmed)) as JsonNode;
-    let template = CedarReaders.json()
-      .getStrict()
-      .getTemplateReader()
-      .readFromObject(withoutCheckedDefaults(withStandInNames(json))).template;
+    let template = JsonTemplateReader.getStrict().readFromObject(
+      withoutCheckedDefaults(withStandInNames(json)),
+    ).template;
     template = restoreDeclaredDefaults(template, json);
     template = restoreStatedNames(template, json);
     return template;
@@ -90,7 +95,7 @@ export function readTemplate(source: string | object): Template {
     throw new LocalizedError(message('errors.yaml.compactTemplate'));
   }
 
-  const template = CedarReaders.yaml().getStrict().getTemplateReader().readFromString(trimmed).template;
+  const template = YamlTemplateReader.getStrict().readFromString(trimmed).template;
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -125,6 +130,11 @@ function optionsOf(field: TemplateField): string[] {
   return literals ? literals.map((literal) => literal.label) : [];
 }
 
+function durationSettings(field: DurationField) {
+  const { minValue, maxValue, coarsestGranularity, finestGranularity } = field.valueConstraints;
+  return { minValue, maxValue, coarsestGranularity, finestGranularity };
+}
+
 function defaultOf(field: TemplateField): FieldDefaultValue {
   const descriptor = descriptorOf(paletteTypeOf(field));
   const constraints = (
@@ -150,9 +160,29 @@ function defaultOf(field: TemplateField): FieldDefaultValue {
   if (value instanceof Iri) return { kind: 'iri', iri: value.getValue() ?? '', label: null };
   if (typeof value === 'number' || ExactDecimal.isExact(value))
     return { kind: 'number', value: typeof value === 'number' ? value : String(value) };
+  if (typeof value === 'boolean' && descriptor.defaultKind === 'boolean') return { kind: 'boolean', value };
+  if (typeof value === 'string' && descriptor.defaultKind === 'duration') return { kind: 'duration', value };
   if (typeof value === 'string')
     return descriptor.defaultKind === 'temporal' ? { kind: 'temporal', value } : { kind: 'literal', value };
   return { kind: 'none' };
+}
+
+/**
+ * The value-constraint binding a field carries, as the designer holds it.
+ *
+ * The identifier and version are copied exactly as the model read them. An unbound field
+ * contributes no key, so its projection is unchanged.
+ */
+function bindingOf(field: TemplateField): Pick<Field, 'valueConstraintBinding'> {
+  const reference = field.valueConstraintRef;
+  if (reference === null) return {};
+  const id = reference.id.getValue();
+  const version = reference.version.getValue();
+  // The model refuses a reference without both, so this guards the type, never a document.
+  if (id === null || version === null || !field.valueConstraintResolved) {
+    throw new LocalizedError(message('errors.open.missingBinding', { name: field.schema_name ?? '' }));
+  }
+  return { valueConstraintBinding: { id, version, fieldType: paletteTypeOf(field) } };
 }
 
 /** A parsed template, as the flat state the designer works in. */
@@ -217,6 +247,14 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
         ? ((field as unknown as { valueConstraints: { defaultValue: string | null } }).valueConstraints.defaultValue ??
           undefined)
         : undefined,
+      duration: field.cedarFieldType === CedarFieldType.DURATION ? durationSettings(field as DurationField) : undefined,
+      legacyTemporal:
+        field.cedarFieldType === CedarFieldType.TEMPORAL &&
+        !(field as TemporalField).valueConstraints.temporalGranularity.getValue()
+          ? (field as TemporalField).timezoneEnabled === null
+            ? 'absentZone'
+            : 'ui'
+          : undefined,
       temporal:
         field.cedarFieldType === CedarFieldType.TEMPORAL
           ? {
@@ -263,6 +301,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
       atId: field.at_id?.getValue() ?? undefined,
       propertyIri: dynamic.iri ?? undefined,
       controlledTermConstraints: controlledTermConstraintsOf(field),
+      ...bindingOf(field),
     });
   });
 
@@ -308,10 +347,9 @@ export function readField(source: string): Field {
   const text = source;
   if (text.trimStart().startsWith('{')) {
     const sourceNode = JsonSourcePolicy.parse(text);
-    let field = CedarReaders.json()
-      .getStrict()
-      .getTemplateFieldReader()
-      .readFromObject(withoutCheckedDefaults(withStandInNames(sourceNode))).field;
+    let field = JsonTemplateFieldReader.getStrict().readFromObject(
+      withoutCheckedDefaults(withStandInNames(sourceNode)),
+    ).field;
     field = restoreStatedNames(field, sourceNode);
     if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
     const key = readingKey(field);
@@ -332,7 +370,7 @@ export function readField(source: string): Field {
   if (isCompactYaml(text)) {
     throw new LocalizedError(message('errors.yaml.compactField'));
   }
-  const reader = CedarReaders.yaml().getStrict().getTemplateFieldReader();
+  const reader = YamlTemplateFieldReader.getStrict();
   const parsed = reader.readFromString(text);
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
   const field = reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field;
@@ -391,10 +429,9 @@ export function readContainer(source: string | object): ContainerDraft {
       throw new LocalizedError(message('errors.open.notContainer'));
     let model: Template | TemplateElement;
     if (type === 'https://schema.metadatacenter.org/core/TemplateElement') {
-      model = CedarReaders.json()
-        .getStrict()
-        .getTemplateElementReader()
-        .readFromObject(withoutCheckedDefaults(withStandInNames(json))).element;
+      model = JsonTemplateElementReader.getStrict().readFromObject(
+        withoutCheckedDefaults(withStandInNames(json)),
+      ).element;
       model = restoreDeclaredDefaults(model, json);
       model = restoreStatedNames(model, json);
     } else {
@@ -411,17 +448,15 @@ export function readContainer(source: string | object): ContainerDraft {
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
   const model =
     kind === 'element'
-      ? CedarReaders.yaml()
-          .getStrict()
-          .getTemplateElementReader()
-          .readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath()).element
-      : CedarReaders.yaml().getStrict().getTemplateReader().readFromObject(document).template;
+      ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
+          .element
+      : YamlTemplateReader.getStrict().readFromObject(document).template;
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
 
 /**
- * Numeric/temporal readers validate defaults against their constraints while
+ * Numeric, temporal and duration readers validate defaults against their constraints while
  * reading, and every reader refuses a default IRI it cannot hold. Authoring must
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
@@ -446,7 +481,7 @@ const IRI_INPUT_TYPES = new Set([
 function deferredDefault(source: JsonNode): DeferredDefault | undefined {
   const type = (source['_ui'] as JsonNode | undefined)?.['inputType'];
   const value = (source['_valueConstraints'] as JsonNode | undefined)?.['defaultValue'];
-  if (type === 'temporal' && typeof value === 'string') return value;
+  if (typeof value === 'string' && (type === 'temporal' || (type === 'duration' && value !== ''))) return value;
   if (type === 'numeric' && (typeof value === 'number' || typeof value === 'string' || ExactDecimal.isExact(value))) {
     try {
       return editableNumber(NumericPolicy.value(value)) ?? undefined;
@@ -533,6 +568,12 @@ function restoreDeclaredDefaults(
       const field = model as NumericField;
       return ModelCopies.withChanges(field, {
         valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: NumericPolicy.value(value) }),
+      });
+    }
+    if (model.cedarFieldType === CedarFieldType.DURATION && typeof value === 'string') {
+      const field = model as DurationField;
+      return ModelCopies.withChanges(field, {
+        valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: value }),
       });
     }
     if (model.cedarFieldType === CedarFieldType.TEMPORAL && typeof value === 'string') {

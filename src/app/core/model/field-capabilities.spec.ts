@@ -69,6 +69,9 @@ const UNADOPTED: Record<string, string> = {
   withSchemaVersion: 'The model schema version is preserved, not edited.',
   withStatus: 'Publication authoring is deferred.',
   withVersion: 'Field version authoring is deferred.',
+  withValueConstraintRef: 'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',
+  withBoundValueConstraint:
+    'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',
 };
 
 /** Every setter on a built builder, including the ones it inherits. */

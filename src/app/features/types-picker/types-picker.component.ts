@@ -24,7 +24,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
 @Component({
@@ -83,31 +83,28 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       <p role="status" class="unavailable">{{ 'manualIri.searchUnavailable' | translate }}</p>
     }
     @if (opened()) {
-      <div class="overlay">
-        <div
-          #dialog
-          role="dialog"
-          aria-modal="true"
-          [attr.aria-label]="'typesPicker.add' | translate"
-          tabindex="-1"
-          (keydown)="keydown($event)"
-          class="dialog"
-        >
-          <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="close()" />
-          @if (error()) {
-            <p role="alert">{{ error() }}</p>
-          }
-          <cedar-embeddable-term-picker
-            [termTypes]="['class']"
-            [constraintSet]="emptySelection"
-            [selectionMode]="'constraints'"
-            [terminologyBaseUrl]="baseUrl()"
-            [language]="language()"
-            (constraintsSelected)="select($event)"
-            (cancelled)="close()"
-          ></cedar-embeddable-term-picker>
-        </div>
-      </div>
+      <dialog
+        #dialog
+        [attr.aria-label]="'typesPicker.add' | translate"
+        tabindex="-1"
+        (cancel)="onCancel($event)"
+        (keydown)="keydown($event)"
+        class="dialog"
+      >
+        <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="close()" />
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+        <cedar-embeddable-term-picker
+          [termTypes]="['class']"
+          [constraintSet]="emptySelection"
+          [selectionMode]="'constraints'"
+          [terminologyBaseUrl]="baseUrl()"
+          [language]="language()"
+          (constraintsSelected)="select($event)"
+          (cancelled)="close()"
+        ></cedar-embeddable-term-picker>
+      </dialog>
     }
   `,
   styles: `
@@ -175,22 +172,16 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       color: var(--cedar-text-muted);
       overflow-wrap: normal;
     }
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: var(--cedar-layer-modal);
-      background: var(--cedar-dialog-backdrop);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: var(--cedar-space-6);
-    }
-    .dialog {
+    dialog.dialog {
       @include patterns.dialog-surface($padding: 0);
-      width: 100%;
-      max-width: 64rem;
-      max-height: 90vh;
+      @include patterns.dialog-placement;
+      box-sizing: border-box;
+      width: min(64rem, calc(100vw - 2 * var(--cedar-space-4)));
+      max-width: none;
       overflow: auto;
+      @media (max-width: 600px) {
+        width: min(64rem, calc(100vw - 2 * var(--cedar-space-2)));
+      }
     }
     [role='alert'] {
       padding: var(--cedar-space-3);
@@ -226,16 +217,24 @@ export class TypesPickerComponent {
     this.closeManual();
   }
   readonly error = signal<string | null>(null);
-  private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   constructor() {
     const destroyRef = inject(DestroyRef);
     void customElements.whenDefined('cedar-embeddable-term-picker').then(() => {
       if (!destroyRef.destroyed) this.available.set(true);
     });
-    effect(() => this.dialog()?.nativeElement.focus());
+    effect(() => {
+      const dialog = this.dialog()?.nativeElement;
+      if (this.opened() && dialog) {
+        if (!dialog.open) dialog.showModal();
+        dialog.focus();
+      }
+    });
     effect(() => {
       if (this.locked()) {
+        const dialog = this.dialog()?.nativeElement;
+        if (dialog?.open) dialog.close();
         this.opened.set(false);
         this.manualOpened.set(false);
       }
@@ -248,8 +247,14 @@ export class TypesPickerComponent {
     this.opened.set(true);
   }
   close(): void {
+    const dialog = this.dialog()?.nativeElement;
+    if (dialog?.open) dialog.close();
     this.opened.set(false);
     this.trigger()?.nativeElement.focus();
+  }
+  onCancel(event: Event): void {
+    event.preventDefault();
+    this.close();
   }
   keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && !event.defaultPrevented) {

@@ -1,7 +1,7 @@
 import { Component, inject, input, output } from '@angular/core';
 import { TemplateService } from '../../core/services/template.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe } from '../../i18n/i18n';
 
 @Component({
   selector: 'app-insertion-actions',

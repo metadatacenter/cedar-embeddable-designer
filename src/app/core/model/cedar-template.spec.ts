@@ -8,12 +8,19 @@
 import {
   JsonSourcePolicy,
   AbstractDynamicChildDeploymentInfo,
+  BiboStatus,
+  BranchOperator,
+  CedarBuilders,
   CedarWriters,
+  ControlledTermBranchBuilder,
   ControlledTermField,
+  ControlledTermOntologyBuilder,
+  Iri,
   TemporalField,
   Template,
+  ValueConstraintDatatype,
 } from 'cedar-model-typescript-library';
-import { Field } from '../models/types';
+import { BranchConstraint, ControlledTermSet, Field } from '../models/types';
 import { FIELD_TYPES } from '../models/types';
 import {
   DesignerTemplate,
@@ -30,6 +37,7 @@ import {
   readField,
   newFieldIdentity,
   readTemplate,
+  readValueConstraint,
   templateToJson,
   templateToYaml,
   toDesignerTemplate,
@@ -199,7 +207,8 @@ describe('field types', () => {
   it.each(paletteTypes)('writes and reads %s back unchanged as YAML', (paletteType) => {
     const state = templateOf(fieldOfType(paletteType));
     const written = templateToJson(buildTemplate(state));
-    const viaYaml = readTemplate(templateToYaml(buildTemplate(state)));
+    const yaml = templateToYaml(buildTemplate(state));
+    const viaYaml = readTemplate(yaml);
 
     expect(templateToJson(viaYaml)).toEqual(written);
   });
@@ -420,10 +429,8 @@ describe('controlled-term constraints', () => {
 
     expect(built.valueConstraints.ontologies).toHaveLength(1);
     expect(built.valueConstraints.ontologies[0].acronym).toBe('DOID');
-    // An acronym is not a URI, and this used to write one into the URI slot: the
-    // JSON said `"uri": "DOID"` while the YAML path derived the real one, so the
-    // same template in the two formats named different things.
-    expect(built.valueConstraints.ontologies[0].uri.getValue()).toBe('https://data.bioontology.org/ontologies/DOID');
+    // A lookup reads the acronym, so a new constraint states no service address and none is derived.
+    expect(built.valueConstraints.ontologies[0].uri?.getValue() ?? null).toBeNull();
   });
 
   it('carries a branch constraint', () => {
@@ -563,6 +570,139 @@ describe('controlled-term constraints', () => {
   });
 });
 
+describe('branch operators and inactive terms', () => {
+  const branch = (operator?: BranchOperator): BranchConstraint => ({
+    sourceType: 'ontology-branch',
+    sourceId: 'DOID',
+    source: 'DOID',
+    branchRootId: 'http://purl.obolibrary.org/obo/DOID_4',
+    branchRootName: 'disease',
+    searchDepth: 2,
+    ...(operator === undefined ? {} : { operator }),
+  });
+  const terms = (set: ControlledTermSet) =>
+    templateOf(field({ type: 'controlledTerms', name: 'F', controlledTermConstraints: set }));
+  const stored = (state: DesignerTemplate) =>
+    (json(state)['properties'] as Record<string, Record<string, Record<string, unknown>>>)['F']['_valueConstraints'];
+  /** The set as the designer has it again after a save in each format. */
+  const reopened = (state: DesignerTemplate) =>
+    [templateToJson(buildTemplate(state)), templateToYaml(buildTemplate(state))].map(
+      (source) => toDesignerTemplate(readTemplate(source)).fields[0].controlledTermConstraints,
+    );
+
+  it.each(['is-a', 'descendant-of', 'descendant-leaf'] as const)(
+    'writes and reads back the %s operator',
+    (operator) => {
+      const state = terms({ constraints: [branch(operator)], actions: [] });
+
+      expect((stored(state)['branches'] as Record<string, unknown>[])[0]['operator']).toBe(operator);
+      for (const set of reopened(state)) {
+        expect(set?.constraints).toEqual([branch(operator)]);
+      }
+    },
+  );
+
+  it('writes a branch that states no operator without one, and reads it back without one', () => {
+    const state = terms({ constraints: [branch()], actions: [] });
+
+    expect((stored(state)['branches'] as Record<string, unknown>[])[0]).not.toHaveProperty('operator');
+    for (const set of reopened(state)) {
+      expect(set?.constraints).toEqual([branch()]);
+      expect(set?.constraints[0]).not.toHaveProperty('operator');
+    }
+  });
+
+  it('writes and reads back a set that admits inactive terms', () => {
+    const state = terms({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+
+    expect(stored(state)['includeInactive']).toBe(true);
+    for (const set of reopened(state)) {
+      expect(set).toEqual({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+    }
+  });
+
+  it.each([undefined, false])('writes nothing for includeInactive %s, and reads it back absent', (includeInactive) => {
+    const state = terms({
+      constraints: [branch()],
+      actions: [],
+      ...(includeInactive === undefined ? {} : { includeInactive }),
+    });
+
+    expect(stored(state)).not.toHaveProperty('includeInactive');
+    for (const set of reopened(state)) {
+      expect(set).not.toHaveProperty('includeInactive');
+    }
+  });
+
+  it('projects both from a published value constraint, and omits them where it states neither', () => {
+    const published = (operator: BranchOperator | null, includeInactive: boolean) => {
+      const builder = CedarBuilders.valueConstraintBuilder()
+        .withAtId('https://repo.metadatacenter.org/value-constraints/70000000-0000-4000-8000-000000000001')
+        .withSchemaName('Diseases')
+        .withSchemaDescription('A disease branch.')
+        .withStatus(BiboStatus.PUBLISHED)
+        .withVersion('1.0.0')
+        .withDatatype(ValueConstraintDatatype.IRI)
+        .addBranch(
+          new ControlledTermBranchBuilder()
+            .withSource('DOID')
+            .withAcronym('DOID')
+            .withName('disease')
+            .withUri(new Iri('http://purl.obolibrary.org/obo/DOID_4'))
+            .withMaxDepth(2)
+            .withOperator(operator)
+            .build(),
+        );
+      if (includeInactive) builder.withIncludeInactive(true);
+      const definition = builder.build();
+      return readValueConstraint(CedarWriters.json().getStrict().getValueConstraintWriter().getAsJsonNode(definition))
+        .controlledTermSet;
+    };
+
+    const stating = published('descendant-leaf', true);
+    expect(stating.includeInactive).toBe(true);
+    expect(stating.constraints[0]).toMatchObject({ sourceType: 'ontology-branch', operator: 'descendant-leaf' });
+
+    const silent = published(null, false);
+    expect(silent).not.toHaveProperty('includeInactive');
+    expect(silent.constraints[0]).not.toHaveProperty('operator');
+  });
+
+  it("projects an ontology operand's service address only where the published value constraint states one", () => {
+    const published = (uri: string | null) => {
+      const ontology = new ControlledTermOntologyBuilder()
+        .withAcronym('DOID')
+        .withName('Human Disease Ontology')
+        .withSourceSystem('bioportal')
+        .withIri(new Iri('http://purl.obolibrary.org/obo/doid.owl'));
+      if (uri !== null) ontology.withUri(new Iri(uri));
+      const definition = CedarBuilders.valueConstraintBuilder()
+        .withAtId('https://repo.metadatacenter.org/value-constraints/70000000-0000-4000-8000-000000000002')
+        .withSchemaName('Diseases')
+        .withSchemaDescription('Every disease.')
+        .withStatus(BiboStatus.PUBLISHED)
+        .withVersion('1.0.0')
+        .withDatatype(ValueConstraintDatatype.IRI)
+        .addOntology(ontology.build())
+        .build();
+      return readValueConstraint(CedarWriters.json().getStrict().getValueConstraintWriter().getAsJsonNode(definition))
+        .controlledTermSet.constraints[0];
+    };
+
+    const authored = published(null);
+    expect(authored).toMatchObject({
+      sourceType: 'ontology',
+      ontologyId: 'DOID',
+      sourceSystem: 'bioportal',
+      iri: 'http://purl.obolibrary.org/obo/doid.owl',
+    });
+    expect(authored).not.toHaveProperty('uri');
+    expect(published('https://data.bioontology.org/ontologies/DOID')).toMatchObject({
+      uri: 'https://data.bioontology.org/ontologies/DOID',
+    });
+  });
+});
+
 describe('identity', () => {
   it('writes the same template the same way twice', () => {
     const state = templateOf(field({ name: 'A' }), field({ id: 2, type: 'number', name: 'B' }));
@@ -607,9 +747,21 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
+  it('marks repeated inline dates in YAML and leaves legacy dates unmarked', () => {
+    for (const legacyTemporal of [undefined, 'ui'] as const) {
+      const built = buildTemplate(
+        templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal })),
+      );
+      const yaml = templateToYaml(built);
+      expect(yaml.includes('temporalRules: true')).toBe(!legacyTemporal);
+      expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(built));
+    }
+  });
+
   it('reads back the YAML it wrote', () => {
     const built = buildTemplate(state);
-    const reread = readTemplate(templateToYaml(built));
+    const yaml = templateToYaml(built);
+    const reread = readTemplate(yaml);
 
     expect(templateToJson(reread)).toEqual(templateToJson(built));
   });
@@ -624,7 +776,8 @@ describe('round trips', () => {
   it('reads the same model from either serialization', () => {
     const built = buildTemplate(state);
     const fromJson = readTemplate(templateToJson(built));
-    const fromYaml = readTemplate(templateToYaml(built));
+    const yaml = templateToYaml(built);
+    const fromYaml = readTemplate(yaml);
 
     expect(templateToJson(fromYaml)).toEqual(templateToJson(fromJson));
   });

@@ -1,6 +1,6 @@
 import { LiveRegionComponent } from '../shared/components/live-region/live-region.component';
 import { JsonSourcePolicy } from '../core/model/cedar-template';
-import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
+import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
@@ -33,6 +33,7 @@ import {
   CedJsonObject,
   CedLanguage,
   CedValidationReport,
+  CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
 import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
@@ -41,9 +42,8 @@ import { Field, FIELD_TYPES } from '../core/models/types';
 import { FieldCardComponent } from '../features/field-card/field-card.component';
 import { FieldTypePickerComponent } from '../features/field-type-picker/field-type-picker.component';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
-import { TranslatePipe } from '@ngx-translate/core';
 import { CedLanguageService } from '../i18n/ced-language.service';
-import { provideCedTranslations } from '../i18n/i18n';
+import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
 
 /** The same field controls CED uses, with one field document and no repository policy. */
 @Component({
@@ -59,7 +59,6 @@ import { provideCedTranslations } from '../i18n/i18n';
   // Each element owns its translation service, and therefore its language.
   providers: [
     ...provideCedTranslations(),
-    CedLanguageService,
     FieldLibraryService,
     TemplateService,
     ChildVersionService,
@@ -141,6 +140,14 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   @Input() set config(value: CedConfig | null) {
     this.configuration.apply(value);
   }
+
+  @Input() set valueConstraintSource(source: CedValueConstraintSource | null) {
+    this.service.valueConstraintSource.set(source);
+  }
+
+  get hasDetachedBindings(): boolean {
+    return this.service.hasDetachedBindings();
+  }
   /**
    * The language the field designer's own text is shown in: `'en'` or `'hu'`.
    *
@@ -221,25 +228,6 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       this.service.validationReport().issues.some((issue) => issue.source === 'draft')
     );
   }
-  readonly captureDraft = (): CedRecoveryDraft => {
-    const draft = this.service.captureDraft();
-    return {
-      ...draft,
-      state: JsonSourcePolicy.stringify({ ...JsonSourcePolicy.parse(draft.state), fieldBaseline: this.baseline() }),
-    };
-  };
-  readonly restoreDraft = (draft: CedRecoveryDraft): void => {
-    if (!draft || typeof draft.state !== 'string') {
-      throw new Error('CEDAR field designer recovery draft is missing state.');
-    }
-    const { fieldBaseline } = JsonSourcePolicy.parse(draft.state);
-    if (typeof fieldBaseline !== 'string') {
-      throw new Error('CEDAR field designer recovery draft is missing field baseline.');
-    }
-    this.service.restoreDraft(draft);
-    this.baseline.set(fieldBaseline);
-    this.choosingType.set(false);
-  };
   @Input() set validationFindings(findings: CedHostFinding[]) {
     this.service.setHostFindings(findings);
   }

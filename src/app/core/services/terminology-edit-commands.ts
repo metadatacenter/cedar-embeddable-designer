@@ -12,7 +12,8 @@ type Outcome = 'applied' | 'rejected' | 'stale' | 'needs-clear';
 const KINDS: readonly string[] = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
 
 /**
- * Whether a set holds the same constraints and actions as the field's.
+ * Whether a set holds the same constraints and actions as the field's, and admits inactive terms
+ * exactly when the field's does.
  *
  * Constraints of different kinds are stored apart, so their order across kinds says nothing. The
  * reader lists a field's ontologies first and the dialog lists its branches first, so compared as
@@ -23,7 +24,11 @@ function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | un
   if (current === undefined) return false;
   const rank = (kind: string) => (KINDS.includes(kind) ? KINDS.indexOf(kind) : KINDS.length);
   const grouped = (of: ControlledTermSet) =>
-    JSON.stringify([[...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)), of.actions]);
+    JSON.stringify([
+      [...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)),
+      of.actions,
+      of.includeInactive === true,
+    ]);
   return grouped(set) === grouped(current);
 }
 export interface TerminologyEdit {
@@ -53,6 +58,31 @@ export class TerminologyEditCommands {
         ? { changes: { defaultValue: { kind: 'iri' as const, ...selected }, importedChoiceDefault: undefined } }
         : { error: this.language.t('defaultValue.termNotPermitted') };
     });
+  }
+
+  /**
+   * Whether a controlled-term field's default term stays permitted under the constraints a binding to a
+   * published value constraint gives the field. The policy is the one a change of constraints follows:
+   * a refusal blocks the default, while an unavailable or unconfigured terminology server does not. A
+   * composed constraint is `unconfirmed` without a request, since its term set leaves out the
+   * references, intersections and exclusions that decide membership.
+   */
+  async boundDefaultVerdict(
+    field: Field,
+    composed: boolean,
+    signal: AbortSignal,
+  ): Promise<'permitted' | 'refused' | 'unconfirmed'> {
+    const value = field.defaultValue;
+    if (value.kind !== 'iri') return 'permitted';
+    if (composed) return 'unconfirmed';
+    if (!field.controlledTermConstraints?.constraints.length) return 'refused';
+    const allowed = await this.terminology.allowsDefault(
+      fieldToJson({ ...field, defaultValue: { kind: 'none' }, importedChoiceDefault: undefined }),
+      value.iri,
+      value.label ?? value.iri,
+      signal,
+    );
+    return allowed ? 'permitted' : 'refused';
   }
 
   changeConstraints(id: number, constraints: ControlledTermSet): TerminologyEdit {

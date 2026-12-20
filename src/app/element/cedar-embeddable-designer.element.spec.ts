@@ -369,10 +369,7 @@ describe('CedarEmbeddableDesignerElementComponent', () => {
       element.templateChange.subscribe((artifact) => events.push(JsonSourcePolicy.stringify(artifact)));
       await fixture.whenStable();
       expect(events.at(-1)).toBe(expected);
-      const draft = element.captureDraft();
       element.loadArtifact(element.currentArtifact);
-      expect(JsonSourcePolicy.stringify(element.currentArtifact)).toBe(expected);
-      element.restoreDraft(draft);
       expect(JsonSourcePolicy.stringify(element.currentArtifact)).toBe(expected);
     });
 

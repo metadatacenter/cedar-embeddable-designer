@@ -12,7 +12,7 @@ test('numeric constraints reject invalid drafts and preserve saved settings unti
   await page.evaluate((artifact) => {
     (document.querySelector('cedar-embeddable-designer') as HTMLElement & { artifact: object }).artifact = artifact;
   }, source);
-  const panel = await openSettings(card, 'Constraints');
+  const panel = await openSettings(card, 'Constraint');
   const minimum = panel.getByLabel('Minimum value', { exact: true });
   const maximum = panel.getByLabel('Maximum value', { exact: true });
   const error = panel.getByRole('alert');
@@ -79,7 +79,7 @@ test('long bounds and defaults retain digits beyond JavaScript safe integers', a
   await page.evaluate((artifact) => {
     (document.querySelector('cedar-embeddable-designer') as HTMLElement & { artifact: object }).artifact = artifact;
   }, source);
-  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraints');
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
   await panel.getByLabel('Minimum value', { exact: true }).fill('9223372036854775806');
   await panel.getByLabel('Maximum value', { exact: true }).fill('9223372036854775807');
   await expect(panel.getByRole('alert')).toHaveCount(0);

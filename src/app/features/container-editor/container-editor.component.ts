@@ -18,7 +18,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TranslatePipe } from '@ngx-translate/core';
+import { Message } from '../../i18n/messages';
+import { TranslatePipe } from '../../i18n/i18n';
 import { CountKeyPipe } from '../../i18n/count-key.pipe';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { TemplateService } from '../../core/services/template.service';
@@ -227,11 +228,10 @@ export class ContainerEditorComponent {
   }
 
   /** The collapse button's name, which falls back to the kind of container while it has no name. */
-  readonly toggleLabel = computed(() => {
+  readonly toggleLabel = computed<Message>(() => {
     const collapsed = this.collapsed();
     const name = this.shownName();
-    if (!name.trim())
-      return { key: UNNAMED_TOGGLE[collapsed ? 'expand' : 'collapse'][this.container().kind], params: {} };
+    if (!name.trim()) return { key: UNNAMED_TOGGLE[collapsed ? 'expand' : 'collapse'][this.container().kind] };
     return { key: collapsed ? 'common.expandNamed' : 'common.collapseNamed', params: { name } };
   });
 

@@ -214,7 +214,7 @@
   },
   "controlledTerms": {
     "constraints": "Kontrollált fogalmakra vonatkozó megkötések",
-    "chooseConstraint": "Válasszon szókészlet-megkötést",
+    "chooseConstraint": "Válasszon megkötést",
     "previewUnavailable": "A megkötés előnézetéhez a mezőszerkesztő szükséges.",
     "edit": "Kontrollált fogalmakra vonatkozó megkötések kiválasztása",
     "editButton": "Kiválasztás",
@@ -230,8 +230,9 @@
     "applyFailed": "A megkötéseket nem sikerült alkalmazni."
   },
   "defaultValue": {
+    "boolean": { "none": "Nincs alapértelmezés", "yes": "Igaz", "no": "Hamis" },
     "label": "Alapértelmezett érték",
-    "constraintFirst": "Az alapértelmezés megadása előtt válasszon szókészlet-megkötést.",
+    "constraintFirst": "Az alapértelmezés megadása előtt válasszon megkötést.",
     "pickerUnavailable": "A fogalomválasztó nem érhető el.",
     "editTerm": "Alapértelmezett fogalom kiválasztása",
     "edit": "Kiválasztás",
@@ -329,6 +330,8 @@
       "containsElements": "Ez a sablon elemeket tartalmaz ({{names}}). Az elemek szerkesztése még nem támogatott, ezért a beágyazott tartalom elvesztésének elkerülése érdekében a sablon nem nyílt meg.",
       "fieldNeedsName": "A meződefiníciónak nevet kell adni.",
       "missingChild": "A hiányzó „{{name}}” gyermekelem nem nyitható meg.",
+      "missingBinding": "A(z) „{{name}}” értékkorlátozását szerkesztés előtt fel kell oldani.",
+      "boundType": "A(z) „{{name}}” típusa nem módosítható, amíg a(z) {{id}} értékkorlátozáshoz kapcsolódik.",
       "unsupportedChild": "A nem támogatott „{{name}}” gyermekelem nem nyitható meg.",
       "notContainer": "Nyisson meg egy CEDAR-sablont vagy -elemdokumentumot."
     },
@@ -373,6 +376,26 @@
     "chooseType": "Mezőtípus kiválasztása"
   },
   "fieldSettings": {
+    "duration": {
+      "coarsestGranularity": "Legnagyobb időegység",
+      "finestGranularity": "Legkisebb időegység",
+      "unrestricted": "Korlátlan",
+      "minValue": "Minimális időtartam",
+      "maxValue": "Maximális időtartam",
+      "sign": "Előjel",
+      "negative": "Negatív",
+      "year": "Évek",
+      "month": "Hónapok",
+      "day": "Napok",
+      "hour": "Órák",
+      "minute": "Percek",
+      "second": "Másodpercek",
+      "invalid": "Egész számot adjon meg, kivéve ha a tört másodperc megengedett.",
+      "below": "Az alapérték kisebb a minimumnál.",
+      "above": "Az alapérték meghaladja a maximumot.",
+      "incomparable": "Az alapérték nem hasonlítható össze az időtartam korlátjával.",
+      "inexact": "Az érték nem fejezhető ki a kiválasztott egységekkel."
+    },
     "label": "Mező beállításai",
     "expand": "Mező beállításainak kinyitása",
     "collapse": "Mező beállításainak összecsukása",
@@ -392,14 +415,14 @@
     },
     "temporal": {
       "type": "Időbeli típus",
-      "precision": "Pontosság",
+      "precision": "Részletesség",
       "granularity": {
-        "year": "év",
-        "month": "hónap",
-        "day": "nap",
-        "hour": "óra",
-        "minute": "perc",
-        "second": "másodperc",
+        "year": "Év",
+        "month": "Hónap",
+        "day": "Nap",
+        "hour": "Óra",
+        "minute": "Perc",
+        "second": "Másodperc",
         "decimalSecond": "Tört másodperc"
       },
       "timeFormat": "Időformátum",
@@ -452,6 +475,8 @@
       "label": "Többválasztós lista",
       "preview": "Több elem választása a listából"
     },
+    "boolean": { "label": "Logikai", "preview": "Igaz / Hamis" },
+    "duration": { "label": "Időtartam", "preview": "1 nap, 2 óra" },
     "date": {
       "label": "Dátum",
       "preview": "Dátum"
@@ -698,7 +723,7 @@
   "tabs": {
     "configuration": "Konfiguráció",
     "display": "Megjelenítés",
-    "constraints": "Megkötések",
+    "constraints": "Megkötés",
     "content": "Tartalom",
     "annotations": "Annotációk",
     "fieldMetadata": "Metaadatok",
@@ -816,5 +841,61 @@
       "confirm": "Csere"
     },
     "hostArtifact": "A gazdaoldal nem összetevőt adott vissza."
+  },
+  "valueConstraint": {
+    "versionBadge": "Verzió: {{version}}"
+  },
+  "valueConstraintBinding": {
+    "cardLabel": "Értékmegkötés",
+    "datatypeFamily": "Értékmegkötés típusa",
+    "families": {
+      "iri": "Ellenőrzött fogalom",
+      "text": "Szöveg",
+      "numeric": "Szám",
+      "temporal": "Időadat",
+      "duration": "Időtartam",
+      "boolean": "Logikai"
+    },
+    "sharedConstraint": "Megosztott értékmegkötés",
+    "privateConstraint": "Privát értékmegkötés",
+    "open": "Megnyitás",
+    "openTitle": "Az értékmegkötés megnyitása",
+    "rulesLabel": "Az értékmegkötés szabályai",
+    "rules": {
+      "type": "Típus",
+      "timezone": "Időzóna",
+      "included": "Megadva"
+    },
+    "changeVersion": "Verzió váltása…",
+    "detach": "Leválasztás",
+    "usePublished": "Közzétett értékmegkötés használata…",
+    "detachConfirmTitle": "Értékmegkötés leválasztásának megerősítése",
+    "detachConfirmBody": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? A jelenlegi szabályok szerkeszthető helyi szabályként maradnak meg.",
+    "detachConfirmAction": "Kötés leválasztása",
+    "cancel": "Mégse",
+    "close": "Bezárás",
+    "pickerTitle": "Közzétett értékmegkötés kiválasztása",
+    "searchLabel": "Közzétett értékmegkötések keresése",
+    "searchPlaceholder": "Értékmegkötések keresése név alapján",
+    "loading": "Betöltés…",
+    "bind": "Kötés",
+    "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
+    "loadMore": "Továbbiak betöltése",
+    "versionsTitle": "Közzétett verzió kiválasztása",
+    "currentVersion": "Aktuális",
+    "useVersion": "Verzió használata",
+    "noVersions": "Nincs elérhető közzétett verzió.",
+    "incompatibleDefault": "A mező jelenlegi alapértelmezett értéke nem érvényes a(z) {{name}} szabályai szerint. Törli az alapértelmezett értéket a kötéshez?",
+    "clearDefaultAndBind": "Alapértelmezett törlése és kötés",
+    "checkingDefault": "Az alapértelmezett érték ellenőrzése az értékmegkötés alapján…",
+    "unconfirmedDefault": "A tervező nem tudja megerősíteni, hogy a(z) {{name}} megengedi a mező jelenlegi alapértelmezett fogalmát. Törli az alapértelmezett értéket a kötéshez?",
+    "errors": {
+      "searchFailed": "Az értékmegkötések keresése sikertelen.",
+      "loadFailed": "A kiválasztott értékmegkötés betöltése sikertelen.",
+      "versionsFailed": "Az értékmegkötés verzióinak betöltése sikertelen.",
+      "invalidArtifact": "A kiválasztott elem nem érvényes értékmegkötés.",
+      "publishedRequired": "Mezőhöz csak közzétett értékmegkötés köthető.",
+      "incompatibleType": "Ez az értékmegkötés-típus nem kompatibilis ezzel a mezővel."
+    }
   }
 }

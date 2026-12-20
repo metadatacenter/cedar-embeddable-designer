@@ -19,9 +19,12 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const siblings = [
   {
-    name: 'cedar-embeddable-term-picker',
-    from: resolve(root, '../cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js'),
-    built: 'npm --prefix ../cedar-embeddable-term-picker run dist',
+    name: 'cedar-embeddable-value-constraint-designer',
+    from: resolve(
+      root,
+      '../cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js',
+    ),
+    built: 'npm --prefix ../cedar-embeddable-value-constraint-designer run dist',
   },
   {
     name: 'cedar-embeddable-editor',

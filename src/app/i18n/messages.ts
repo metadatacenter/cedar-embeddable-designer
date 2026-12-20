@@ -3,8 +3,8 @@
  *
  * The model code throws and returns messages identified by translation keys, and it is
  * also loaded outside Angular, by the browser suite's Node process among others. This
- * module therefore imports nothing but the two language maps. The Angular providers
- * that serve the same maps to the translate pipe are in `i18n.ts`.
+ * module therefore imports nothing but the two language maps. The Angular pipe
+ * that renders these messages is in `i18n.ts`.
  */
 import en from '../../assets/i18n/en.json';
 import hu from '../../assets/i18n/hu.json';
@@ -90,8 +90,7 @@ export function renderParams(
 /**
  * A key rendered from the bundled map of one language.
  *
- * The interpolation is the one `@ngx-translate/core`'s default parser performs, so a key
- * rendered here and a key rendered through the translate pipe read the same.
+ * Templates and model messages use the same fallback and interpolation rules.
  */
 export function translateIn(language: CedLanguage, key: string, params?: MessageParams): string {
   let node: unknown = TRANSLATIONS[language];

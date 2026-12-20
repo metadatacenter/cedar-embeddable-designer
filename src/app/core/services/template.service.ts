@@ -13,9 +13,8 @@ import {
   CedHostFinding,
   CedJsonObject,
   CedValidationIssue,
-  CedRecoveryDraft,
+  CedValueConstraintSource,
 } from '../../ced-public-api';
-import { recoveryDocument } from '../model/recovery-document';
 import { hostFindings } from '../model/host-findings';
 import { retainSessionIds } from '../model/retain-session-ids';
 import { EditorSession } from './editor-session';
@@ -24,7 +23,6 @@ import { TerminologyEditCommands } from './terminology-edit-commands';
 import {
   containerFromFlat,
   newNodeId,
-  reserveNodeIds,
   ContainerDraft,
   ChildNode,
   ElementNode,
@@ -47,11 +45,15 @@ import { Injectable, signal, computed, inject, effect, DestroyRef } from '@angul
 import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
+  defaultValueError,
+  isDraftCompatibleWithFieldType,
+  materializeValueConstraintToFieldPatch,
   newElementIdentifier,
   newFieldIdentity,
   newTemplateIdentifier,
   readContainer,
   readField,
+  readValueConstraint,
   buildContainer,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
@@ -61,6 +63,16 @@ import {
 } from '../model/cedar-template';
 
 export { FIELD_TYPES } from '../models/types';
+
+type BindFailure = {
+  ok: false;
+  reason: 'locked' | 'invalid' | 'incompatible-type' | 'incompatible-default';
+  message: string;
+  /** An incompatible default the bound constraint could not be asked about, rather than one it refused. */
+  unconfirmed?: true;
+};
+/** What binding a field to a published value constraint did, or why it did nothing. */
+export type BindOutcome = { ok: true } | BindFailure;
 
 /** A control that should take focus once it renders: a child's card, or a container's Add field. */
 export type FocusRequest =
@@ -973,6 +985,25 @@ export class TemplateService {
     if (!this.access.readOnly() && !parentOf(this.session.document(), id)) return this.i18n.t('errors.elementMissing');
     if (!this.access.canChange(id, Object.keys(changes))) return this.i18n.t('errors.publishedReadOnly');
     const current = this.fieldsFor(id)().find((field) => field.id === id);
+    if (current?.valueConstraintBinding) {
+      const next = changes.temporal;
+      const previous = current.temporal;
+      if (
+        'valueConstraintBinding' in changes ||
+        'legacyTemporal' in changes ||
+        'textConstraints' in changes ||
+        'numeric' in changes ||
+        'controlledTermConstraints' in changes ||
+        'duration' in changes ||
+        (changes.type !== undefined && changes.type !== current.type) ||
+        ('temporal' in changes &&
+          (!next ||
+            next.type !== previous?.type ||
+            (!current.legacyTemporal &&
+              (next.granularity !== previous.granularity || next.timezoneEnabled !== previous.timezoneEnabled))))
+      )
+        return this.i18n.t('errors.publishedReadOnly');
+    }
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))
       return this.i18n.t('errors.pageBreakPlacement');
     const { setting, tab } = fieldSetting(changes);
@@ -1004,7 +1035,7 @@ export class TemplateService {
   }
 
   updateControlledTermConstraints(id: number, constraints: ControlledTermSet) {
-    if (!this.validation.canEdit(id)) return;
+    if (!this.validation.canEdit(id) || this.fieldOf(id)?.valueConstraintBinding) return;
     const owned = JsonSourcePolicy.clone(constraints);
     this.fieldsFor(id).update((prev) =>
       prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),
@@ -1073,102 +1104,8 @@ export class TemplateService {
     this.showPicker.set(null);
     this.session.replace(document);
     this.collapsedElements.set(new Set());
+    this.hasDetachedBindings.set(false);
     this.markSaved();
-  }
-
-  captureDraft(): CedRecoveryDraft {
-    return {
-      format: 'cedar-designer-draft',
-      version: 1,
-      kind: this.fieldDocumentMode() ? 'field' : this.session.document().kind,
-      state: JsonSourcePolicy.stringify({
-        document: this.session.document(),
-        validation: this.validation.captureRecovery(),
-        baseline: this.savedState(),
-        identifier: this.mintedIdentifier(),
-        automaticKeys: [...this.automaticKeys].filter((id) => !!parentOf(this.document(), id)),
-        linkedNames: [...this.linkedNames].filter((id) => !!parentOf(this.document(), id)),
-        linkedDescriptions: [...this.linkedDescriptions].filter((id) => !!parentOf(this.document(), id)),
-        superseded: this.validation.supersededShapes(),
-      }),
-    };
-  }
-  restoreDraft(draft: CedRecoveryDraft): void {
-    if (
-      draft?.format !== 'cedar-designer-draft' ||
-      draft.version !== 1 ||
-      !['template', 'element', 'field'].includes(draft.kind) ||
-      (draft.kind === 'field') !== this.fieldDocumentMode()
-    )
-      throw new Error();
-    const parsed = JsonSourcePolicy.parse(draft.state) as unknown as {
-      document: unknown;
-      baseline: unknown;
-      identifier: unknown;
-      automaticKeys: unknown;
-      linkedNames?: unknown;
-      linkedDescriptions?: unknown;
-      superseded?: unknown;
-      validation: Parameters<ValidationCoordinator['restoreRecovery']>[0];
-    };
-    const { document, maximumId } = recoveryDocument(parsed.document);
-    if (
-      (draft.kind !== 'field' && draft.kind !== document.kind) ||
-      typeof parsed.baseline !== 'string' ||
-      typeof parsed.identifier !== 'string' ||
-      (draft.kind === 'field' &&
-        (document.children.length > 1 || document.children.some((node) => node.kind !== 'field')))
-    )
-      throw new Error();
-    const childIds = (ids: unknown): ids is number[] =>
-      Array.isArray(ids) &&
-      ids.every((id: unknown) => typeof id === 'number' && Number.isSafeInteger(id) && !!parentOf(document, id));
-    // A draft written before names and descriptions were linked lists neither, and restores with none linked.
-    const linkedNames = parsed.linkedNames ?? [];
-    const linkedDescriptions = parsed.linkedDescriptions ?? [];
-    const superseded = parsed.superseded ?? [];
-    if (
-      !childIds(parsed.automaticKeys) ||
-      !childIds(linkedNames) ||
-      !childIds(linkedDescriptions) ||
-      !Array.isArray(superseded)
-    )
-      throw new Error();
-    // Validate in a detached session. Invalid author input is allowed; malformed state is not.
-    const candidate = new EditorSession(document);
-    candidate.access.fieldDocument.set(this.fieldDocumentMode());
-    const validation = new ValidationCoordinator(candidate, this.i18n.t);
-    try {
-      validation.restoreRecovery(parsed.validation);
-      validation.report();
-    } finally {
-      validation.dispose();
-    }
-    reserveNodeIds(maximumId);
-    this.validation.reset();
-    this.validation.withoutEagerEvaluation(() => this.session.replace(document));
-    this.validation.restoreRecovery(parsed.validation);
-    this.validation.recordSuperseded(
-      JsonSourcePolicy.clone(superseded) as ReturnType<ValidationCoordinator['supersededShapes']>,
-    );
-    this.savedDocument = null;
-    this.savedState.set(parsed.baseline);
-    this.mintedIdentifier.set(parsed.identifier);
-    this.automaticKeys.clear();
-    for (const id of parsed.automaticKeys) this.automaticKeys.add(id);
-    this.linkedNames.clear();
-    for (const id of linkedNames) this.linkedNames.add(id);
-    this.linkedDescriptions.clear();
-    for (const id of linkedDescriptions) this.linkedDescriptions.add(id);
-    this.loadError.set(null);
-    this.loadRevision.update((rev) => rev + 1);
-    this.hostReport.set(null);
-    this.nameFocusRequest.set(null);
-    this.childPicker.set(null);
-    this.validationTarget.set(null);
-    this.showPicker.set(null);
-    this.selectedField.set(null);
-    this.collapsedElements.set(new Set());
   }
 
   /**
@@ -1228,6 +1165,7 @@ export class TemplateService {
    * be written replaces nothing a host could merge, and its document reports why it cannot be saved.
    */
   recordLoaded(source: unknown, projection: () => unknown): void {
+    this.hasDetachedBindings.set(false);
     let shapes: ReturnType<typeof supersededShapes>;
     try {
       shapes = supersededShapes(source, projection());
@@ -1312,6 +1250,125 @@ export class TemplateService {
   }
 
   readonly childSource = signal<CedChildSource | null>(null);
+  readonly valueConstraintSource = signal<CedValueConstraintSource | null>(null);
+  readonly hasDetachedBindings = signal(false);
+
+  /**
+   * Bind a field to the published value constraint `artifact`, replacing its inline rules. A default
+   * the bound rules refuse blocks the binding unless `clearDefault` clears it. A controlled-term default
+   * is checked against the terminology server only by `bindValueConstraintChecked`.
+   */
+  bindValueConstraint(fieldId: number, artifact: CedJsonObject, options?: { clearDefault?: boolean }): BindOutcome {
+    const plan = this.planBinding(fieldId, artifact, options?.clearDefault === true);
+    return plan.ok ? this.commitBinding(fieldId, plan.candidate) : plan;
+  }
+
+  /**
+   * Bind as `bindValueConstraint` does, and first ask whether a controlled-term field's default term is
+   * one the bound constraint admits, as a change of the field's constraints asks. `stale` means the
+   * request was cancelled or the field changed while the answer was pending, and nothing was bound.
+   */
+  async bindValueConstraintChecked(
+    fieldId: number,
+    artifact: CedJsonObject,
+    signal: AbortSignal,
+  ): Promise<BindOutcome | { ok: false; reason: 'stale' }> {
+    const plan = this.planBinding(fieldId, artifact, false);
+    if (!plan.ok) return plan;
+    const { candidate } = plan;
+    if (candidate.type !== 'controlledTerms' || candidate.defaultValue.kind !== 'iri') {
+      return this.commitBinding(fieldId, candidate);
+    }
+    const verdict = await this.terminologyEdits.boundDefaultVerdict(candidate, plan.composed, signal);
+    const current = this.planBinding(fieldId, artifact, false);
+    const unchanged = (field: Field) =>
+      JsonSourcePolicy.stringify([field.defaultValue, field.controlledTermConstraints ?? null]);
+    if (signal.aborted || !current.ok || unchanged(current.candidate) !== unchanged(candidate)) {
+      return { ok: false, reason: 'stale' };
+    }
+    if (verdict === 'refused') {
+      return { ok: false, reason: 'incompatible-default', message: this.i18n.t('defaultValue.termNotPermitted') };
+    }
+    if (verdict === 'unconfirmed') {
+      return {
+        ok: false,
+        reason: 'incompatible-default',
+        unconfirmed: true,
+        message: this.i18n.t('valueConstraintBinding.unconfirmedDefault', { name: plan.name }),
+      };
+    }
+    return this.commitBinding(fieldId, current.candidate);
+  }
+
+  /** The field a binding would produce, or the reason there is none. */
+  private planBinding(
+    fieldId: number,
+    artifact: CedJsonObject,
+    clearDefault: boolean,
+  ): BindFailure | { ok: true; candidate: Field; composed: boolean; name: string } {
+    if (this.definitionLocked(fieldId)) {
+      return { ok: false, reason: 'locked', message: this.i18n.t('errors.publishedReadOnly') };
+    }
+    const field = this.fieldOf(fieldId);
+    if (!field) {
+      return { ok: false, reason: 'invalid', message: this.i18n.t('errors.elementMissing') };
+    }
+    let parsed;
+    try {
+      parsed = readValueConstraint(artifact);
+    } catch {
+      return {
+        ok: false,
+        reason: 'invalid',
+        message: this.i18n.t('valueConstraintBinding.errors.invalidArtifact'),
+      };
+    }
+    if (parsed.status !== 'bibo:published' || !parsed.id || !parsed.version) {
+      return {
+        ok: false,
+        reason: 'invalid',
+        message: this.i18n.t('valueConstraintBinding.errors.publishedRequired'),
+      };
+    }
+    if (!isDraftCompatibleWithFieldType(parsed, field.type)) {
+      return {
+        ok: false,
+        reason: 'incompatible-type',
+        message: this.i18n.t('valueConstraintBinding.errors.incompatibleType'),
+      };
+    }
+    const patch = materializeValueConstraintToFieldPatch(parsed, field);
+    const candidate: Field = {
+      ...field,
+      ...patch,
+      ...(clearDefault ? { defaultValue: { kind: 'none' } as FieldDefaultValue } : {}),
+    };
+    if (!clearDefault && candidate.defaultValue.kind !== 'none') {
+      const defErr = defaultValueError(candidate, candidate.defaultValue, (k, p) => this.i18n.t(k, p));
+      if (defErr) {
+        return { ok: false, reason: 'incompatible-default', message: defErr };
+      }
+    }
+    return { ok: true, candidate, composed: parsed.composed, name: parsed.name };
+  }
+
+  private commitBinding(fieldId: number, candidate: Field): { ok: true } {
+    this.fieldsFor(fieldId).update((prev) => prev.map((f) => (f.id === fieldId ? candidate : f)));
+    this.hostReport.set(null);
+    return { ok: true };
+  }
+
+  detachValueConstraint(fieldId: number): boolean {
+    if (this.definitionLocked(fieldId)) return false;
+    const field = this.fieldOf(fieldId);
+    if (!field?.valueConstraintBinding) return false;
+    this.fieldsFor(fieldId).update((prev) =>
+      prev.map((f) => (f.id === fieldId ? { ...f, valueConstraintBinding: undefined } : f)),
+    );
+    this.hasDetachedBindings.set(true);
+    this.hostReport.set(null);
+    return true;
+  }
   readonly childPicker = signal<{ targetId: number; position: number; type?: 'field' | 'element' } | null>(null);
   openChildPicker(
     targetId = this.session.active().id,

@@ -1,5 +1,5 @@
 import { JsonSourcePolicy } from '../core/model/cedar-template';
-import type { CedHostFinding, CedLoadOptions, CedRecoveryDraft } from '../ced-public-api';
+import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
   booleanAttribute,
@@ -28,6 +28,7 @@ import {
   CedPreferences,
   CedPreferencesInput,
   CedValidationReport,
+  CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
@@ -55,7 +56,6 @@ import { provideCedTranslations } from '../i18n/i18n';
   // so that each element owns its language.
   providers: [
     ...provideCedTranslations(),
-    CedLanguageService,
     FieldLibraryService,
     TemplateService,
     ChildVersionService,
@@ -137,6 +137,15 @@ export class CedarEmbeddableDesignerElementComponent {
     this.service.childPicker.set(null);
   }
 
+  @Input()
+  set valueConstraintSource(source: CedValueConstraintSource | null) {
+    this.service.valueConstraintSource.set(source);
+  }
+
+  get hasDetachedBindings(): boolean {
+    return this.service.hasDetachedBindings();
+  }
+
   /**
    * The designer's configuration, which takes one assignment and keeps it.
    *
@@ -184,8 +193,6 @@ export class CedarEmbeddableDesignerElementComponent {
   readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
     this.service.loadTemplate(source, options?.preserveView);
   readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
-  readonly captureDraft = (): CedRecoveryDraft => this.service.captureDraft();
-  readonly restoreDraft = (draft: CedRecoveryDraft): void => this.service.restoreDraft(draft);
   get isDirty(): boolean {
     return this.service.isDirty() || this.service.validationReport().issues.some((issue) => issue.source === 'draft');
   }
