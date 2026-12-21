@@ -36,9 +36,14 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // Hungarian text (~7.6 KB raw). Angular's initial total measured 2,109,965 bytes before the change,
 // 5,035 under the ceiling, and 2,117,536 after it; the shipped standalone bundle measured 2,116,650.
 // Both raw ceilings rise by 8,000 bytes, which leaves the headroom about where it was before.
+// 2026-12-21: composed coded value-constraint bindings (values/exclude/intersection/reference
+// projection, transitive reference resolution, read/write, composed rule summary and detach text,
+// with en/hu translations) add ~6.7 KB raw. Measured 2,123,818 raw / 529,815 gzip-9 standalone
+// and 2,001,178 raw / 436,536 gzip-9 host-fonts. Both raw ceilings rise by 8,000 bytes (and both
+// Angular initial budgets move with them), preserving ~7 KB of raw headroom.
 const LIMITS = {
-  [OUT]: { raw: 2_123_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_001_000, gzip: 445_000 },
+  [OUT]: { raw: 2_131_000, gzip: 538_000 },
+  [HOST_FONTS_OUT]: { raw: 2_009_000, gzip: 445_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

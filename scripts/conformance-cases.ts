@@ -146,6 +146,63 @@ export async function cases(): Promise<Case[]> {
       await inspect(`parameter:element:${type}:${name}:depth=2`, holding(definition, 'element', 2));
     if (!placement) await inspect(`parameter:standalone:${type}:${name}`, holding(definition, 'template', 0), true);
   }
+  // A bound controlled-term field carrying composed rules (`values`, `exclude`, `includeInactive`
+  // and a resolved `reference` snapshot) must pass Java validator, Java reader and strict TS reader.
+  const composedField: Field = {
+    ...field('controlledTerms'),
+    valueConstraintBinding: {
+      id: 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
+      version: '1.0.0',
+      fieldType: 'controlledTerms',
+    },
+    controlledTermConstraints: {
+      constraints: [],
+      actions: [],
+      includeInactive: true,
+      composed: {
+        values: [
+          {
+            type: 'branch',
+            sourceAcronym: 'DOID',
+            sourceName: 'Human Disease Ontology',
+            termBaseIri: 'http://purl.obolibrary.org/obo/DOID_4',
+            termBaseLabel: 'disease',
+            termMaxDepth: 1,
+            operator: 'descendant-of',
+          },
+          {
+            type: 'reference',
+            id: 'https://repo.metadatacenter.org/value-constraints/22222222-2222-4222-8222-222222222222',
+            version: '1.0.0',
+            resolved: {
+              includeInactive: false,
+              values: [
+                {
+                  type: 'class',
+                  sourceAcronym: 'DOID',
+                  termIri: 'http://purl.obolibrary.org/obo/DOID_162',
+                  termType: 'class',
+                  termLabel: 'cancer',
+                },
+              ],
+            },
+          },
+        ],
+        exclude: [
+          {
+            type: 'class',
+            sourceAcronym: 'DOID',
+            termIri: 'http://purl.obolibrary.org/obo/DOID_7',
+            termType: 'class',
+            termLabel: 'disease of anatomical entity',
+          },
+        ],
+      },
+    },
+  };
+  await inspect('bound-composed-controlled-term:standalone', holding(composedField, 'template', 0), true);
+  await inspect('bound-composed-controlled-term:template', holding(composedField, 'template', 0), false);
+
   // A picker must add distinct constraints: Java requires uniqueItems on controlled-term classes.
   const terms = document('controlledTerms', 'template', 0, false);
   const termField = terms.children[0];

@@ -37,7 +37,7 @@
 } @else if (available() || allowsControlledTerms()) {
   <div class="default-value-row">
     @if (allowsControlledTerms()) {
-      @if (field().controlledTermConstraints?.constraints?.length) {
+      @if (hasConstraints()) {
         <input
           class="default-value-control controlled-default"
           spellcheck="false"
@@ -61,9 +61,9 @@
     }
     @if (allowsControlledTerms()) {
       <div class="default-value-actions">
-        @if (field().controlledTermConstraints?.constraints?.length && (!pickerAvailable() || !terminologyBaseUrl())) {
+        @if (hasConstraints() && (!pickerAvailable() || !terminologyBaseUrl())) {
           <p role="status" class="default-help">{{ 'defaultValue.pickerUnavailable' | translate }}</p>
-        } @else if (field().controlledTermConstraints?.constraints?.length) {
+        } @else if (hasConstraints()) {
           <button
             #editTermButton
             type="button"
@@ -101,7 +101,7 @@
                   [terminologyBaseUrl]="terminologyBaseUrl()"
                   [language]="language()"
                   [selectionMode]="'term'"
-                  [fieldConstraints]="field().controlledTermConstraints"
+                  [fieldConstraints]="pickerFieldConstraints()"
                   [sources]="pickerSources()"
                   (selected)="selectTerm($event)"
                   (cancelled)="dismissPicker()"

@@ -28,6 +28,7 @@ function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | un
       [...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)),
       of.actions,
       of.includeInactive === true,
+      of.composed ?? null,
     ]);
   return grouped(set) === grouped(current);
 }
@@ -62,20 +63,17 @@ export class TerminologyEditCommands {
 
   /**
    * Whether a controlled-term field's default term stays permitted under the constraints a binding to a
-   * published value constraint gives the field. The policy is the one a change of constraints follows:
-   * a refusal blocks the default, while an unavailable or unconfigured terminology server does not. A
-   * composed constraint is `unconfirmed` without a request, since its term set leaves out the
-   * references, intersections and exclusions that decide membership.
+   * published value constraint gives the field (flat or composed). The policy is the one a change of
+   * constraints follows: a refusal blocks the default, while an unavailable or unconfigured terminology
+   * server does not.
    */
-  async boundDefaultVerdict(
-    field: Field,
-    composed: boolean,
-    signal: AbortSignal,
-  ): Promise<'permitted' | 'refused' | 'unconfirmed'> {
+  async boundDefaultVerdict(field: Field, signal: AbortSignal): Promise<'permitted' | 'refused'> {
     const value = field.defaultValue;
     if (value.kind !== 'iri') return 'permitted';
-    if (composed) return 'unconfirmed';
-    if (!field.controlledTermConstraints?.constraints.length) return 'refused';
+    const hasRules =
+      Boolean(field.controlledTermConstraints?.constraints.length) ||
+      Boolean(field.controlledTermConstraints?.composed?.values.length);
+    if (!hasRules) return 'refused';
     const allowed = await this.terminology.allowsDefault(
       fieldToJson({ ...field, defaultValue: { kind: 'none' }, importedChoiceDefault: undefined }),
       value.iri,

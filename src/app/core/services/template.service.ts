@@ -47,6 +47,7 @@ import { PreferencesService } from './preferences.service';
 import {
   defaultValueError,
   isDraftCompatibleWithFieldType,
+  isValueConstraintResolutionError,
   materializeValueConstraintToFieldPatch,
   newElementIdentifier,
   newFieldIdentity,
@@ -54,6 +55,7 @@ import {
   readContainer,
   readField,
   readValueConstraint,
+  referencedValueConstraintsOf,
   buildContainer,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
@@ -68,8 +70,8 @@ type BindFailure = {
   ok: false;
   reason: 'locked' | 'invalid' | 'incompatible-type' | 'incompatible-default';
   message: string;
-  /** An incompatible default the bound constraint could not be asked about, rather than one it refused. */
-  unconfirmed?: true;
+  /** Resolved referenced value constraints retained when waiting to clear an incompatible default. */
+  referencedArtifacts?: readonly CedJsonObject[];
 };
 /** What binding a field to a published value constraint did, or why it did nothing. */
 export type BindOutcome = { ok: true } | BindFailure;
@@ -1258,54 +1260,68 @@ export class TemplateService {
    * the bound rules refuse blocks the binding unless `clearDefault` clears it. A controlled-term default
    * is checked against the terminology server only by `bindValueConstraintChecked`.
    */
-  bindValueConstraint(fieldId: number, artifact: CedJsonObject, options?: { clearDefault?: boolean }): BindOutcome {
-    const plan = this.planBinding(fieldId, artifact, options?.clearDefault === true);
+  bindValueConstraint(
+    fieldId: number,
+    artifact: CedJsonObject,
+    options?: { clearDefault?: boolean; referencedArtifacts?: readonly CedJsonObject[] },
+  ): BindOutcome {
+    const plan = this.planBinding(fieldId, artifact, options?.clearDefault === true, options?.referencedArtifacts);
     return plan.ok ? this.commitBinding(fieldId, plan.candidate) : plan;
   }
 
   /**
-   * Bind as `bindValueConstraint` does, and first ask whether a controlled-term field's default term is
-   * one the bound constraint admits, as a change of the field's constraints asks. `stale` means the
-   * request was cancelled or the field changed while the answer was pending, and nothing was bound.
+   * Bind as `bindValueConstraint` does, loading any transitive referenced value constraints from the
+   * host source and first asking whether a controlled-term field's default term is permitted. `stale`
+   * means the request was cancelled or the field changed while the answer was pending.
    */
   async bindValueConstraintChecked(
     fieldId: number,
     artifact: CedJsonObject,
     signal: AbortSignal,
   ): Promise<BindOutcome | { ok: false; reason: 'stale' }> {
-    const plan = this.planBinding(fieldId, artifact, false);
+    const preflight = this.validateBindingTarget(fieldId, artifact);
+    if (!preflight.ok) return preflight;
+    let referencedArtifacts: CedJsonObject[] = [];
+    const initialRefs = referencedValueConstraintsOf(artifact);
+    if (initialRefs.length > 0) {
+      const refs = await this.loadReferencedValueConstraints(
+        initialRefs,
+        preflight.parsed.id!,
+        preflight.parsed.version!,
+        signal,
+      );
+      if (!refs.ok) return refs;
+      referencedArtifacts = refs.artifacts;
+    }
+    const plan = this.planBinding(fieldId, artifact, false, referencedArtifacts);
     if (!plan.ok) return plan;
     const { candidate } = plan;
     if (candidate.type !== 'controlledTerms' || candidate.defaultValue.kind !== 'iri') {
       return this.commitBinding(fieldId, candidate);
     }
-    const verdict = await this.terminologyEdits.boundDefaultVerdict(candidate, plan.composed, signal);
-    const current = this.planBinding(fieldId, artifact, false);
+    const verdict = await this.terminologyEdits.boundDefaultVerdict(candidate, signal);
+    const current = this.planBinding(fieldId, artifact, false, referencedArtifacts);
     const unchanged = (field: Field) =>
       JsonSourcePolicy.stringify([field.defaultValue, field.controlledTermConstraints ?? null]);
     if (signal.aborted || !current.ok || unchanged(current.candidate) !== unchanged(candidate)) {
       return { ok: false, reason: 'stale' };
     }
     if (verdict === 'refused') {
-      return { ok: false, reason: 'incompatible-default', message: this.i18n.t('defaultValue.termNotPermitted') };
-    }
-    if (verdict === 'unconfirmed') {
       return {
         ok: false,
         reason: 'incompatible-default',
-        unconfirmed: true,
-        message: this.i18n.t('valueConstraintBinding.unconfirmedDefault', { name: plan.name }),
+        message: this.i18n.t('defaultValue.termNotPermitted'),
+        ...(referencedArtifacts.length ? { referencedArtifacts } : {}),
       };
     }
     return this.commitBinding(fieldId, current.candidate);
   }
 
-  /** The field a binding would produce, or the reason there is none. */
-  private planBinding(
+  private validateBindingTarget(
     fieldId: number,
     artifact: CedJsonObject,
-    clearDefault: boolean,
-  ): BindFailure | { ok: true; candidate: Field; composed: boolean; name: string } {
+    referencedArtifacts?: readonly CedJsonObject[],
+  ): BindFailure | { ok: true; field: Field; parsed: ReturnType<typeof readValueConstraint> } {
     if (this.definitionLocked(fieldId)) {
       return { ok: false, reason: 'locked', message: this.i18n.t('errors.publishedReadOnly') };
     }
@@ -1315,12 +1331,16 @@ export class TemplateService {
     }
     let parsed;
     try {
-      parsed = readValueConstraint(artifact);
-    } catch {
+      parsed = readValueConstraint(artifact, referencedArtifacts);
+    } catch (error) {
       return {
         ok: false,
         reason: 'invalid',
-        message: this.i18n.t('valueConstraintBinding.errors.invalidArtifact'),
+        message: this.i18n.t(
+          isValueConstraintResolutionError(error)
+            ? 'valueConstraintBinding.errors.referenceInvalid'
+            : 'valueConstraintBinding.errors.invalidArtifact',
+        ),
       };
     }
     if (parsed.status !== 'bibo:published' || !parsed.id || !parsed.version) {
@@ -1337,6 +1357,81 @@ export class TemplateService {
         message: this.i18n.t('valueConstraintBinding.errors.incompatibleType'),
       };
     }
+    return { ok: true, field, parsed };
+  }
+
+  private async loadReferencedValueConstraints(
+    initial: ReadonlyArray<{ id: string; version: string }>,
+    rootId: string,
+    rootVersion: string,
+    signal: AbortSignal,
+  ): Promise<{ ok: true; artifacts: CedJsonObject[] } | { ok: false; reason: 'stale' } | BindFailure> {
+    const source = this.valueConstraintSource();
+    if (!source) {
+      return {
+        ok: false,
+        reason: 'invalid',
+        message: this.i18n.t('valueConstraintBinding.errors.referenceUnavailable'),
+      };
+    }
+    const seen = new Set<string>([`${rootId}@${rootVersion}`]);
+    const queue: Array<{ id: string; version: string; depth: number }> = [];
+    const enqueue = (refs: ReadonlyArray<{ id: string; version: string }>, depth: number) => {
+      for (const ref of refs) {
+        const key = `${ref.id}@${ref.version}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        queue.push({ ...ref, depth });
+      }
+    };
+    enqueue(initial, 1);
+    const loaded: CedJsonObject[] = [];
+    while (queue.length) {
+      if (signal.aborted) return { ok: false, reason: 'stale' };
+      const next = queue.shift()!;
+      if (loaded.length >= 256 || next.depth > 32) {
+        return {
+          ok: false,
+          reason: 'invalid',
+          message: this.i18n.t('valueConstraintBinding.errors.referenceInvalid'),
+        };
+      }
+      let doc: CedJsonObject;
+      try {
+        doc = await source.load(next.id, { version: next.version, signal });
+      } catch {
+        if (signal.aborted) return { ok: false, reason: 'stale' };
+        return {
+          ok: false,
+          reason: 'invalid',
+          message: this.i18n.t('valueConstraintBinding.errors.referenceUnavailable'),
+        };
+      }
+      if (signal.aborted) return { ok: false, reason: 'stale' };
+      loaded.push(doc);
+      try {
+        enqueue(referencedValueConstraintsOf(doc), next.depth + 1);
+      } catch {
+        return {
+          ok: false,
+          reason: 'invalid',
+          message: this.i18n.t('valueConstraintBinding.errors.referenceInvalid'),
+        };
+      }
+    }
+    return { ok: true, artifacts: loaded };
+  }
+
+  /** The field a binding would produce, or the reason there is none. */
+  private planBinding(
+    fieldId: number,
+    artifact: CedJsonObject,
+    clearDefault: boolean,
+    referencedArtifacts?: readonly CedJsonObject[],
+  ): BindFailure | { ok: true; candidate: Field } {
+    const validated = this.validateBindingTarget(fieldId, artifact, referencedArtifacts ?? []);
+    if (!validated.ok) return validated;
+    const { field, parsed } = validated;
     const patch = materializeValueConstraintToFieldPatch(parsed, field);
     const candidate: Field = {
       ...field,
@@ -1346,10 +1441,15 @@ export class TemplateService {
     if (!clearDefault && candidate.defaultValue.kind !== 'none') {
       const defErr = defaultValueError(candidate, candidate.defaultValue, (k, p) => this.i18n.t(k, p));
       if (defErr) {
-        return { ok: false, reason: 'incompatible-default', message: defErr };
+        return {
+          ok: false,
+          reason: 'incompatible-default',
+          message: defErr,
+          ...(referencedArtifacts?.length ? { referencedArtifacts } : {}),
+        };
       }
     }
-    return { ok: true, candidate, composed: parsed.composed, name: parsed.name };
+    return { ok: true, candidate };
   }
 
   private commitBinding(fieldId: number, candidate: Field): { ok: true } {
@@ -1363,7 +1463,13 @@ export class TemplateService {
     const field = this.fieldOf(fieldId);
     if (!field?.valueConstraintBinding) return false;
     this.fieldsFor(fieldId).update((prev) =>
-      prev.map((f) => (f.id === fieldId ? { ...f, valueConstraintBinding: undefined } : f)),
+      prev.map((f) =>
+        f.id !== fieldId
+          ? f
+          : f.controlledTermConstraints?.composed
+            ? { ...f, valueConstraintBinding: undefined, controlledTermConstraints: { constraints: [], actions: [] } }
+            : { ...f, valueConstraintBinding: undefined },
+      ),
     );
     this.hasDetachedBindings.set(true);
     this.hostReport.set(null);

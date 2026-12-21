@@ -5,6 +5,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { TemplateService } from '../../core/services/template.service';
 import { ControlledTermSet, Field } from '../../core/models/types';
 import { LocalizedError, english, message } from '../../i18n/messages';
+import { provideCedTranslations } from '../../i18n/i18n';
 
 describe('applying complete constraints', () => {
   const set: ControlledTermSet = {
@@ -114,4 +115,71 @@ describe('applying complete constraints', () => {
         expect(service.validationReport()).toEqual(report);
       });
     }
+});
+
+describe('displaying composed controlled-term constraints', () => {
+  it('lists included rules, excluded rules and inactive-term inclusion without needing the picker', () => {
+    TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
+    const fixture = TestBed.createComponent(ControlledTermConfigComponent);
+    fixture.componentRef.setInput('field', {
+      id: 1,
+      name: 'Vascular anomaly',
+      type: 'controlledTerms',
+      status: 'optional',
+      options: [],
+      allowMultiple: false,
+      defaultValue: { kind: 'none' },
+      valueConstraintBinding: {
+        id: 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
+        version: '1.0.0',
+        fieldType: 'controlledTerms',
+      },
+      controlledTermConstraints: {
+        constraints: [],
+        actions: [],
+        includeInactive: true,
+        composed: {
+          values: [
+            {
+              type: 'branch',
+              sourceAcronym: 'ISSVA',
+              termBaseLabel: 'Capillary malformation',
+              termBaseIri: 'http://purl.example.org/ISSVA_036',
+              termMaxDepth: 1,
+              operator: 'descendant-of',
+            },
+            {
+              type: 'intersection',
+              of: [
+                { type: 'ontology', sourceAcronym: 'ISSVA', sourceName: 'ISSVA' },
+                {
+                  type: 'reference',
+                  id: 'https://repo.metadatacenter.org/value-constraints/22222222-2222-4222-8222-222222222222',
+                  version: '1.0.0',
+                },
+              ],
+            },
+          ],
+          exclude: [
+            {
+              type: 'class',
+              sourceAcronym: 'ISSVA',
+              termLabel: 'Nevus simplex',
+              termIri: 'http://purl.example.org/ISSVA_103',
+            },
+          ],
+        },
+      },
+    } as Field);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.empty-constraint')).toBeNull();
+    const text = el.querySelector('.composed-rules')?.textContent ?? '';
+    expect(text).toContain('Included');
+    expect(text).toContain('Branch: Capillary malformation (ISSVA, descendant-of, depth 1)');
+    expect(text).toContain('Ontology: ISSVA ∩ Value constraint (v1.0.0)');
+    expect(text).toContain('Excluded');
+    expect(text).toContain('Term: Nevus simplex (ISSVA)');
+    expect(text).toContain('Includes inactive terms');
+  });
 });

@@ -48,7 +48,9 @@ export {
   compatibleDatatypesForFieldType,
   datatypeFamilyOf,
   isDraftCompatibleWithFieldType,
+  isValueConstraintResolutionError,
   materializeValueConstraintToFieldPatch,
   readValueConstraint,
+  referencedValueConstraintsOf,
 } from './cedar-model/value-constraint';
 export type { ValueConstraintDraft, ValueConstraintFamilyId } from './cedar-model/value-constraint';

@@ -1,21 +1,20 @@
 import {
-  Iri,
+  CedarBuilders,
   JsonNode,
   JsonSourcePolicy,
   JsonValueConstraintReader,
   TemporalDefaultPolicy,
+  ValueConstraint,
+  ValueConstraintCodedEntry,
+  ValueConstraintCodedIntersection,
+  ValueConstraintCodedReference,
   ValueConstraintDatatype,
   ValueConstraintFamily,
   ValueConstraintRules,
 } from 'cedar-model-typescript-library';
-import type {
-  ControlledTermConfig,
-  ControlledTermSet,
-  DurationSettings,
-  Field,
-  NumericSettings,
-  TemporalSettings,
-} from '../../models/types';
+import type { ValueConstraintRegistry } from 'cedar-model-typescript-library';
+import { controlledTermConstraintsOf } from './terminology';
+import type { ControlledTermSet, DurationSettings, Field, NumericSettings, TemporalSettings } from '../../models/types';
 
 export type ValueConstraintFamilyId = ValueConstraintFamily;
 
@@ -42,80 +41,72 @@ export interface ValueConstraintDraft {
   durationMin: string | null;
   durationMax: string | null;
   controlledTermSet: ControlledTermSet;
-  /**
-   * Whether a controlled-term constraint references another value constraint, intersects operands or
-   * excludes terms. The term set holds only its top-level ontologies, branches and classes.
-   */
+  /** Whether a controlled-term constraint references another value constraint, intersects operands or excludes terms. */
   composed: boolean;
 }
 
-function versionRefOf(entry: {
-  version?: { id: string; effectiveDate: string | null; declaredVersion: string | null } | null;
-}) {
-  const version = entry.version;
-  if (!version) return undefined;
-  return {
-    id: version.id,
-    effectiveDate: version.effectiveDate ?? undefined,
-    declaredVersion: version.declaredVersion ?? undefined,
-  };
+function parseValueConstraint(source: object | string): ValueConstraint {
+  return typeof source === 'string'
+    ? JsonValueConstraintReader.getStrict().readFromString(source).valueConstraint
+    : JsonValueConstraintReader.getStrict().readFromObject(source as JsonNode).valueConstraint;
 }
 
-/** The service address a stored ontology entry states, kept as it is, and nothing where it states none. */
-function serviceAddress(entry: { readonly uri: Iri | null }): { uri?: string } {
-  const uri = entry.uri?.getValue();
-  return uri ? { uri } : {};
+function collectEntryReferences(
+  entries: ReadonlyArray<ValueConstraintCodedEntry>,
+  seen: Map<string, { id: string; version: string }>,
+): void {
+  for (const entry of entries) {
+    if (entry instanceof ValueConstraintCodedReference) {
+      seen.set(entry.key(), { id: entry.id, version: entry.version });
+    } else if (entry instanceof ValueConstraintCodedIntersection) {
+      collectEntryReferences(entry.of, seen);
+    }
+  }
 }
 
-function rulesToControlledTermSet(rules: ValueConstraintRules): ControlledTermSet {
-  const common = (
-    entry: (typeof rules.ontologies)[number] | (typeof rules.branches)[number] | (typeof rules.classes)[number],
-  ) => ({
-    iri: entry.iri?.getValue() ?? undefined,
-    sourceSystem: entry.sourceSystem ?? undefined,
-    version: versionRefOf(entry),
-    links: entry.links ? { ...entry.links } : undefined,
-  });
-
-  const constraints: ControlledTermConfig[] = [
-    ...rules.ontologies.map((entry): ControlledTermConfig => ({
-      sourceType: 'ontology',
-      ...common(entry),
-      ontologyId: entry.acronym ?? '',
-      ontologyName: entry.name ?? undefined,
-      ...serviceAddress(entry),
-      numTerms: entry.numTerms,
-      ...(entry.exclusions.length ? { exclusions: [...entry.exclusions] } : {}),
-    })),
-    ...rules.branches.map((entry): ControlledTermConfig => ({
-      sourceType: 'ontology-branch',
-      ...common(entry),
-      branchRootId: entry.uri.getValue() ?? '',
-      branchRootName: entry.name ?? undefined,
-      sourceId: entry.acronym ?? undefined,
-      source: entry.source ?? undefined,
-      searchDepth: entry.maxDepth ?? 0,
-      ...(entry.operator === null ? {} : { operator: entry.operator }),
-    })),
-    ...rules.classes.map((entry): ControlledTermConfig => ({
-      sourceType: 'ontology-term',
-      ...common(entry),
-      sourceId: entry.uri.getValue() ?? '',
-      sourceName: entry.prefLabel ?? entry.label ?? undefined,
-      label: entry.label ?? undefined,
-      source: entry.source ?? undefined,
-      ontologyId: entry.source ?? undefined,
-      termType: (entry.type.getJsonValue() as 'OntologyClass' | 'Value') ?? 'OntologyClass',
-    })),
-  ];
-  return { constraints, actions: [], ...(rules.includeInactive ? { includeInactive: true } : {}) };
+function rulesReferences(rules: ValueConstraintRules): Array<{ id: string; version: string }> {
+  if (!rules.datatype.isIri() || !rules.isComposed) return [];
+  const seen = new Map<string, { id: string; version: string }>();
+  collectEntryReferences(rules.values, seen);
+  collectEntryReferences(rules.exclude, seen);
+  return [...seen.values()];
 }
 
-export function readValueConstraint(source: object | string): ValueConstraintDraft {
-  const vc =
-    typeof source === 'string'
-      ? JsonValueConstraintReader.getStrict().readFromString(source).valueConstraint
-      : JsonValueConstraintReader.getStrict().readFromObject(source as JsonNode).valueConstraint;
+/** Direct `(id, version)` references named inside a standalone coded value constraint. */
+export function referencedValueConstraintsOf(source: object | string): Array<{ id: string; version: string }> {
+  return rulesReferences(parseValueConstraint(source).rules);
+}
+
+export function isValueConstraintResolutionError(error: unknown): boolean {
+  return error instanceof Error && error.name === 'ValueConstraintResolutionError';
+}
+
+function projectIriRules(vc: ValueConstraint, referenced: readonly (object | string)[] | undefined): ControlledTermSet {
+  const rules = vc.rules;
+  // Drafts cannot bind; identity reads pass no registry and leave referenced rules unprojected.
+  if (!vc.isPublished() || (rulesReferences(rules).length > 0 && referenced === undefined)) {
+    return { constraints: [], actions: [], ...(rules.includeInactive ? { includeInactive: true } : {}) };
+  }
+  const byKey = new Map<string, ValueConstraint>();
+  for (const item of referenced ?? []) {
+    const def = parseValueConstraint(item);
+    const id = def.at_id.getValue();
+    const version = def.pav_version.getValue();
+    if (id && version) byKey.set(`${id}@${version}`, def);
+  }
+  const registry: ValueConstraintRegistry = { get: (id, version) => byKey.get(`${id}@${version}`) };
+  const projected = CedarBuilders.controlledTermFieldBuilder()
+    .withSchemaName('x')
+    .withBoundValueConstraint(vc, registry)
+    .build();
+  return controlledTermConstraintsOf(projected)!;
+}
+
+export function readValueConstraint(
+  source: object | string,
+  referenced?: readonly (object | string)[],
+): ValueConstraintDraft {
+  const vc = parseValueConstraint(source);
   const rules = vc.rules;
   const dt = rules.datatype;
   const family = dt.family;
@@ -148,7 +139,7 @@ export function readValueConstraint(source: object | string): ValueConstraintDra
     finestGranularity: durRules?.finestGranularity ?? null,
     durationMin: durRules?.minValue ?? null,
     durationMax: durRules?.maxValue ?? null,
-    controlledTermSet: dt.isIri() ? rulesToControlledTermSet(rules) : { constraints: [], actions: [] },
+    controlledTermSet: dt.isIri() ? projectIriRules(vc, referenced) : { constraints: [], actions: [] },
     composed: rules.isComposed,
   };
 }

@@ -2,7 +2,9 @@ import type { CedJsonObject } from '../../../ced-public-api';
 import {
   compatibleDatatypesForFieldType,
   isDraftCompatibleWithFieldType,
+  isValueConstraintResolutionError,
   readValueConstraint,
+  referencedValueConstraintsOf,
 } from './value-constraint';
 
 const published = (rules: Record<string, unknown>): CedJsonObject => ({
@@ -77,17 +79,49 @@ describe('isDraftCompatibleWithFieldType', () => {
 });
 
 describe('readValueConstraint', () => {
-  it('reports whether a coded constraint composes', () => {
+  it('reports whether a coded constraint composes and projects composed rules with references', () => {
     expect(readValueConstraint(published({ datatype: 'iri', values: [neuron] })).composed).toBe(false);
-    expect(
-      readValueConstraint(
-        published({
-          datatype: 'iri',
-          values: [neuron],
-          exclude: [{ ...neuron, termIri: 'http://purl.obolibrary.org/obo/CL_0000066', termLabel: 'epithelial cell' }],
-        }),
-      ).composed,
-    ).toBe(true);
+    const excluded = { ...neuron, termIri: 'http://purl.obolibrary.org/obo/CL_0000066', termLabel: 'epithelial cell' };
+    const withExclude = published({ datatype: 'iri', values: [neuron], exclude: [excluded], includeInactive: true });
+    const draft = readValueConstraint(withExclude);
+    expect(draft.composed).toBe(true);
+    expect(draft.controlledTermSet.constraints).toEqual([]);
+    expect(draft.controlledTermSet.includeInactive).toBe(true);
+    expect(draft.controlledTermSet.composed).toEqual({
+      values: [expect.objectContaining({ type: 'class', termIri: neuron.termIri })],
+      exclude: [expect.objectContaining({ type: 'class', termIri: excluded.termIri })],
+    });
     expect(readValueConstraint(published({ datatype: 'xsd:string' })).composed).toBe(false);
+
+    const refId = 'https://repo.metadatacenter.org/value-constraints/22222222-2222-4222-8222-222222222222';
+    const base = { ...published({ datatype: 'iri', values: [neuron] }), '@id': refId };
+    const referencing = published({
+      datatype: 'iri',
+      values: [{ type: 'reference', id: refId, version: '1.0.0' }],
+    });
+    expect(referencedValueConstraintsOf(referencing)).toEqual([{ id: refId, version: '1.0.0' }]);
+    // Identity read without a registry succeeds without throwing.
+    expect(readValueConstraint(referencing).composed).toBe(true);
+    // Projection with an empty registry throws a resolution error.
+    let caught: unknown;
+    try {
+      readValueConstraint(referencing, []);
+    } catch (error) {
+      caught = error;
+    }
+    expect(isValueConstraintResolutionError(caught)).toBe(true);
+    // Projection with the referenced revision populates `resolved`.
+    const resolved = readValueConstraint(referencing, [base]);
+    expect(resolved.controlledTermSet.composed?.values).toEqual([
+      expect.objectContaining({
+        type: 'reference',
+        id: refId,
+        version: '1.0.0',
+        resolved: expect.objectContaining({
+          includeInactive: false,
+          values: [expect.objectContaining({ type: 'class', termIri: neuron.termIri })],
+        }),
+      }),
+    ]);
   });
 });

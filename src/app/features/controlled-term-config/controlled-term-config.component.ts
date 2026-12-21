@@ -20,11 +20,11 @@ import { TemplateService } from '../../core/services/template.service';
 import { Field, ControlledTermSet } from '../../core/models/types';
 import { TerminologyService } from '../../core/services/terminology.service';
 import { termPickerAvailable } from '../../core/model/term-picker';
-import { fieldToJson } from '../../core/model/cedar-template';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
+import { cachedIdentity } from '../value-constraint-binding/value-constraint-identity';
 
 @Component({
   selector: 'app-controlled-term-config',
@@ -46,6 +46,10 @@ export class ControlledTermConfigComponent implements OnChanges {
   readonly pickerAvailable = signal(termPickerAvailable());
   readonly pickerOpen = signal(false);
   private readonly fieldSignal = signal<Field | undefined>(undefined);
+  readonly composedRules = computed(() => this.fieldSignal()?.controlledTermConstraints?.composed ?? null);
+  readonly hasConstraints = computed(() =>
+    Boolean(this.fieldSignal()?.controlledTermConstraints?.constraints?.length || this.composedRules()?.values?.length),
+  );
   readonly checking = computed(() => {
     const id = this.fieldSignal()?.id;
     return id !== undefined && this.service.validation.isChecking(id, 'controlledTerms');
@@ -102,9 +106,6 @@ export class ControlledTermConfigComponent implements OnChanges {
     void customElements.whenDefined('cedar-embeddable-term-picker').then(() => {
       if (!destroyRef.destroyed) this.pickerAvailable.set(true);
     });
-    void customElements.whenDefined('cedar-embeddable-field').then(() => {
-      if (!destroyRef.destroyed) this.summaryAvailable.set(true);
-    });
     // Runs when the dialog appears, which is after the click that opened it: the
     // view child resolves only once the overlay has rendered.
     effect(() => this.dialog()?.nativeElement.focus());
@@ -134,27 +135,10 @@ export class ControlledTermConfigComponent implements OnChanges {
     if (dialog) trapTab(dialog, event);
   }
 
-  readonly summaryAvailable = signal(customElements.get('cedar-embeddable-field') !== undefined);
-  readonly summaryConfig = computed(() => ({
-    ...this.service.fieldEditorConfig(),
-    readOnlyMode: true,
-    previewMode: true,
-    defaultLanguage: this.language(),
-    fallbackLanguage: 'en',
-  }));
-  readonly summaryConfigKey = computed(() => JSON.stringify(this.summaryConfig()));
-  readonly summaryValue = { kind: 'none' };
-  summaryArtifact: ReturnType<typeof fieldToJson> | null = null;
-
   ngOnChanges(): void {
     this.pickerConstraints = this.orderedConstraints(
       this.field.controlledTermConstraints ?? { constraints: [], actions: [] },
     );
-    try {
-      this.summaryArtifact = fieldToJson({ ...this.field, defaultValue: { kind: 'none' } });
-    } catch {
-      this.summaryArtifact = null;
-    }
   }
 
   openPicker(): void {
@@ -201,6 +185,43 @@ export class ControlledTermConfigComponent implements OnChanges {
       this.service.announce(
         this.i18n.t('announce.constraints.defaultCleared', { constraints: this.constraintsMessage(set) }),
       );
+  }
+
+  describeComposed(entry: Record<string, unknown>): string {
+    const type = entry['type'];
+    const str = (key: string) => (typeof entry[key] === 'string' ? (entry[key] as string).trim() : '');
+    if (type === 'intersection' && Array.isArray(entry['of'])) {
+      return (entry['of'] as Record<string, unknown>[]).map((part) => this.describeComposed(part)).join(' ∩ ');
+    }
+    if (type === 'reference') {
+      const id = str('id');
+      const version = str('version');
+      const name =
+        (id && version && cachedIdentity(id, version)?.name) || this.i18n.t('valueConstraintBinding.cardLabel');
+      return this.i18n.t('controlledTerms.composed.reference', { name, version });
+    }
+    const acronym = str('sourceAcronym');
+    if (type === 'ontology') {
+      const name = str('sourceName');
+      const label = name && acronym && name !== acronym ? `${name} (${acronym})` : name || acronym;
+      return this.i18n.t('controlledTerms.composed.ontology', { label });
+    }
+    if (type === 'branch') {
+      const name = str('termBaseLabel') || str('termBaseIri');
+      const operator = str('operator');
+      const depth =
+        typeof entry['termMaxDepth'] === 'number' && entry['termMaxDepth'] > 0 ? entry['termMaxDepth'] : null;
+      const parts = [
+        acronym,
+        operator,
+        depth !== null ? this.i18n.t('controlledTerms.composed.depth', { depth }) : '',
+      ].filter(Boolean);
+      return this.i18n.t('controlledTerms.composed.branch', {
+        label: parts.length ? `${name} (${parts.join(', ')})` : name,
+      });
+    }
+    const name = str('termDisplayLabel') || str('termLabel') || str('termIri');
+    return this.i18n.t('controlledTerms.composed.term', { label: acronym ? `${name} (${acronym})` : name });
   }
 
   /** What the field's constraints now amount to, as the live region says it. */

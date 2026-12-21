@@ -227,7 +227,17 @@
     "clearDefaultAndApply": "Alapértelmezés törlése és a megkötések alkalmazása",
     "checkingConstraints": "Az alapértelmezés ellenőrzése a megkötések alapján…",
     "defaultNotPermitted": "Ezek a megkötések nem engedik meg a meglévő alapértelmezést. Törölje, majd alkalmazza őket, vagy módosítsa a megkötéseket.",
-    "applyFailed": "A megkötéseket nem sikerült alkalmazni."
+    "applyFailed": "A megkötéseket nem sikerült alkalmazni.",
+    "composed": {
+      "include": "Tartalmazott",
+      "exclude": "Kizárt",
+      "includeInactive": "Elavult fogalmakat is tartalmaz",
+      "ontology": "Ontológia: {{label}}",
+      "branch": "Ág: {{label}}",
+      "term": "Fogalom: {{label}}",
+      "reference": "{{name}} ({{version}} verzió)",
+      "depth": "{{depth}}. mélységig"
+    }
   },
   "defaultValue": {
     "boolean": { "none": "Nincs alapértelmezés", "yes": "Igaz", "no": "Hamis" },
@@ -871,6 +881,7 @@
     "usePublished": "Közzétett értékmegkötés használata…",
     "detachConfirmTitle": "Értékmegkötés leválasztásának megerősítése",
     "detachConfirmBody": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? A jelenlegi szabályok szerkeszthető helyi szabályként maradnak meg.",
+    "detachConfirmBodyComposed": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? Az összetett szabályok nem szerkeszthetők helyben, ezért a leválasztás törli a mező kontrollált fogalmakra vonatkozó megkötéseit.",
     "detachConfirmAction": "Kötés leválasztása",
     "cancel": "Mégse",
     "close": "Bezárás",
@@ -888,14 +899,15 @@
     "incompatibleDefault": "A mező jelenlegi alapértelmezett értéke nem érvényes a(z) {{name}} szabályai szerint. Törli az alapértelmezett értéket a kötéshez?",
     "clearDefaultAndBind": "Alapértelmezett törlése és kötés",
     "checkingDefault": "Az alapértelmezett érték ellenőrzése az értékmegkötés alapján…",
-    "unconfirmedDefault": "A tervező nem tudja megerősíteni, hogy a(z) {{name}} megengedi a mező jelenlegi alapértelmezett fogalmát. Törli az alapértelmezett értéket a kötéshez?",
     "errors": {
       "searchFailed": "Az értékmegkötések keresése sikertelen.",
       "loadFailed": "A kiválasztott értékmegkötés betöltése sikertelen.",
       "versionsFailed": "Az értékmegkötés verzióinak betöltése sikertelen.",
       "invalidArtifact": "A kiválasztott elem nem érvényes értékmegkötés.",
       "publishedRequired": "Mezőhöz csak közzétett értékmegkötés köthető.",
-      "incompatibleType": "Ez az értékmegkötés-típus nem kompatibilis ezzel a mezővel."
+      "incompatibleType": "Ez az értékmegkötés-típus nem kompatibilis ezzel a mezővel.",
+      "referenceUnavailable": "A definíció által hivatkozott értékmegkötés nem tölthető be.",
+      "referenceInvalid": "A definíció által hivatkozott értékmegkötés nem érvényes kötésre."
     }
   }
 }

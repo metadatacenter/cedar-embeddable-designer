@@ -85,25 +85,58 @@ export class FieldDefaultValueComponent {
   readonly draft = signal('');
   private defaultKey = '';
   readonly checking = computed(() => this.service.validation.isChecking(this.field().id, 'defaultValue'));
+  readonly hasConstraints = computed(() =>
+    Boolean(
+      this.field().controlledTermConstraints?.constraints?.length ||
+      this.field().controlledTermConstraints?.composed?.values?.length,
+    ),
+  );
+  readonly pickerFieldConstraints = computed(() =>
+    this.field().controlledTermConstraints?.composed ? undefined : this.field().controlledTermConstraints,
+  );
   /**
    * The ontologies the field's constraints name, for a host page that still loads a picker from
-   * before `fieldConstraints`. Such a picker could search no narrower than these; a current one
-   * searches within the constraints themselves and ignores this.
+   * before `fieldConstraints`, or for composed bound rules where the picker searches by source.
    */
   readonly pickerSources = computed(() => {
-    const sources = (this.field().controlledTermConstraints?.constraints ?? []).flatMap((config) => {
-      const source = config.sourceType === 'ontology-branch' ? config.sourceId : (config.ontologyId ?? config.sourceId);
-      const acronym = source?.split('/').filter(Boolean).at(-1);
-      return acronym
-        ? [
-            {
-              sourceAcronym: acronym,
-              sourceSystem: config.sourceSystem,
-              ...(config.version ? { version: { id: config.version.id } } : {}),
-            },
-          ]
-        : [];
-    });
+    const collectComposed = (entries: ReadonlyArray<Record<string, unknown>>): Array<Record<string, unknown>> =>
+      entries.flatMap((entry) => {
+        if (entry['type'] === 'intersection' && Array.isArray(entry['of'])) {
+          return collectComposed(entry['of'] as Record<string, unknown>[]);
+        }
+        if (entry['type'] === 'reference') {
+          const resolved = entry['resolved'] as { values?: Record<string, unknown>[] } | undefined;
+          return Array.isArray(resolved?.values) ? collectComposed(resolved.values) : [];
+        }
+        const acronym = typeof entry['sourceAcronym'] === 'string' ? entry['sourceAcronym'] : '';
+        const version = entry['version'] as { id?: string } | undefined;
+        return acronym
+          ? [
+              {
+                sourceAcronym: acronym,
+                ...(typeof entry['sourceSystem'] === 'string' ? { sourceSystem: entry['sourceSystem'] } : {}),
+                ...(version?.id ? { version: { id: version.id } } : {}),
+              },
+            ]
+          : [];
+      });
+    const set = this.field().controlledTermConstraints;
+    const sources = set?.composed
+      ? collectComposed(set.composed.values)
+      : (set?.constraints ?? []).flatMap((config) => {
+          const source =
+            config.sourceType === 'ontology-branch' ? config.sourceId : (config.ontologyId ?? config.sourceId);
+          const acronym = source?.split('/').filter(Boolean).at(-1);
+          return acronym
+            ? [
+                {
+                  sourceAcronym: acronym,
+                  sourceSystem: config.sourceSystem,
+                  ...(config.version ? { version: { id: config.version.id } } : {}),
+                },
+              ]
+            : [];
+        });
     return [...new Map(sources.map((source) => [JSON.stringify(source), source])).values()];
   });
   readonly available = signal(customElements.get(FIELD_TAG) !== undefined);

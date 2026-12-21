@@ -501,15 +501,81 @@ describe('ValueConstraintBindingComponent picker', () => {
       expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
     });
 
-    it('asks before clearing a default a composed constraint cannot confirm, without a request', async () => {
-      const checked = terminology(() => verdict('passed'));
+    it('checks a default against a composed constraint with values and exclude, and clears only on refusal', async () => {
+      const checked = terminology(() => verdict('failed'));
       const exclude = [{ ...neuron, termIri: 'http://purl.obolibrary.org/obo/CL_0000066', termLabel: 'epithelium' }];
       const service = withDefault({ datatype: 'iri', values: [neuron], exclude });
       const fixture = await bind(service);
-      expect(checked).toEqual([]);
+      expect(checked).toEqual([
+        {
+          termIri: term,
+          valueConstraints: expect.objectContaining({
+            ontologies: [],
+            classes: [],
+            branches: [],
+            values: [expect.objectContaining({ type: 'class', termIri: term })],
+            exclude: [expect.objectContaining({ type: 'class', termIri: 'http://purl.obolibrary.org/obo/CL_0000066' })],
+          }),
+        },
+      ]);
       expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
-      expect((fixture.nativeElement as HTMLElement).querySelector('.vc-default-warning')?.textContent).toContain(
-        'The designer cannot confirm that Cells permits',
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.vc-default-warning')?.textContent).toContain('is not valid under Cells');
+      buttonNamed(el, 'Clear default and bind')!.click();
+      await settle(fixture);
+      expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(service.fields()[0].controlledTermConstraints?.composed?.exclude).toHaveLength(1);
+      expect(service.fields()[0].defaultValue).toEqual({ kind: 'none' });
+    });
+
+    it('resolves transitive references when binding a composed constraint and reports missing references', async () => {
+      const { service } = setup('controlledTerms');
+      const refArtifact = artifact(2, { datatype: 'iri', values: [neuron] }, 'Base cells');
+      const composedArtifact = artifact(
+        1,
+        { datatype: 'iri', values: [{ type: 'reference', id: id(2), version: '1.0.0' }] },
+        'Composed cells',
+      );
+      service.valueConstraintSource.set({
+        search: async () => ({ results: [summary(1, 'iri')] }),
+        load: async (requestedId) => (requestedId === id(1) ? composedArtifact : refArtifact),
+      });
+      const fixture = await bind(service);
+      expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(1));
+      expect(service.fields()[0].controlledTermConstraints?.composed?.values).toEqual([
+        expect.objectContaining({
+          type: 'reference',
+          id: id(2),
+          version: '1.0.0',
+          resolved: expect.objectContaining({ includeInactive: false }),
+        }),
+      ]);
+
+      // Detaching a composed binding warns and clears the composed rules so the field remains valid.
+      fixture.componentRef.setInput('field', service.fields()[0]);
+      fixture.detectChanges();
+      buttonNamed(fixture.nativeElement, 'Detach')!.click();
+      fixture.detectChanges();
+      expect((fixture.nativeElement as HTMLElement).querySelector('.vc-detach-confirm')?.textContent).toContain(
+        'Composed rules cannot be edited inline',
+      );
+      buttonNamed(fixture.nativeElement, 'Detach binding')!.click();
+      fixture.detectChanges();
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+      expect(service.fields()[0].controlledTermConstraints).toEqual({ constraints: [], actions: [] });
+
+      // Missing referenced constraint blocks binding with an error.
+      service.valueConstraintSource.set({
+        search: async () => ({ results: [summary(1, 'iri')] }),
+        load: async (requestedId) => {
+          if (requestedId === id(1)) return composedArtifact;
+          throw Object.assign(new Error('Forbidden'), { status: 403 });
+        },
+      });
+      const failed = await bind(service);
+      expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+      expect((failed.nativeElement as HTMLElement).querySelector('.vc-binding-error')?.textContent).toContain(
+        'Could not load a value constraint referenced by this definition.',
       );
     });
 

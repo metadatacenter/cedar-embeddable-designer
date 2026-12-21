@@ -70,7 +70,7 @@
         role="region"
         [attr.aria-label]="'valueConstraintBinding.detachConfirmTitle' | translate"
       >
-        <p>{{ 'valueConstraintBinding.detachConfirmBody' | translate }}</p>
+        <p>{{ detachConfirmBodyKey() | translate }}</p>
         <div class="vc-confirm-buttons">
           <button type="button" class="vc-action-btn" (click)="cancelDetach()">
             {{ 'valueConstraintBinding.cancel' | translate }}
@@ -125,7 +125,7 @@
         @if (pendingDefaultClear(); as pending) {
           <div class="vc-default-warning" role="alert">
             <p>
-              {{ pendingKey() | translate: { name: pending.name } }}
+              {{ 'valueConstraintBinding.incompatibleDefault' | translate: { name: pending.name } }}
             </p>
             <button
               type="button"
@@ -197,7 +197,7 @@
       @if (pendingDefaultClear(); as pending) {
         <div class="vc-default-warning" role="alert">
           <p>
-            {{ pendingKey() | translate: { name: pending.name } }}
+            {{ 'valueConstraintBinding.incompatibleDefault' | translate: { name: pending.name } }}
           </p>
           <button
             type="button"

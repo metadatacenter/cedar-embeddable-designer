@@ -227,7 +227,17 @@
     "clearDefaultAndApply": "Clear default and apply constraints",
     "checkingConstraints": "Checking the default against the constraints…",
     "defaultNotPermitted": "The existing default is not permitted by these constraints. Clear it and apply, or revise the constraints.",
-    "applyFailed": "Could not apply constraints."
+    "applyFailed": "Could not apply constraints.",
+    "composed": {
+      "include": "Included",
+      "exclude": "Excluded",
+      "includeInactive": "Includes inactive terms",
+      "ontology": "Ontology: {{label}}",
+      "branch": "Branch: {{label}}",
+      "term": "Term: {{label}}",
+      "reference": "{{name}} (v{{version}})",
+      "depth": "depth {{depth}}"
+    }
   },
   "defaultValue": {
     "boolean": { "none": "No default", "yes": "True", "no": "False" },
@@ -871,6 +881,7 @@
     "usePublished": "Use published value constraint…",
     "detachConfirmTitle": "Confirm detaching value constraint",
     "detachConfirmBody": "Detach this field from the published value constraint? Its current rules will be copied as editable inline rules.",
+    "detachConfirmBodyComposed": "Detach this field from the published value constraint? Composed rules cannot be edited inline, so detaching will clear the field's controlled-term constraints.",
     "detachConfirmAction": "Detach binding",
     "cancel": "Cancel",
     "close": "Close",
@@ -888,14 +899,15 @@
     "incompatibleDefault": "The field's current default value is not valid under {{name}}. Clear the default value to bind it?",
     "clearDefaultAndBind": "Clear default and bind",
     "checkingDefault": "Checking the default value against the value constraint…",
-    "unconfirmedDefault": "The designer cannot confirm that {{name}} permits the field's current default term. Clear the default value to bind it?",
     "errors": {
       "searchFailed": "Could not search value constraints.",
       "loadFailed": "Could not load the selected value constraint.",
       "versionsFailed": "Could not load versions of this value constraint.",
       "invalidArtifact": "The selected artifact is not a valid value constraint.",
       "publishedRequired": "Only published value constraints can be bound to a field.",
-      "incompatibleType": "This value constraint type is not compatible with this field."
+      "incompatibleType": "This value constraint type is not compatible with this field.",
+      "referenceUnavailable": "Could not load a value constraint referenced by this definition.",
+      "referenceInvalid": "A value constraint referenced by this definition is not valid for binding."
     }
   }
 }
