@@ -105,6 +105,7 @@ test('adds a category from the keyboard and removes it, without editing the temp
   await search.fill('trial');
   const options = panel.getByRole('option');
   await expect(options).toHaveText(['Oncology / Trials']);
+  await expect(options.first(), 'a result reads as text, not as an action').toHaveCSS('font-weight', '400');
   await search.fill('onc');
   await expect(options).toHaveText(['Oncology', 'Oncology / Trials']);
   await expectAccessible(page, 'Categories tab, search results');
