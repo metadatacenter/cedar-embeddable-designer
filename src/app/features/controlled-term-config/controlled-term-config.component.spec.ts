@@ -118,6 +118,33 @@ describe('applying complete constraints', () => {
 });
 
 describe('displaying composed controlled-term constraints', () => {
+  it('identifies a current-only source inside a composed rule', () => {
+    TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
+    const fixture = TestBed.createComponent(ControlledTermConfigComponent);
+    fixture.componentRef.setInput('field', {
+      id: 1,
+      name: 'Test',
+      type: 'controlledTerms',
+      status: 'optional',
+      options: [],
+      allowMultiple: false,
+      defaultValue: { kind: 'none' },
+      controlledTermConstraints: {
+        constraints: [],
+        actions: [],
+        composed: {
+          values: [
+            { type: 'ontology', sourceAcronym: 'GAZ', sourceSystem: 'bioportal-current', sourceName: 'Gazetteer' },
+          ],
+        },
+      },
+    } as Field);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent;
+    expect(text).toContain('Unversioned');
+    expect(text).toContain('Geographic containment is excluded');
+  });
+
   it('lists included rules, excluded rules and inactive-term inclusion without needing the picker', () => {
     TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
     const fixture = TestBed.createComponent(ControlledTermConfigComponent);

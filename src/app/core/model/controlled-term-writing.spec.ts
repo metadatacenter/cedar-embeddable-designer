@@ -34,6 +34,21 @@ function constraintsOf(field: Field): Record<string, unknown> {
 }
 
 describe('controlled-term constraints as written', () => {
+  it('round trips an explicitly unversioned distribution without a release or canonical IRI', () => {
+    const saved = fieldToJson(
+      terms({
+        sourceType: 'ontology',
+        ontologyId: 'GAZ',
+        ontologyName: 'Gazetteer',
+        sourceSystem: 'bioportal-current',
+      }),
+    );
+    const reread = readField(JSON.stringify(saved));
+    expect(constraintsOf(reread)['ontologies']).toEqual([
+      { acronym: 'GAZ', name: 'Gazetteer', sourceSystem: 'bioportal-current' },
+    ]);
+  });
+
   it('writes a new ontology by its system, acronym, name and IRI, and derives no service address', () => {
     const written = constraintsOf(
       terms(

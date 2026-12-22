@@ -213,6 +213,9 @@
     "templateIri": "Sablon IRI"
   },
   "controlledTerms": {
+    "currentSource": "Verzió nélküli · A választható kifejezések közzététel után változhatnak.",
+    "gazCoverage": "A GAZ ágai csak az alosztályokat követik, a földrajzi elhelyezkedést nem.",
+    "hhearCoverage": "A HHEARVS lefedettsége részleges. Egyes intézmények és szülőkapcsolatok hiányoznak.",
     "constraints": "Kontrollált fogalmakra vonatkozó megkötések",
     "chooseConstraint": "Válasszon megkötést",
     "previewUnavailable": "A megkötés előnézetéhez a mezőszerkesztő szükséges.",

@@ -187,6 +187,23 @@ export class ControlledTermConfigComponent implements OnChanges {
       );
   }
 
+  readonly currentSources = computed(() => {
+    const names = new Set<string>();
+    const visit = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      if (Array.isArray(value)) {
+        for (const item of value) visit(item);
+        return;
+      }
+      const atom = value as Record<string, unknown>;
+      if (atom['sourceSystem'] === 'bioportal-current' && typeof atom['sourceAcronym'] === 'string')
+        names.add(atom['sourceAcronym']);
+      for (const key of ['values', 'exclude', 'of', 'resolved']) visit(atom[key]);
+    };
+    visit(this.composedRules());
+    return [...names].sort();
+  });
+
   describeComposed(entry: Record<string, unknown>): string {
     const type = entry['type'];
     const str = (key: string) => (typeof entry[key] === 'string' ? (entry[key] as string).trim() : '');

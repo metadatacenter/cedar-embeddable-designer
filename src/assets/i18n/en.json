@@ -213,6 +213,9 @@
     "templateIri": "Template IRI"
   },
   "controlledTerms": {
+    "currentSource": "Unversioned · Available terms may change after publication.",
+    "gazCoverage": "GAZ branches follow subclasses only. Geographic containment is excluded.",
+    "hhearCoverage": "HHEARVS coverage is partial. Some institutions and parent links are missing.",
     "constraints": "Controlled-term constraints",
     "chooseConstraint": "Choose a constraint",
     "previewUnavailable": "Constraint preview needs the field editor.",

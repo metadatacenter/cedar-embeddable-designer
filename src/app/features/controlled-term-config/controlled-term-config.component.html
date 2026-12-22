@@ -6,6 +6,17 @@
 >
   @if (composedRules(); as composed) {
     <div class="composed-rules">
+      @if (currentSources().length) {
+        <p class="composed-flag">
+          <strong>{{ currentSources().join(', ') }} · {{ 'controlledTerms.currentSource' | translate }}</strong>
+          @if (currentSources().includes('GAZ')) {
+            {{ 'controlledTerms.gazCoverage' | translate }}
+          }
+          @if (currentSources().includes('HHEARVS')) {
+            {{ 'controlledTerms.hhearCoverage' | translate }}
+          }
+        </p>
+      }
       <div class="composed-group">
         <span class="composed-heading">{{ 'controlledTerms.composed.include' | translate }}</span>
         <ul class="composed-list">
