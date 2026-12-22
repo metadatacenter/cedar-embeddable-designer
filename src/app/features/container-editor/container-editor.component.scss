@@ -8,16 +8,25 @@
 }
 .template-header-card {
   position: relative;
+  padding-top: spacing.$designer-template-card-accent-height;
   scroll-margin-top: var(--cedar-space-4);
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
-  overflow: hidden;
 }
-.template-header-card::before {
-  content: '';
-  display: block;
+// The accent lies over the card's border with an unpainted border of its own, so its corners follow
+// the inside of the card's. A card that clipped its content to them would also clip the list a
+// settings tab opens over the cards below. It is an element, since the contrast checks cannot read
+// text over a card with a positioned pseudo-element.
+.template-header-card__accent {
+  position: absolute;
+  inset: -1px -1px auto;
+  box-sizing: content-box;
   height: spacing.$designer-template-card-accent-height;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--cedar-radius) var(--cedar-radius) 0 0;
   background: linear-gradient(90deg, var(--cedar-color-primary), var(--cedar-surface-selected));
+  background-clip: padding-box;
 }
 .template-header-card__body {
   padding-bottom: var(--cedar-space-1);

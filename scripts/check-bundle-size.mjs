@@ -41,9 +41,12 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // with en/hu translations) add ~6.7 KB raw. Measured 2,123,818 raw / 529,815 gzip-9 standalone
 // and 2,001,178 raw / 436,536 gzip-9 host-fonts. Both raw ceilings rise by 8,000 bytes (and both
 // Angular initial budgets move with them), preserving ~7 KB of raw headroom.
+// 2026-12-22: the Categories tab of a template, element or standalone field adds its panel, search
+// and English and Hungarian text (~12.5 KB raw). Angular's initial total measured 2,126,223 bytes
+// before the change and 2,138,717 after it. Both raw ceilings rise by 12,000 bytes.
 const LIMITS = {
-  [OUT]: { raw: 2_131_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_009_000, gzip: 445_000 },
+  [OUT]: { raw: 2_143_000, gzip: 538_000 },
+  [HOST_FONTS_OUT]: { raw: 2_021_000, gzip: 445_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

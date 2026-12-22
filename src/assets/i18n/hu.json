@@ -742,7 +742,8 @@
     "fieldMetadata": "Metaadatok",
     "elementMetadata": "Metaadatok",
     "templateMetadata": "Metaadatok",
-    "version": "Verzió"
+    "version": "Verzió",
+    "categories": "Kategóriák"
   },
   "validation": {
     "inspectionSummary": "Ellenőrzési problémák ({{count}})",
@@ -912,5 +913,18 @@
       "referenceUnavailable": "A definíció által hivatkozott értékmegkötés nem tölthető be.",
       "referenceInvalid": "A definíció által hivatkozott értékmegkötés nem érvényes kötésre."
     }
+  },
+  "categories": {
+    "none": "Nincsenek kategóriák",
+    "add": "Kategória hozzáadása",
+    "search": "Kategóriák keresése",
+    "noneUsable": "Nincs jogosultsága egyetlen kategória hozzáadásához sem.",
+    "remove": "{{name}} kategória eltávolítása",
+    "added": "A(z) „{{name}}” kategória hozzáadva.",
+    "removed": "A(z) „{{name}}” kategória eltávolítva.",
+    "noMatches": "Nincs találat.",
+    "unsaved": "Kategóriák hozzáadása előtt mentsen.",
+    "loading": "Kategóriák betöltése…",
+    "retry": "Újra"
   }
 }
