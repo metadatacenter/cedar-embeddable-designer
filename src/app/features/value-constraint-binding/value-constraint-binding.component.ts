@@ -115,13 +115,16 @@ export class ValueConstraintBindingComponent {
   readonly versionError = signal<string | null>(null);
 
   readonly detachConfirmOpen = signal(false);
-  readonly pendingDefaultClear = signal<{ artifact: CedJsonObject; name: string; unconfirmed: boolean } | null>(null);
-  /** What the confirmation says: that the bound rules refuse the default, or that they cannot confirm it. */
-  readonly pendingKey = computed(() =>
-    this.pendingDefaultClear()?.unconfirmed
-      ? 'valueConstraintBinding.unconfirmedDefault'
-      : 'valueConstraintBinding.incompatibleDefault',
+  readonly detachConfirmBodyKey = computed(() =>
+    this.fieldSignal()?.controlledTermConstraints?.composed
+      ? 'valueConstraintBinding.detachConfirmBodyComposed'
+      : 'valueConstraintBinding.detachConfirmBody',
   );
+  readonly pendingDefaultClear = signal<{
+    artifact: CedJsonObject;
+    name: string;
+    referencedArtifacts?: readonly CedJsonObject[];
+  } | null>(null);
   readonly busyKey = computed(() =>
     this.checkingDefault() ? 'valueConstraintBinding.checkingDefault' : 'valueConstraintBinding.loading',
   );
@@ -417,7 +420,7 @@ export class ValueConstraintBindingComponent {
       } catch {
         // keep fallback
       }
-      this.pendingDefaultClear.set({ artifact, name, unconfirmed: outcome.unconfirmed === true });
+      this.pendingDefaultClear.set({ artifact, name, referencedArtifacts: outcome.referencedArtifacts });
       return;
     }
     if (origin === 'picker') this.pickerError.set(outcome.message);
@@ -427,7 +430,10 @@ export class ValueConstraintBindingComponent {
   confirmClearDefaultAndBind(origin: 'picker' | 'versions'): void {
     const pending = this.pendingDefaultClear();
     if (!pending) return;
-    const outcome = this.service.bindValueConstraint(this.field.id, pending.artifact, { clearDefault: true });
+    const outcome = this.service.bindValueConstraint(this.field.id, pending.artifact, {
+      clearDefault: true,
+      referencedArtifacts: pending.referencedArtifacts,
+    });
     this.pendingDefaultClear.set(null);
     this.settleBinding(outcome, pending.artifact, pending.name, origin);
   }

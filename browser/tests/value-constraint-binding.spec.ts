@@ -19,6 +19,37 @@ const constraints = [
   { n: 6, name: 'Specimen legacy', datatype: null, rules: { maxLength: 80 } },
 ];
 
+const composedConstraints = [
+  {
+    n: 7,
+    name: 'Vascular subset',
+    datatype: 'iri',
+    rules: {
+      includeInactive: true,
+      values: [
+        {
+          type: 'branch',
+          sourceAcronym: 'ISSVA',
+          sourceName: 'ISSVA',
+          termBaseIri: 'http://purl.example.org/ISSVA_036',
+          termBaseLabel: 'Capillary malformation',
+          termMaxDepth: 1,
+          operator: 'descendant-of',
+        },
+      ],
+      exclude: [
+        {
+          type: 'class',
+          sourceAcronym: 'ISSVA',
+          termIri: 'http://purl.example.org/ISSVA_103',
+          termType: 'class',
+          termLabel: 'Nevus simplex',
+        },
+      ],
+    },
+  },
+];
+
 const field = (overrides: Partial<Field>): Field =>
   ({
     id: 1,
@@ -34,7 +65,16 @@ const field = (overrides: Partial<Field>): Field =>
  * Give the designer `fields` and a host source over `constraints` that pages two results at a time
  * and ignores the datatypes it is asked for, so the designer's own filter is what hides the rest.
  */
-async function withSource(page: Page, fields: Field[]): Promise<void> {
+async function withSource(
+  page: Page,
+  fields: Field[],
+  sourceConstraints: readonly {
+    n: number;
+    name: string;
+    datatype: string | null;
+    rules: Record<string, unknown>;
+  }[] = constraints,
+): Promise<void> {
   const doc = templateToJson(
     buildTemplate({ name: 'Bindings', description: '', identifier: 'urn:bindings', version: '0.0.1', fields }),
   );
@@ -77,7 +117,7 @@ async function withSource(page: Page, fields: Field[]): Promise<void> {
       };
       host['template'] = doc;
     },
-    { doc, constraints, VC },
+    { doc, constraints: sourceConstraints, VC },
   );
 }
 
@@ -185,4 +225,38 @@ test('a date field is offered date and date-time constraints only, and Escape cl
   await page.keyboard.press('Escape');
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
   await expect(trigger).toBeFocused();
+});
+
+test('a controlled-term field binds a composed value constraint, displays its rules and preserves them on reopen', async ({
+  page,
+}) => {
+  const designer = await openDesigner(page);
+  await withSource(page, [field({ type: 'controlledTerms', name: 'Diagnosis' })], composedConstraints);
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+  await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
+  const dialog = panel.locator('dialog.vc-bind-picker-dialog[open]');
+  await expect(dialog.locator('.vc-candidate-meta strong')).toHaveText(['Vascular subset']);
+  await dialog.getByRole('button', { name: 'Bind' }).click();
+  await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
+
+  await expect(panel.locator('.vc-identity-name')).toHaveText('Vascular subset');
+  const composed = panel.locator('.composed-rules');
+  await expect(composed).toContainText('Branch: Capillary malformation (ISSVA, descendant-of, depth 1)');
+  await expect(composed).toContainText('Term: Nevus simplex (ISSVA)');
+  await expect(composed).toContainText('Includes inactive terms');
+
+  const saved = await currentTemplate(page);
+  const stored = child(saved, 'Diagnosis');
+  const vc = stored['_valueConstraints'] as Record<string, unknown>;
+  expect(stored['_valueConstraintRef']).toEqual({ id: `${VC}70000000-0000-4000-8000-000000000000`, version: '1.0.0' });
+  expect([vc['ontologies'], vc['branches'], vc['classes'], vc['valueSets']]).toEqual([[], [], [], []]);
+  expect(vc['includeInactive']).toBe(true);
+  expect(vc['values']).toHaveLength(1);
+  expect(vc['exclude']).toHaveLength(1);
+
+  await page.evaluate((doc) => {
+    (document.querySelector('cedar-embeddable-designer') as unknown as Record<string, unknown>)['template'] = doc;
+  }, saved);
+  const reopened = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+  await expect(reopened.locator('.composed-rules')).toContainText('Term: Nevus simplex (ISSVA)');
 });

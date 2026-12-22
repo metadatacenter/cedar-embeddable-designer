@@ -25,6 +25,7 @@ import {
   CedarWriters,
   CheckboxFieldBuilder,
   ControlledTermDefaultValueBuilder,
+  ControlledTermField,
   ControlledTermFieldBuilder,
   Iri,
   JsonNode,
@@ -51,7 +52,7 @@ import {
 } from 'cedar-model-typescript-library';
 import { defaultFormatError } from '../field-default';
 import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedTitle } from './metadata';
-import { buildControlledTermSet } from './terminology';
+import { buildControlledTermSet, readComposedRules } from './terminology';
 import { annotationError } from '../annotations';
 
 const INTEGER_RANGES: Record<string, readonly [string, string]> = {
@@ -247,7 +248,14 @@ function preserveBinding(built: TemplateField, field: Field): TemplateField {
   ) {
     throw new LocalizedError(message('errors.open.boundType', { name: field.name, id: binding.id }));
   }
+  const composed =
+    field.type === 'controlledTerms' && field.controlledTermConstraints?.composed
+      ? readComposedRules(field.controlledTermConstraints.composed, binding)
+      : null;
   return ModelCopies.withChanges(built, {
+    ...(composed
+      ? { valueConstraints: ModelCopies.withChanges((built as ControlledTermField).valueConstraints, composed) }
+      : {}),
     schema_schemaVersion: SchemaVersion.EXTENDED,
     valueConstraintResolved: true,
     valueConstraintRef: ValueConstraintReference.of(binding.id, binding.version),

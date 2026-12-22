@@ -1,10 +1,45 @@
 <div
   class="constraint-summary"
-  [class.constraint-summary--empty]="!field.controlledTermConstraints?.constraints?.length"
+  [class.constraint-summary--empty]="!hasConstraints()"
   role="group"
   [attr.aria-label]="'controlledTerms.constraints' | translate"
 >
-  @if (!field.controlledTermConstraints?.constraints?.length) {
+  @if (composedRules(); as composed) {
+    <div class="composed-rules">
+      @if (currentSources().length) {
+        <p class="composed-flag">
+          <strong>{{ currentSources().join(', ') }} · {{ 'controlledTerms.currentSource' | translate }}</strong>
+          @if (currentSources().includes('GAZ')) {
+            {{ 'controlledTerms.gazCoverage' | translate }}
+          }
+          @if (currentSources().includes('HHEARVS')) {
+            {{ 'controlledTerms.hhearCoverage' | translate }}
+          }
+        </p>
+      }
+      <div class="composed-group">
+        <span class="composed-heading">{{ 'controlledTerms.composed.include' | translate }}</span>
+        <ul class="composed-list">
+          @for (item of composed.values; track $index) {
+            <li>{{ describeComposed(item) }}</li>
+          }
+        </ul>
+      </div>
+      @if (composed.exclude?.length) {
+        <div class="composed-group">
+          <span class="composed-heading">{{ 'controlledTerms.composed.exclude' | translate }}</span>
+          <ul class="composed-list">
+            @for (item of composed.exclude; track $index) {
+              <li>{{ describeComposed(item) }}</li>
+            }
+          </ul>
+        </div>
+      }
+      @if (field.controlledTermConstraints?.includeInactive) {
+        <p class="composed-flag">{{ 'controlledTerms.composed.includeInactive' | translate }}</p>
+      }
+    </div>
+  } @else if (!field.controlledTermConstraints?.constraints?.length) {
     <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
   } @else if (pickerAvailable()) {
     <cedar-embeddable-term-picker

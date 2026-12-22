@@ -1,8 +1,11 @@
 import type { FieldBuilder } from './types';
-import { ControlledTermConfig, ControlledTermSet } from '../../models/types';
+import { ComposedCodedRules, ControlledTermConfig, ControlledTermSet } from '../../models/types';
 import {
+  BiboStatus,
   BioportalTermType,
+  CedarBuilders,
   CedarFieldType,
+  CedarWriters,
   ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
@@ -12,26 +15,77 @@ import {
   ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
+  JsonNode,
+  JsonSourcePolicy,
+  JsonTemplateFieldReader,
+  ModelCopies,
+  SchemaVersion,
   TemplateField,
+  ValueConstraintReference,
 } from 'cedar-model-typescript-library';
+
+let composedShell: JsonNode | null = null;
+
+function composedFieldShell(): JsonNode {
+  if (composedShell === null) {
+    const empty = ModelCopies.withChanges(
+      CedarBuilders.controlledTermFieldBuilder()
+        .withTitle('x')
+        .withDescription('')
+        .withSchemaName('x')
+        .withSchemaDescription('')
+        .withStatus(BiboStatus.DRAFT)
+        .build(),
+      {
+        schema_schemaVersion: SchemaVersion.EXTENDED,
+        valueConstraintRef: ValueConstraintReference.of(
+          'https://repo.metadatacenter.org/value-constraints/00000000-0000-4000-8000-000000000000',
+          '1.0.0',
+        ),
+        valueConstraintResolved: true,
+      },
+    );
+    composedShell = CedarWriters.json().getStrict().getFieldWriterForField(empty).getAsJsonNode(empty);
+  }
+  return JsonSourcePolicy.clone(composedShell);
+}
+
+/** Reconstruct frozen model-library `values` and `exclude` entries for a composed bound field. */
+export function readComposedRules(
+  composed: ComposedCodedRules,
+  binding: { id: string; version: string },
+): Pick<ControlledTermField['valueConstraints'], 'values' | 'exclude'> {
+  const shell = composedFieldShell();
+  shell['_valueConstraintRef'] = { id: binding.id, version: binding.version };
+  const vc = shell['_valueConstraints'] as JsonNode;
+  vc['values'] = JsonSourcePolicy.clone(composed.values) as unknown as JsonNode;
+  if (composed.exclude?.length) {
+    vc['exclude'] = JsonSourcePolicy.clone(composed.exclude) as unknown as JsonNode;
+  }
+  const field = JsonTemplateFieldReader.getStrict().readFromObject(shell).field as ControlledTermField;
+  return { values: field.valueConstraints.values, exclude: field.valueConstraints.exclude };
+}
 
 export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTermSet | undefined): void {
   if (!set) return;
-  for (const config of set.constraints) buildControlledTerm(builder, config);
+  // Composed rules live in `values` and `exclude` on the bound field; the grouped arrays stay empty.
+  if (!set.composed) {
+    for (const config of set.constraints) buildControlledTerm(builder, config);
+    for (const action of set.actions) {
+      (builder as ControlledTermFieldBuilder).addAction(
+        new ControlledTermActionBuilder()
+          .withAction(action.action)
+          .withTo(action.to ?? null)
+          .withTermUri(new Iri(action.termUri))
+          .withSourceUri(new Iri(action.sourceUri))
+          .withSource(action.source)
+          .withType(BioportalTermType.forJsonValue(action.type))
+          .build(),
+      );
+    }
+  }
   // Only a set that admits inactive terms says so; the model library writes nothing for false.
   if (set.includeInactive === true) (builder as ControlledTermFieldBuilder).withIncludeInactive(true);
-  for (const action of set.actions) {
-    (builder as ControlledTermFieldBuilder).addAction(
-      new ControlledTermActionBuilder()
-        .withAction(action.action)
-        .withTo(action.to ?? null)
-        .withTermUri(new Iri(action.termUri))
-        .withSourceUri(new Iri(action.sourceUri))
-        .withSource(action.source)
-        .withType(BioportalTermType.forJsonValue(action.type))
-        .build(),
-    );
-  }
 }
 
 function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig | undefined): void {
@@ -157,7 +211,34 @@ function serviceAddress(ontology: { readonly uri: Iri | null }): { uri?: string 
 
 export function controlledTermConstraintsOf(field: TemplateField): ControlledTermSet | undefined {
   if (field.cedarFieldType !== CedarFieldType.CONTROLLED_TERM) return undefined;
-  const c = (field as ControlledTermField).valueConstraints;
+  const ct = field as ControlledTermField;
+  const c = ct.valueConstraints;
+  if (c.isComposed) {
+    const written = CedarWriters.json()
+      .getStrict()
+      .getFieldWriterForField(ct)
+      .getAsJsonNode(
+        c.defaultValue
+          ? ModelCopies.withChanges(ct, {
+              valueConstraints: ModelCopies.withChanges(c, { defaultValue: null }),
+            })
+          : ct,
+      );
+    const vc = written['_valueConstraints'] as JsonNode | undefined;
+    const values = Array.isArray(vc?.['values'])
+      ? (JsonSourcePolicy.clone(vc['values']) as Record<string, unknown>[])
+      : [];
+    const exclude =
+      Array.isArray(vc?.['exclude']) && vc['exclude'].length
+        ? (JsonSourcePolicy.clone(vc['exclude']) as Record<string, unknown>[])
+        : undefined;
+    return {
+      constraints: [],
+      actions: [],
+      ...(c.includeInactive ? { includeInactive: true } : {}),
+      composed: { values, ...(exclude ? { exclude } : {}) },
+    };
+  }
   const common = (
     entry:
       | (typeof c.ontologies)[number]

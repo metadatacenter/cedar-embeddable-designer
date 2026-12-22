@@ -24,6 +24,32 @@
   align-self: flex-start;
 }
 
+.composed-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cedar-space-2);
+  padding: var(--cedar-space-2) var(--cedar-space-3);
+  border: 1px solid var(--cedar-border-rule);
+  border-radius: var(--cedar-radius);
+  background: var(--cedar-surface-raised);
+  font-size: var(--cedar-font-size);
+}
+.composed-heading {
+  display: block;
+  color: var(--cedar-text-muted);
+  font-weight: var(--cedar-font-weight-medium);
+  margin-bottom: var(--cedar-space-1);
+}
+.composed-list {
+  margin: 0;
+  padding-left: var(--cedar-space-4);
+  color: var(--cedar-text-primary);
+}
+.composed-flag {
+  margin: 0;
+  color: var(--cedar-text-muted);
+}
+
 .empty-constraint {
   display: flex;
   align-items: center;
