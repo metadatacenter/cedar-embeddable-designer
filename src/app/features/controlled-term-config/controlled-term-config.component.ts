@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   OnChanges,
   computed,
   DestroyRef,
@@ -19,7 +20,7 @@ import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
 import { Field, ControlledTermSet } from '../../core/models/types';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { termPickerAvailable } from '../../core/model/term-picker';
+import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
@@ -94,6 +95,7 @@ export class ControlledTermConfigComponent implements OnChanges {
    * back to the button on close, because leaving it on a dialog that no longer exists
    * drops the author at the top of the document.
    */
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly dialog = viewChild<ElementRef<HTMLElement>>('dialog');
   private readonly editButton = viewChild<ElementRef<HTMLElement>>('editButton');
 
@@ -122,16 +124,19 @@ export class ControlledTermConfigComponent implements OnChanges {
 
   /**
    * Tab must not leave the overlay while it is covering the card behind it, and Escape closes it.
-   * An Escape the picker has already used, to close something of its own, is left alone.
+   * An Escape the picker has already used, to close something of its own, is left alone. One that
+   * would discard unapplied edits is used without closing. One an input method is using to dismiss
+   * its candidates keeps its default action and does not reach the page behind.
    */
   onDialogKeydown(event: KeyboardEvent): void {
+    const dialog = this.dialog()?.nativeElement;
     if (event.key === 'Escape' && !event.defaultPrevented) {
-      event.preventDefault();
       event.stopPropagation();
-      this.closePicker();
+      if (event.isComposing) return;
+      event.preventDefault();
+      if (!hasPendingSelection(dialog)) this.closePicker();
       return;
     }
-    const dialog = this.dialog()?.nativeElement;
     if (dialog) trapTab(dialog, event);
   }
 
@@ -144,6 +149,8 @@ export class ControlledTermConfigComponent implements OnChanges {
   openPicker(): void {
     if (this.service.definitionLocked(this.field.id) || this.field.valueConstraintBinding) return;
     this.draftChanged();
+    // A fast reopen can precede the render that removes the previous draft.
+    if (!this.pickerOpen() && this.dialog()) this.changeDetector.detectChanges();
     this.pickerOpen.set(true);
   }
 

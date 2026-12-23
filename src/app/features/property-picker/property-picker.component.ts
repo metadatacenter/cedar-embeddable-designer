@@ -2,6 +2,7 @@ import { validAbsoluteIri } from '../../core/model/cedar-model/iri-syntax';
 import { ManualIriComponent } from '../manual-iri/manual-iri.component';
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
@@ -14,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { termPickerAvailable } from '../../core/model/term-picker';
+import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -63,6 +64,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
         [attr.aria-label]="'propertyPicker.chooseLabel' | translate"
         tabindex="-1"
         (cancel)="onCancel($event)"
+        (close)="onNativeClose($event)"
         (keydown)="keydown($event)"
         class="dialog"
       >
@@ -172,6 +174,7 @@ export class PropertyPickerComponent {
     this.closeManual();
   }
   readonly error = signal<string | null>(null);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
   private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
   constructor() {
@@ -199,6 +202,8 @@ export class PropertyPickerComponent {
     if (this.disabled()) return;
     this.manualOpened.set(false);
     this.error.set(null);
+    // A fast reopen can precede the render that removes the previous draft.
+    if (!this.opened() && this.dialog()) this.changeDetector.detectChanges();
     this.opened.set(true);
   }
   close(): void {
@@ -207,15 +212,35 @@ export class PropertyPickerComponent {
     this.opened.set(false);
     this.trigger()?.nativeElement.focus();
   }
+  /** The browser's own request to close, such as a Back gesture. Unapplied edits keep the dialog open. */
   onCancel(event: Event): void {
     event.preventDefault();
-    this.close();
+    if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
   }
+  /**
+   * A browser can close the dialog without letting `cancel` prevent it, when the author has not
+   * interacted since the last request. The dialog reopens around unapplied edits, and otherwise
+   * finishes closing.
+   */
+  onNativeClose(event: Event): void {
+    const dialog = this.dialog()?.nativeElement;
+    // A close event can arrive after a new picker has been opened.
+    if (!this.opened() || !dialog || event.target !== dialog || dialog.open) return;
+    if (hasPendingSelection(dialog)) {
+      dialog.showModal();
+      dialog.focus();
+    } else this.close();
+  }
+  /**
+   * Escape closes the dialog unless that would discard unapplied edits. An Escape an input method
+   * is using keeps its default action and does not reach the page behind.
+   */
   keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && !event.defaultPrevented) {
-      event.preventDefault();
       event.stopPropagation();
-      this.close();
+      if (event.isComposing) return;
+      event.preventDefault();
+      if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
     } else if (this.dialog()) trapTab(this.dialog()!.nativeElement, event);
   }
   select(event: Event): void {
