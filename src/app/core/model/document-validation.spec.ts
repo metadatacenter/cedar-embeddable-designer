@@ -5,12 +5,13 @@
  * child's key, an element's placement, a field's options, settings and occurrences. A rejected
  * draft for a control replaces the model's verdict on that same control, and nothing else.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { english } from '../../i18n/messages';
 import { Field } from '../models/types';
+import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import { RegexChecks } from './cedar-template';
 import { ChildNode, ContainerDraft, fieldNode } from './container-draft';
-import { inspectDocument, validateDocument } from './document-validation';
+import { inspectDocument, validateDocument, validateDocumentWithDrafts } from './document-validation';
 import { fieldValidationIssues } from './field-validation';
 
 function field(overrides: Partial<Field> = {}): Field {
@@ -225,6 +226,81 @@ describe('drafts beside the model', () => {
   });
 });
 
+describe('the report with drafts and the report without them', () => {
+  const badBounds = { minLength: 5, maxLength: 1, regex: null };
+
+  it('are one report when there are no drafts', () => {
+    const { modelReport, report } = validateDocumentWithDrafts(documentOf([fieldNode(field())]), {});
+    expect(report).toBe(modelReport);
+    expect(report).toEqual({ valid: true, canSave: true, issues: [] });
+  });
+
+  it('differ by the draft, which stands in for the accepted value of its own control', () => {
+    const { modelReport, report } = validateDocumentWithDrafts(
+      documentOf([fieldNode(field({ textConstraints: badBounds }))]),
+      { '1:textConstraints': { message: 'Draft verdict', tab: 'Constraints' } },
+    );
+    const summary = (issues: typeof report.issues) => issues.map((issue) => [issue.setting, issue.source]);
+    expect(summary(modelReport.issues)).toEqual([['textConstraints', 'model']]);
+    expect(summary(report.issues)).toEqual([['textConstraints', 'draft']]);
+    expect([modelReport.valid, modelReport.canSave, report.valid, report.canSave]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('leave a valid document valid when only the draft is wrong', () => {
+    const { modelReport, report } = validateDocumentWithDrafts(documentOf([fieldNode(field())]), {
+      '1:textConstraints': { message: 'Draft verdict', tab: 'Constraints' },
+    });
+    expect(modelReport).toEqual({ valid: true, canSave: true, issues: [] });
+    expect(report).toMatchObject({ valid: false, canSave: false });
+  });
+});
+
+describe('a pattern that is still being checked', () => {
+  const document = documentOf([
+    fieldNode(field({ textConstraints: { minLength: null, maxLength: null, regex: '^pending$' } })),
+  ]);
+  const pending = { valid: false, canSave: false, pendingValidation: true };
+
+  it('leaves the document unsaveable and says so, without reporting an issue', () => {
+    expect(validateDocument(document, {})).toEqual({ ...pending, issues: [] });
+  });
+
+  it('says so in both reports beside a draft', () => {
+    const { modelReport, report } = validateDocumentWithDrafts(document, {
+      '1:name': { message: 'Draft verdict', tab: 'Display' },
+    });
+    expect(modelReport).toEqual({ ...pending, issues: [] });
+    expect(report).toMatchObject({ ...pending, issues: [{ setting: 'name', source: 'draft' }] });
+  });
+});
+
+describe('a defect found only in the document as it is written', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('is reported in every report, against the field it is in', () => {
+    const finding = { path: '/properties/Title', code: 'schema.required', message: 'A key is missing.' };
+    vi.spyOn(SchemaArtifactValidator, 'structure').mockReturnValue({ findings: [finding] } as unknown as ReturnType<
+      typeof SchemaArtifactValidator.structure
+    >);
+    const document = documentOf([fieldNode(field())]);
+    const expected = expect.objectContaining({ nodeId: 1, code: finding.code, source: 'model', severity: 'error' });
+    expect(validateDocument(document, {})).toMatchObject({ valid: false, canSave: false, issues: [expected] });
+    const { modelReport, report } = validateDocumentWithDrafts(document, {
+      '1:textConstraints': { message: 'Draft verdict', tab: 'Constraints' },
+    });
+    expect(modelReport.issues).toEqual([expected]);
+    expect(report.issues).toEqual([expect.objectContaining({ source: 'draft' }), expected]);
+    expect(inspectDocument(document, {}).issues.map((issue) => issue.rule)).toEqual([
+      { code: finding.code, parameters: { path: finding.path } },
+    ]);
+  });
+});
+
 describe('a field document', () => {
   it('accepts its one valid field', () => {
     expect(validateDocument(documentOf([fieldNode(field())]), {}, english, true)).toMatchObject({
@@ -232,6 +308,17 @@ describe('a field document', () => {
       canSave: true,
       issues: [],
     });
+  });
+
+  it('has nothing to judge until it holds a field', () => {
+    expect(validateDocument(documentOf([]), {}, english, true)).toEqual({ valid: true, canSave: true, issues: [] });
+  });
+
+  it('refuses an element, which is not a field', () => {
+    const report = validateDocument(documentOf([elementOf(1, [])]), {}, english, true);
+    expect(report.issues.map((issue) => [issue.setting, issue.message])).toEqual([
+      ['artifact', english('errors.oneFieldDefinition')],
+    ]);
   });
 
   it('refuses more than one field even while a draft is also reported', () => {
