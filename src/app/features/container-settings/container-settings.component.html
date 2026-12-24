@@ -121,6 +121,17 @@
     >
       <app-version-panel [nodeId]="container().id" [active]="expanded && selected() === 'Version'" />
     </section>
+    @if (service.categorySource()) {
+      <section
+        class="settings"
+        role="tabpanel"
+        [hidden]="selected() !== 'Categories'"
+        [id]="tabId('Categories') + '-panel'"
+        [attr.aria-labelledby]="tabId('Categories')"
+      >
+        <app-category-panel [active]="expanded && selected() === 'Categories'" />
+      </section>
+    }
     @if (error(); as message) {
       <p role="alert">{{ message }}</p>
     }

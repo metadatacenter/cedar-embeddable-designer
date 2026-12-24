@@ -182,6 +182,22 @@ Use `newArtifact('element')` to author a standalone element. Supply a
 repository. The host controls authentication and permissions; CED has no default
 repository. See [Reusable Fields and Elements](https://metadatacenter.readthedocs.io/en/latest/cedar-embeddable-designer/reusable-content/).
 
+Supply a `categorySource` adapter to show and change the categories a repository
+files an artifact under. CED and CEFD then have a Categories tab, for the open
+template, element or standalone field and not for the fields inside it. The host
+decides which categories an author can add or remove. A change is saved when the
+author makes it and leaves the artifact as it is. `load` resolves to `null` for an
+artifact the repository does not store yet, and the tab then asks the author to
+save first:
+
+```typescript
+import type { CedarEmbeddableDesignerElement, CedCategorySource } from 'cedar-embeddable-designer';
+
+declare const categories: CedCategorySource; // load, add and remove, each resolving to the current state
+const designer = document.querySelector<CedarEmbeddableDesignerElement>('cedar-embeddable-designer')!;
+designer.categorySource = categories;
+```
+
 The same bundle registers `<cedar-embeddable-field-designer>` for a field-only
 workflow:
 

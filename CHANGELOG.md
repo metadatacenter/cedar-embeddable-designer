@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.13] - 2026-12-24
+
+Aligns with `cedar-model-typescript-library@1.0.41`.
+
+- Keep unapplied term selections when Escape is pressed in the picker dialog header or when the browser requests dismissal.
+- Show and change an artifact's categories on a Categories tab when the host supplies `categorySource`. When adding a category replaces another, announce both.
+- Keep the minimum and maximum length of email and phone number fields. Saving a template in earlier versions could remove them.
+- Move to Angular 22.3.4 and ngx-translate 18.2.0.
+
 ## [1.0.12] - 2026-12-21
 
 Aligns with `cedar-model-typescript-library@1.0.40`.

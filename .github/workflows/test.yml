@@ -36,17 +36,17 @@ jobs:
       - name: Use Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: |
             package-lock.json
             browser/package-lock.json
 
-      - name: Use Java 17 for the authoring conformance gate
+      - name: Use Java 21 for the authoring conformance gate
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: maven
           # The oracle POM arrives with the model npm package, after Java setup.
           cache-dependency-path: package-lock.json
@@ -148,12 +148,12 @@ jobs:
   performance:
     name: Standalone performance
     needs: test
-    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@eb521110419a138e5f2bbf7efcbe37cabcd724ef
+    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@e4e1aff83d10f2b5c8672e6bf0edb3689439892a
     with:
       component: ced
       baseline-ref: ${{ github.event.pull_request.base.sha || github.event.before }}
       candidate-artifact: ced-performance-bundle
-      harness-ref: eb521110419a138e5f2bbf7efcbe37cabcd724ef
+      harness-ref: e4e1aff83d10f2b5c8672e6bf0edb3689439892a
 
   cef-bundles:
     name: Fetch the released CEE, CEF and CETP integration bundles
@@ -169,7 +169,7 @@ jobs:
     steps:
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
       - name: Download the released packages
         run: |
           cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
@@ -218,7 +218,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -226,7 +226,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: actions/download-artifact@v8
         with:
           name: ced-browser-build
@@ -282,12 +282,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.24.0
           cache: npm
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       # All engines exercise the same verified production bytes; no redundant Angular builds.
       - uses: actions/download-artifact@v8
         with:

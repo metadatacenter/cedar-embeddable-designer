@@ -65,6 +65,8 @@ const UNADOPTED: Record<string, string> = {
   withDerivedFrom: 'Imported provenance is displayed, not edited.',
   withExtensions: 'Schema extensions are not authored in the designer.',
   withLastUpdatedOn: 'Imported provenance is displayed, not edited.',
+  withMaxLength: 'Authored on text and paragraph fields. On email and phone number fields it is deferred.',
+  withMinLength: 'Authored on text and paragraph fields. On email and phone number fields it is deferred.',
   withModifiedBy: 'Imported provenance is displayed, not edited.',
   withSchemaVersion: 'The model schema version is preserved, not edited.',
   withStatus: 'Publication authoring is deferred.',

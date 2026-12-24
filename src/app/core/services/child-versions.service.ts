@@ -193,6 +193,9 @@ export class ChildVersionService {
    */
   readonly documentSignature = computed(() => this.documentReference()?.signature ?? null);
 
+  /** The identifier the document has as an artifact, or null while it has none. */
+  readonly documentIdentifier = computed(() => this.documentReference()?.reference.id ?? null);
+
   /** The versions of the document itself, while it is still the artifact they were looked up for. */
   documentLookup(): OriginLookup {
     const entry = this.documentEntry();

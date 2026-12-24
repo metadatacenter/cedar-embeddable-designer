@@ -1,5 +1,5 @@
 import { defaultFormatError, defaultFromCef, defaultToCef, temporalDefaultError } from './field-default';
-import { Field, TemporalSettings } from '../models/types';
+import { DurationSettings, Field, TemporalSettings } from '../models/types';
 
 describe('temporal defaults at the CEF boundary', () => {
   const cases: Array<[TemporalSettings['type'], TemporalSettings['granularity'], string, string]> = [
@@ -203,6 +203,39 @@ describe('default formats', () => {
       expect(defaultFormatError(text, { kind: 'literal', value }, key)).toBeNull();
     expect(defaultFormatError(defaultField({ type: 'email' }), { kind: 'none' }, key)).toBeNull();
     expect(defaultFormatError(defaultField({ type: 'link' }), { kind: 'none' }, key)).toBeNull();
+  });
+});
+
+describe('a duration default', () => {
+  const duration = (rules: Partial<DurationSettings>) =>
+    defaultField({
+      type: 'duration',
+      duration: { coarsestGranularity: null, finestGranularity: null, minValue: null, maxValue: null, ...rules },
+    });
+  const error = (rules: Partial<DurationSettings>, value: string) =>
+    defaultFormatError(duration(rules), { kind: 'duration', value }, key);
+
+  it('is accepted inside its bounds, and on a bound', () => {
+    for (const value of ['PT1H', 'PT2H', 'P1D']) expect(error({ minValue: 'PT1H', maxValue: 'P1D' }, value)).toBeNull();
+    expect(defaultFormatError(defaultField({ type: 'duration' }), { kind: 'duration', value: 'PT1H' }, key)).toBeNull();
+  });
+
+  it('says which bound it is outside', () => {
+    expect(error({ minValue: 'PT1H' }, 'PT59M')).toBe('fieldSettings.duration.below');
+    expect(error({ maxValue: 'P1D' }, 'PT25H')).toBe('fieldSettings.duration.above');
+  });
+
+  it('says that it cannot be compared with a bound, as a month cannot with thirty days', () => {
+    expect(error({ minValue: 'P30D' }, 'P1M')).toBe('fieldSettings.duration.incomparable');
+    expect(error({ maxValue: 'P30D' }, 'P1M')).toBe('fieldSettings.duration.incomparable');
+  });
+
+  it('says that it is finer than the field records', () => {
+    expect(error({ finestGranularity: 'minute' }, 'PT90S')).toBe('fieldSettings.duration.inexact');
+  });
+
+  it('is refused when it is not a duration', () => {
+    expect(error({}, 'an hour')).toBe('defaultValue.invalid');
   });
 });
 

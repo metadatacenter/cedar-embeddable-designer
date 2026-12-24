@@ -243,7 +243,11 @@
     }
   },
   "defaultValue": {
-    "boolean": { "none": "Nincs alapértelmezés", "yes": "Igaz", "no": "Hamis" },
+    "boolean": {
+      "none": "Nincs alapértelmezés",
+      "yes": "Igaz",
+      "no": "Hamis"
+    },
     "label": "Alapértelmezett érték",
     "constraintFirst": "Az alapértelmezés megadása előtt válasszon megkötést.",
     "pickerUnavailable": "A fogalomválasztó nem érhető el.",
@@ -488,8 +492,14 @@
       "label": "Többválasztós lista",
       "preview": "Több elem választása a listából"
     },
-    "boolean": { "label": "Logikai", "preview": "Igaz / Hamis" },
-    "duration": { "label": "Időtartam", "preview": "1 nap, 2 óra" },
+    "boolean": {
+      "label": "Logikai",
+      "preview": "Igaz / Hamis"
+    },
+    "duration": {
+      "label": "Időtartam",
+      "preview": "1 nap, 2 óra"
+    },
     "date": {
       "label": "Dátum",
       "preview": "Dátum"
@@ -742,7 +752,8 @@
     "fieldMetadata": "Metaadatok",
     "elementMetadata": "Metaadatok",
     "templateMetadata": "Metaadatok",
-    "version": "Verzió"
+    "version": "Verzió",
+    "categories": "Kategóriák"
   },
   "validation": {
     "inspectionSummary": "Ellenőrzési problémák ({{count}})",
@@ -912,5 +923,19 @@
       "referenceUnavailable": "A definíció által hivatkozott értékmegkötés nem tölthető be.",
       "referenceInvalid": "A definíció által hivatkozott értékmegkötés nem érvényes kötésre."
     }
+  },
+  "categories": {
+    "none": "Nincsenek kategóriák",
+    "add": "Kategória hozzáadása",
+    "search": "Kategóriák keresése",
+    "noneUsable": "Nincs jogosultsága egyetlen kategória hozzáadásához sem.",
+    "remove": "{{name}} kategória eltávolítása",
+    "added": "A(z) „{{name}}” kategória hozzáadva.",
+    "removed": "A(z) „{{name}}” kategória eltávolítva.",
+    "noMatches": "Nincs találat.",
+    "unsaved": "Kategóriák hozzáadása előtt mentsen.",
+    "loading": "Kategóriák betöltése…",
+    "retry": "Újra",
+    "replaced": "A(z) „{{previous}}” kategória lecserélve erre: „{{name}}”."
   }
 }

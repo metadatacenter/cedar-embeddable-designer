@@ -15,6 +15,7 @@ export const SETTINGS_TABS = {
   elementMetadata: 'Element metadata',
   templateMetadata: 'Template Metadata',
   version: 'Version',
+  categories: 'Categories',
 } as const;
 
 const TAB_KEYS: Readonly<Record<string, string>> = {
@@ -27,6 +28,7 @@ const TAB_KEYS: Readonly<Record<string, string>> = {
   [SETTINGS_TABS.elementMetadata]: 'tabs.elementMetadata',
   [SETTINGS_TABS.templateMetadata]: 'tabs.templateMetadata',
   [SETTINGS_TABS.version]: 'tabs.version',
+  [SETTINGS_TABS.categories]: 'tabs.categories',
 };
 
 /** The translation key of a tab's label. */

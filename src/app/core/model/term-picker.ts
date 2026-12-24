@@ -68,3 +68,11 @@ export type PickedConstraint = PickedClass | PickedBranch | PickedOntology | Pic
 export function termPickerAvailable(registry: Pick<CustomElementRegistry, 'get'> = customElements): boolean {
   return registry.get(TERM_PICKER_TAG) !== undefined;
 }
+
+/**
+ * Whether the picker inside `dialog` holds edits the author has not applied. The picker sets
+ * `cetp-pending` on itself while it does. A picker outside the dialog is not consulted.
+ */
+export function hasPendingSelection(dialog: ParentNode | undefined): boolean {
+  return !!dialog?.querySelector(`${TERM_PICKER_TAG}[cetp-pending]`);
+}

@@ -1,4 +1,5 @@
 <div class="template-header-card" [class.nested-header]="!!placementNode()" (focusin)="activate()">
+  <div class="template-header-card__accent"></div>
   @if (placementNode() && published()) {
     <p role="status" class="published-warning">{{ 'containerEditor.published' | translate }}</p>
   }

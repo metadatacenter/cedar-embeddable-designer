@@ -33,6 +33,7 @@ import {
   CedJsonObject,
   CedLanguage,
   CedValidationReport,
+  CedCategorySource,
   CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
@@ -143,6 +144,11 @@ export class CedarEmbeddableFieldDesignerElementComponent {
 
   @Input() set valueConstraintSource(source: CedValueConstraintSource | null) {
     this.service.valueConstraintSource.set(source);
+  }
+
+  @Input()
+  set categorySource(source: CedCategorySource | null) {
+    this.service.categorySource.set(source ?? null);
   }
 
   get hasDetachedBindings(): boolean {
