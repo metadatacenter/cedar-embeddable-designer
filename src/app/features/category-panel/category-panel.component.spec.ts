@@ -219,4 +219,25 @@ describe('the Categories tab', () => {
     element.componentRef.setInput('node', node ?? service.session.document().children.at(-1));
     expect(element.componentInstance.tabs).not.toContain('Categories');
   });
+  it('announces when attaching a subcategory replaces an attached ancestor', async () => {
+    stored();
+    const STUDIES = { id: 'c:studies', label: 'Studies' };
+    let current = [{ ...STUDIES, removable: true }];
+    const source: CedCategorySource = {
+      load: async () => ({ attached: current, available: [HEART], editable: true }),
+      add: async () => {
+        current = [{ ...HEART, removable: true }];
+        return { attached: current, available: [], editable: true };
+      },
+      remove: async () => ({ attached: [], available: [STUDIES, HEART], editable: true }),
+    };
+    const { fixture, text, type, press } = await panel(source);
+    expect(text('li span')).toEqual(['Studies']);
+    type('heart');
+    press('ArrowDown');
+    press('Enter');
+    await settle(fixture);
+    expect(text('li span')).toEqual([HEART.label]);
+    await vi.waitFor(() => expect(service.announcement()).toBe('Replaced “Studies” with “Studies / Heart”.'));
+  });
 });

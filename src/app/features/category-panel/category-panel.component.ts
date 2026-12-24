@@ -126,22 +126,32 @@ export class CategoryPanelComponent {
 
   add(category: CedCategory): Promise<void> {
     this.clearSearch();
-    return this.change((source, id) => source.add(id, category.id), 'categories.added', category);
+    return this.change((source, id) => source.add(id, category.id), 'add', category);
   }
   remove(category: CedCategory): Promise<void> {
-    return this.change((source, id) => source.remove(id, category.id), 'categories.removed', category);
+    return this.change((source, id) => source.remove(id, category.id), 'remove', category);
   }
 
   private async change(
     ask: (source: CedCategorySource, id: string) => Promise<CedCategoryState>,
-    said: string,
+    kind: 'add' | 'remove',
     category: CedCategory,
   ): Promise<void> {
     const source = this.service.categorySource();
     const id = this.versions.documentIdentifier();
     if (!source || !id || this.blocked()) return;
+    const before = this.state()?.attached ?? [];
     if (await this.settle(() => ask(source, id))) {
-      this.service.announce(this.i18n.t(said, { name: category.label }));
+      const afterIds = new Set((this.state()?.attached ?? []).map((item) => item.id));
+      const replaced = kind === 'add' ? before.filter((item) => !afterIds.has(item.id)) : [];
+      const message =
+        replaced.length > 0
+          ? this.i18n.t('categories.replaced', {
+              previous: replaced.map((item) => item.label).join(', '),
+              name: category.label,
+            })
+          : this.i18n.t(kind === 'add' ? 'categories.added' : 'categories.removed', { name: category.label });
+      this.service.announce(message);
     }
     this.keepFocus();
   }

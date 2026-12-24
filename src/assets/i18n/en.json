@@ -243,7 +243,11 @@
     }
   },
   "defaultValue": {
-    "boolean": { "none": "No default", "yes": "True", "no": "False" },
+    "boolean": {
+      "none": "No default",
+      "yes": "True",
+      "no": "False"
+    },
     "label": "Default value",
     "constraintFirst": "Choose a constraint before setting a default.",
     "pickerUnavailable": "Term picker is unavailable.",
@@ -488,8 +492,14 @@
       "label": "Multi-select List",
       "preview": "Choose several from a list"
     },
-    "boolean": { "label": "Boolean", "preview": "True / False" },
-    "duration": { "label": "Duration", "preview": "1 day, 2 hours" },
+    "boolean": {
+      "label": "Boolean",
+      "preview": "True / False"
+    },
+    "duration": {
+      "label": "Duration",
+      "preview": "1 day, 2 hours"
+    },
     "date": {
       "label": "Date",
       "preview": "Date"
@@ -925,6 +935,7 @@
     "noMatches": "No matches found.",
     "unsaved": "Save before adding categories.",
     "loading": "Loading categories…",
-    "retry": "Retry"
+    "retry": "Retry",
+    "replaced": "Replaced “{{previous}}” with “{{name}}”."
   }
 }
