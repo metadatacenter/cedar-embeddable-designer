@@ -752,8 +752,7 @@
     "fieldMetadata": "Metadata",
     "elementMetadata": "Metadata",
     "templateMetadata": "Metadata",
-    "version": "Version",
-    "categories": "Categories"
+    "version": "Version"
   },
   "validation": {
     "inspectionSummary": "Validation issues ({{count}})",
@@ -923,19 +922,5 @@
       "referenceUnavailable": "Could not load a value constraint referenced by this definition.",
       "referenceInvalid": "A value constraint referenced by this definition is not valid for binding."
     }
-  },
-  "categories": {
-    "none": "No categories",
-    "add": "Add a category",
-    "search": "Search categories",
-    "noneUsable": "You do not have access to add any category.",
-    "remove": "Remove category {{name}}",
-    "added": "Category “{{name}}” added.",
-    "removed": "Category “{{name}}” removed.",
-    "noMatches": "No matches found.",
-    "unsaved": "Save before adding categories.",
-    "loading": "Loading categories…",
-    "retry": "Retry",
-    "replaced": "Replaced “{{previous}}” with “{{name}}”."
   }
 }

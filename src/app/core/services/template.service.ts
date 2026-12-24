@@ -13,7 +13,6 @@ import {
   CedHostFinding,
   CedJsonObject,
   CedValidationIssue,
-  CedCategorySource,
   CedValueConstraintSource,
 } from '../../ced-public-api';
 import { hostFindings } from '../model/host-findings';
@@ -1254,7 +1253,6 @@ export class TemplateService {
 
   readonly childSource = signal<CedChildSource | null>(null);
   readonly valueConstraintSource = signal<CedValueConstraintSource | null>(null);
-  readonly categorySource = signal<CedCategorySource | null>(null);
   readonly hasDetachedBindings = signal(false);
 
   /**

@@ -13,7 +13,6 @@ import { AnnotationsEditorComponent } from '../annotations-editor/annotations-ed
 import { PropertyPickerComponent } from '../property-picker/property-picker.component';
 import { FieldDefaultValueComponent } from '../field-default-value/field-default-value.component';
 import { ValueConstraintBindingComponent } from '../value-constraint-binding/value-constraint-binding.component';
-import { CategoryPanelComponent } from '../category-panel/category-panel.component';
 import { VersionPanelComponent } from '../version-panel/version-panel.component';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -65,7 +64,6 @@ import { TemplateService } from '../../core/services/template.service';
     TranslatePipe,
     ValueConstraintBindingComponent,
     VersionPanelComponent,
-    CategoryPanelComponent,
   ],
   templateUrl: './field-settings.component.html',
   styleUrl: './field-settings.component.scss',
@@ -110,8 +108,7 @@ export class FieldSettingsComponent implements OnChanges {
   }
   /**
    * Configuration holds the settings of the field's place in its parent, so a field edited as a
-   * document of its own, which has no parent, has no such tab. Categories belong to an artifact, so
-   * only a field edited as a document has that one.
+   * document of its own, which has no parent, has no such tab.
    */
   get tabs(): string[] {
     return [
@@ -121,11 +118,7 @@ export class FieldSettingsComponent implements OnChanges {
       SETTINGS_TABS.annotations,
       SETTINGS_TABS.fieldMetadata,
       SETTINGS_TABS.version,
-      ...(this.categorized ? [SETTINGS_TABS.categories] : []),
     ];
-  }
-  get categorized(): boolean {
-    return this.service.fieldDocumentMode() && this.service.categorySource() !== null;
   }
   get selectedTab(): string {
     return this.tabs.includes(this.activeTab) ? this.activeTab : this.tabs[0];

@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- Remove the Categories tab and the `categorySource` property from both designers. A category belongs to the stored artifact and not to its definition, so a repository offers it outside the designer.
+
 ## [1.0.13] - 2026-12-24
 
 Aligns with `cedar-model-typescript-library@1.0.41`.

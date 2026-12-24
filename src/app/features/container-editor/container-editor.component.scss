@@ -14,8 +14,8 @@
   border-radius: var(--cedar-radius);
 }
 // The accent lies over the card's border with an unpainted border of its own, so its corners follow
-// the inside of the card's. A card that clipped its content to them would also clip the list a
-// settings tab opens over the cards below. It is an element, since the contrast checks cannot read
+// the inside of the card's. A card that clipped its content to them would also clip what a
+// settings tab draws beyond it. It is an element, since the contrast checks cannot read
 // text over a card with a positioned pseudo-element.
 .template-header-card__accent {
   position: absolute;
