@@ -42,11 +42,11 @@ jobs:
             package-lock.json
             browser/package-lock.json
 
-      - name: Use Java 17 for the authoring conformance gate
+      - name: Use Java 21 for the authoring conformance gate
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
           cache: maven
           # The oracle POM arrives with the model npm package, after Java setup.
           cache-dependency-path: package-lock.json
@@ -226,7 +226,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: actions/download-artifact@v8
         with:
           name: ced-browser-build
@@ -287,7 +287,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       # All engines exercise the same verified production bytes; no redundant Angular builds.
       - uses: actions/download-artifact@v8
         with:
