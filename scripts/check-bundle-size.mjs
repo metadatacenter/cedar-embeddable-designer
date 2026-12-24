@@ -44,9 +44,13 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2026-12-22: the Categories tab of a template, element or standalone field adds its panel, search
 // and English and Hungarian text (~12.5 KB raw). Angular's initial total measured 2,126,223 bytes
 // before the change and 2,138,717 after it. Both raw ceilings rise by 12,000 bytes.
+// 2026-12-23: the model library judges IRIs and schema patterns as the Java validator does and keeps
+// the length limits of email and phone fields. It takes the standalone bundle from 2,141,000 to
+// 2,144,665 raw bytes and the host-font bundle from 2,018,360 to 2,022,025 (+3,665 each). Both raw
+// ceilings rise by 8,000 bytes. Angular's budget already stood at 2,151,000, so the two match again.
 const LIMITS = {
-  [OUT]: { raw: 2_143_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_021_000, gzip: 445_000 },
+  [OUT]: { raw: 2_151_000, gzip: 538_000 },
+  [HOST_FONTS_OUT]: { raw: 2_029_000, gzip: 445_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;
