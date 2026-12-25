@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.0.14] - 2026-12-25
+
+Aligns with `cedar-model-typescript-library@1.0.41`.
+
+### Removed
+
+- The template, element and field designers no longer expose the Categories tab or `categorySource` property. Remove that binding and manage categories on the stored artifact in the host application.
+
+### Fixed
+
+- Default-value checks retry for up to 30 seconds when the server rate-limits requests, reducing unverified defaults in large templates.
+
 ## [1.0.13] - 2026-12-24
 
 Aligns with `cedar-model-typescript-library@1.0.41`.

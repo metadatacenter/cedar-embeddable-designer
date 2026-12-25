@@ -3,6 +3,7 @@ import { CeeTemplateObject } from '../model/cee-preview';
 import { CedConfig } from '../../ced-public-api';
 import { LocalizedError, message, english } from '../../i18n/messages';
 import { ValidationPolicy } from '../model/cedar-model/value-policy';
+import { fetchWhenAllowed } from './rate-limit';
 
 const LOOKUP_TIMEOUT_MS = 30_000;
 
@@ -82,12 +83,16 @@ export async function verifySemantic(
 ): Promise<SemanticAnswer> {
   const deadline = AbortSignal.timeout(LOOKUP_TIMEOUT_MS);
   try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(body),
-      signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
-    });
+    const response = await fetchWhenAllowed(
+      url,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(body),
+        signal: signal ? AbortSignal.any([signal, deadline]) : deadline,
+      },
+      LOOKUP_TIMEOUT_MS,
+    );
     if (!response.ok) throw new LocalizedError(message('terminology.checkFailed', { status: String(response.status) }));
     const value: SemanticAnswer = await response.json();
     if (

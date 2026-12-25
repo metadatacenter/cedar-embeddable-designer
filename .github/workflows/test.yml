@@ -43,10 +43,13 @@ jobs:
             browser/package-lock.json
 
       - name: Use Java 21 for the authoring conformance gate
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
+          # The ARM image's own Java 21 is native, but the image files it in the tool cache as x64. Without
+          # this the action misses it and downloads one, which fails whenever Adoptium's API is down.
+          architecture: x64
           cache: maven
           # The oracle POM arrives with the model npm package, after Java setup.
           cache-dependency-path: package-lock.json
@@ -223,10 +226,13 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             browser/package-lock.json
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
+          # The ARM image's own Java 21 is native, but the image files it in the tool cache as x64. Without
+          # this the action misses it and downloads one, which fails whenever Adoptium's API is down.
+          architecture: x64
       - uses: actions/download-artifact@v8
         with:
           name: ced-browser-build
@@ -284,10 +290,13 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
+          # The ARM image's own Java 21 is native, but the image files it in the tool cache as x64. Without
+          # this the action misses it and downloads one, which fails whenever Adoptium's API is down.
+          architecture: x64
       # All engines exercise the same verified production bytes; no redundant Angular builds.
       - uses: actions/download-artifact@v8
         with:

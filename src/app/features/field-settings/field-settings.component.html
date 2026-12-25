@@ -579,17 +579,6 @@
     >
       <app-version-panel [nodeId]="field.id" [active]="expanded && selectedTab === 'Version'" />
     </section>
-    @if (categorized) {
-      <section
-        class="settings"
-        role="tabpanel"
-        [hidden]="selectedTab !== 'Categories'"
-        [id]="'field-panel-' + field.id + '-Categories'"
-        [attr.aria-labelledby]="'field-tab-' + field.id + '-Categories'"
-      >
-        <app-category-panel [active]="expanded && selectedTab === 'Categories'" />
-      </section>
-    }
   }
 </div>
 <div class="settings-toggle-row">

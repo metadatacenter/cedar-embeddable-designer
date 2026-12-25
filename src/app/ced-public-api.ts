@@ -163,8 +163,6 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   childSource: CedChildSource | null;
   /** Host-owned published value-constraint lookup for field binding. */
   valueConstraintSource: CedValueConstraintSource | null;
-  /** Host-owned categories of the stored artifact. Null, the default, shows no Categories tab. */
-  categorySource: CedCategorySource | null;
   /** True when the author detached at least one bound field since the last load. */
   readonly hasDetachedBindings: boolean;
   /** A template or element document. The legacy property name remains supported. */
@@ -348,45 +346,6 @@ export interface CedValueConstraintSource {
   open?(id: string): void;
 }
 
-/** A category, with the label that tells it from its namesakes, such as its path in the hierarchy. */
-export interface CedCategory {
-  id: string;
-  label: string;
-}
-
-/** A category an artifact has, and whether the user may remove it. */
-export interface CedAttachedCategory extends CedCategory {
-  removable: boolean;
-}
-
-/** An artifact's categories and what the user may do with them. */
-export interface CedCategoryState {
-  attached: CedAttachedCategory[];
-  /** The categories the user may add, without those the artifact already has. */
-  available: CedCategory[];
-  /** Whether the user may add or remove categories at all. */
-  editable: boolean;
-}
-
-/**
- * Host-owned categories of the artifact the document is stored as. The designer lists them in a
- * Categories tab beside the Version tab of the document itself.
- *
- * Categories belong to the stored artifact rather than to its definition. The host stores a change
- * when the designer asks for it, and the change neither edits the document nor marks it dirty. The
- * designer's `readOnly` therefore does not restrict them; `editable` and `removable` do. The message
- * of a rejection is shown to the author, who can then ask again, so it is best written in the
- * designer's language.
- */
-export interface CedCategorySource {
-  /** Resolve null while the artifact is not stored. Honor the abort signal. */
-  load(artifactId: string, options: { signal: AbortSignal }): Promise<CedCategoryState | null>;
-  /** Add the category, and resolve what the artifact then has. */
-  add(artifactId: string, categoryId: string): Promise<CedCategoryState>;
-  /** Remove the category, and resolve what the artifact then has. */
-  remove(artifactId: string, categoryId: string): Promise<CedCategoryState>;
-}
-
 /** One reason the CEDAR meta-schema gives for its verdict on an artifact. */
 export interface CedArtifactFinding {
   code: string;
@@ -564,8 +523,6 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   config: CedConfig | null;
   /** Host-owned published value-constraint lookup for field binding. */
   valueConstraintSource: CedValueConstraintSource | null;
-  /** Host-owned categories of the stored artifact, as on `CedarEmbeddableDesignerElement`. */
-  categorySource: CedCategorySource | null;
   /** True when the author detached a binding on this field since the last load. */
   readonly hasDetachedBindings: boolean;
   /** The language of the field designer's own text, as on `CedarEmbeddableDesignerElement`. */
