@@ -7,9 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Remove the Categories tab and the `categorySource` property from both designers. A category belongs to the stored artifact and not to its definition, so a repository offers it outside the designer.
-- When a check of a default value is refused with 429, wait the time the server states and send it again, for up to 30 seconds. A template that holds many defaults no longer reports the later ones as unverified.
-
 ## [1.0.13] - 2026-12-24
 
 Aligns with `cedar-model-typescript-library@1.0.41`.
