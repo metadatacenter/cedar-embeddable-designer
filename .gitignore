@@ -52,8 +52,8 @@ Thumbs.db
 
 # Sibling web components, staged into the development host by `npm start`.
 # Build output of neighbouring repositories, not of this one.
-/public/cedar-embeddable-value-constraint-designer.js
-/public/cedar-embeddable-editor.js
+# A component that has been renamed leaves its old copy behind, so every script here is ignored.
+/public/*.js
 
 # Per-invocation structured test evidence
 test-results/
