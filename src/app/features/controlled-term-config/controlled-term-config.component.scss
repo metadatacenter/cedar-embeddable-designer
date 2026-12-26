@@ -2,7 +2,7 @@
 @use '../../shared/field-error';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 
-// CETP renders the read-only constraint table; CED adds only the editing affordance when editable.
+// The term picker renders the read-only constraint table; CED adds only the editing affordance when editable.
 .constraint-summary {
   display: flex;
   flex-direction: column;

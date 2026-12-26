@@ -32,7 +32,7 @@ jobs:
       # One Node for the whole job, and the one `.nvmrc` names, so the build that
       # ships is produced by the toolchain that exercised it. 24 rather than 22 of
       # the versions Angular 22 accepts: 24 is the active LTS where 22 is in
-      # maintenance. CEE and cedar-embeddable-term-picker are on the same version.
+      # maintenance. CEE and CEVCD are on the same version.
       - name: Use Node.js 24
         uses: actions/setup-node@v4
         with:
@@ -159,16 +159,16 @@ jobs:
       harness-ref: e4e1aff83d10f2b5c8672e6bf0edb3689439892a
 
   cef-bundles:
-    name: Fetch the released CEE, CEF and CETP integration bundles
+    name: Fetch the released CEE, CEF and CEVCD integration bundles
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     # Released packages stay on npmjs. A build from a fixed commit read a lock whose
     # development packages Nexus had since deleted, so the pin rotted without any change here.
     # Each package carries the bundle its own release built and verified: CEE's is the CEF
-    # bundle, and CETP's is the term picker's.
+    # bundle, and CEVCD's carries the sibling term picker.
     env:
-      CEE_VERSION: '2.0.48'
-      CETP_VERSION: '1.0.12'
+      CEE_VERSION: '2.0.53'
+      CEVCD_VERSION: '1.0.3'
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -176,29 +176,29 @@ jobs:
       - name: Download the released packages
         run: |
           cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
-          cetp_version="${CED_CETP_VERSION:-$CETP_VERSION}"
-          npm pack "cedar-embeddable-editor@$cee_version" "cedar-embeddable-term-picker@$cetp_version" \
+          cevcd_version="${CED_CEVCD_VERSION:-$CEVCD_VERSION}"
+          npm pack "cedar-embeddable-editor@$cee_version" "cedar-embeddable-value-constraint-designer@$cevcd_version" \
             --registry https://registry.npmjs.org
-          mkdir -p cedar-embeddable-editor/visual/public cedar-embeddable-term-picker/dist-bundle
+          mkdir -p cedar-embeddable-editor/visual/public cedar-embeddable-value-constraint-designer/dist-bundle
           tar -xzf "cedar-embeddable-editor-$cee_version.tgz" -O package/cedar-embeddable-editor.js \
             > cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
-          tar -xzf "cedar-embeddable-term-picker-$cetp_version.tgz" -O package/cedar-embeddable-term-picker.js \
-            > cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+          tar -xzf "cedar-embeddable-value-constraint-designer-$cevcd_version.tgz" -O package/cedar-embeddable-value-constraint-designer.js \
+            > cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js
       - name: Record the exact integration inputs
         run: |
           cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
-          cetp_version="${CED_CETP_VERSION:-$CETP_VERSION}"
-          echo "cedar-embeddable-editor@$cee_version cedar-embeddable-term-picker@$cetp_version"
+          cevcd_version="${CED_CEVCD_VERSION:-$CEVCD_VERSION}"
+          echo "cedar-embeddable-editor@$cee_version cedar-embeddable-value-constraint-designer@$cevcd_version"
           sha256sum cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
-          sha256sum cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+          sha256sum cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js
           test -s cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
-          test -s cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+          test -s cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js
       - uses: actions/upload-artifact@v7
         with:
           name: ced-real-component-bundles
           path: |
             cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
-            cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+            cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js
           if-no-files-found: error
           retention-days: 2
 
@@ -211,7 +211,7 @@ jobs:
     timeout-minutes: 25
     env:
       CEDAR_TEST_WORKERS: '2'
-      PICKER_BUNDLE: ${{ github.workspace }}/cedar-embeddable-term-picker/dist-bundle/cedar-embeddable-term-picker.js
+      PICKER_BUNDLE: ${{ github.workspace }}/cedar-embeddable-value-constraint-designer/dist-bundle/cedar-embeddable-value-constraint-designer.js
       CEF_BUNDLE: ${{ github.workspace }}/cedar-embeddable-editor/visual/public/cedar-embeddable-editor.js
     strategy:
       fail-fast: false

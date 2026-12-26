@@ -81,7 +81,7 @@ Browser tests start their own server. Use `PORT=4600` if the default port is occ
 All functional and accessibility specs run in Chromium, Firefox and WebKit by default,
 with zero retries. Pure pixel baselines retain their separate Chromium container gate.
 CI shares one production build across three parallel engine jobs, each using two workers,
-and builds pinned real CEE/CEF and CETP sources for the three-engine integration suite.
+and fetches released CEE/CEF and CEVCD bundles for the three-engine integration suite.
 Run one engine locally after installing it:
 
 ```bash
