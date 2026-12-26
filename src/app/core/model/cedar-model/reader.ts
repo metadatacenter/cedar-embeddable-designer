@@ -55,13 +55,7 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
-import {
-  defaultOutsideOptions,
-  holdYamlChoiceDefaults,
-  isChoiceField,
-  restoreYamlChoiceDefaults,
-  withChoiceDefault,
-} from './choice-defaults';
+import { holdYamlRules, restoreYamlRules, takeRefusedRules, withHeldRules } from './refused-rules';
 
 /**
  * Whether a YAML document is the compact form, which is the form to refuse.
@@ -103,8 +97,8 @@ export function readTemplate(source: string | object): Template {
   }
 
   const document = YamlSourcePolicy.parse(trimmed);
-  const held = holdYamlChoiceDefaults(document);
-  const template = restoreYamlChoiceDefaults(YamlTemplateReader.getStrict().readFromObject(document).template, held);
+  const held = holdYamlRules(document);
+  const template = restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held);
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -381,10 +375,10 @@ export function readField(source: string): Field {
   }
   const reader = YamlTemplateFieldReader.getStrict();
   const document = YamlSourcePolicy.parse(text);
-  const held = holdYamlChoiceDefaults(document);
+  const held = holdYamlRules(document);
   const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = restoreYamlChoiceDefaults(
+  const field = restoreYamlRules(
     reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field,
     held,
   );
@@ -460,13 +454,13 @@ export function readContainer(source: string | object): ContainerDraft {
   const document = YamlSourcePolicy.parse(text);
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
-  const held = holdYamlChoiceDefaults(document);
+  const held = holdYamlRules(document);
   const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
-  const model = restoreYamlChoiceDefaults<Template | TemplateElement>(read, held);
+  const model = restoreYamlRules<Template | TemplateElement>(read, held);
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
@@ -481,9 +475,7 @@ export function readContainer(source: string | object): ContainerDraft {
  * Only an IRI this designer reports as invalid is held back. A valid one is left
  * to the reader, so it is read exactly as the library reads it.
  */
-type DeferredDefault = number | string | { iri: string } | { term: string; label: string } | { choice: string };
-
-const CHOICE_INPUT_TYPES = new Set(['radio', 'checkbox', 'list']);
+type DeferredDefault = number | string | { iri: string } | { term: string; label: string };
 
 const IRI_INPUT_TYPES = new Set([
   'link',
@@ -499,6 +491,8 @@ const IRI_INPUT_TYPES = new Set([
 function deferredDefault(source: JsonNode): DeferredDefault | undefined {
   const type = (source['_ui'] as JsonNode | undefined)?.['inputType'];
   const value = (source['_valueConstraints'] as JsonNode | undefined)?.['defaultValue'];
+  // `takeRefusedRules` answers for a choice, and its reader refuses a default that is no text.
+  if (type === 'radio' || type === 'checkbox' || type === 'list') return undefined;
   if (typeof value === 'string' && (type === 'temporal' || (type === 'duration' && value !== ''))) return value;
   if (type === 'numeric' && (typeof value === 'number' || typeof value === 'string' || ExactDecimal.isExact(value))) {
     try {
@@ -506,10 +500,6 @@ function deferredDefault(source: JsonNode): DeferredDefault | undefined {
     } catch {
       return undefined;
     }
-  }
-  if (typeof type === 'string' && CHOICE_INPUT_TYPES.has(type)) {
-    const choice = defaultOutsideOptions((source['_valueConstraints'] as JsonNode)?.['literals'], value);
-    return choice === undefined ? undefined : { choice };
   }
   if (typeof type === 'string' && IRI_INPUT_TYPES.has(type) && typeof value === 'string' && value !== '')
     return validAbsoluteIri(value) ? undefined : { iri: value };
@@ -555,6 +545,7 @@ function isControlledTermField(field: TemplateField): field is ControlledTermFie
 function withoutCheckedDefaults(source: JsonNode): JsonNode {
   const copy = JsonSourcePolicy.clone(source);
   const visit = (node: JsonNode) => {
+    takeRefusedRules(node);
     if (deferredDefault(node) !== undefined) delete (node['_valueConstraints'] as JsonNode)['defaultValue'];
     const properties = node['properties'] as JsonNode | undefined;
     for (const value of Object.values(properties ?? {}))
@@ -585,6 +576,11 @@ function restoreDeclaredDefaults(
       }
     }
   } else {
+    const constraints = definition['_valueConstraints'] as JsonNode | undefined;
+    model = withHeldRules(
+      model,
+      takeRefusedRules({ ...definition, ...(constraints && { _valueConstraints: { ...constraints } }) }),
+    );
     const value = deferredDefault(definition);
     if (model.cedarFieldType === CedarFieldType.NUMERIC && (typeof value === 'number' || typeof value === 'string')) {
       const field = model as NumericField;
@@ -604,8 +600,6 @@ function restoreDeclaredDefaults(
         valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: value }),
       });
     }
-    if (value && typeof value === 'object' && 'choice' in value && isChoiceField(model))
-      return withChoiceDefault(model, value.choice);
     if (value && typeof value === 'object' && 'iri' in value && isIriDefaultField(model))
       return ModelCopies.withChanges(model, {
         valueConstraints: ModelCopies.withChanges(model.valueConstraints, { defaultValue: new Iri(value.iri) }),

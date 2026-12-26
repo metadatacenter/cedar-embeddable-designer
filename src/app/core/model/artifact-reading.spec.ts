@@ -349,6 +349,147 @@ describe('supplied defaults the readers would refuse', () => {
     },
   );
 
+  /** The settings of one field, written into JSON and into YAML under the names each form gives them. */
+  const YAML_NAMES: Record<string, string> = {
+    defaultValue: 'default',
+    decimalPlace: 'decimalPlaces',
+    numberType: 'datatype',
+  };
+  const literal = (value: string) => ({ kind: 'literal', value });
+  it.each<[string, string, Record<string, unknown>, object]>([
+    [
+      'a default shorter than the minimum',
+      'text',
+      { defaultValue: 'abc', minLength: 5 },
+      { defaultValue: literal('abc'), textConstraints: { minLength: 5, maxLength: null, regex: null } },
+    ],
+    [
+      'a default longer than the maximum',
+      'paragraph',
+      { defaultValue: 'abc', maxLength: 1 },
+      { defaultValue: literal('abc'), textConstraints: { minLength: null, maxLength: 1, regex: null } },
+    ],
+    [
+      'a default the pattern does not match',
+      'text',
+      { defaultValue: 'abc', regex: '[0-9]+' },
+      { defaultValue: literal('abc'), textConstraints: { minLength: null, maxLength: null, regex: '[0-9]+' } },
+    ],
+    [
+      'a pattern that is not one',
+      'text',
+      { regex: '([' },
+      { textConstraints: { minLength: null, maxLength: null, regex: '([' } },
+    ],
+    [
+      'a minimum length above the maximum',
+      'text',
+      { minLength: 5, maxLength: 2 },
+      { textConstraints: { minLength: 5, maxLength: 2, regex: null } },
+    ],
+    [
+      'a negative length',
+      'paragraph',
+      { minLength: -1 },
+      { textConstraints: { minLength: -1, maxLength: null, regex: null } },
+    ],
+    ['an e-mail default shorter than a minimum', 'email', { defaultValue: 'a@b.org', minLength: 50 }, {}],
+    [
+      'a numeric default with too many decimal places',
+      'number',
+      { defaultValue: 1.25, decimalPlace: 1 },
+      { defaultValue: { kind: 'number', value: 1.25 }, numeric: { type: 'xsd:decimal', decimalPlaces: 1 } },
+    ],
+    ['a negative number of decimal places', 'number', { decimalPlace: -1 }, { numeric: { decimalPlaces: -1 } }],
+    [
+      'a bound with too many decimal places',
+      'number',
+      { minValue: 1.25, decimalPlace: 1 },
+      { numeric: { min: 1.25, decimalPlaces: 1 } },
+    ],
+    [
+      'a bound outside its datatype',
+      'number',
+      { numberType: 'xsd:byte', maxValue: 300 },
+      { numeric: { type: 'xsd:byte', max: 300 } },
+    ],
+  ])('keeps %s, from JSON and from YAML, wherever the field sits', (_what, type, settings, expected) => {
+    const part: ContainerDraft = { ...newContainer('element', 'Part'), children: [fieldNode(field({ id: 7, type }))] };
+    const root: ContainerDraft = {
+      ...newContainer('template', 'Root'),
+      children: [
+        fieldNode(field({ id: 8, type })),
+        { kind: 'element', id: part.id, definition: part, placement: { deploymentName: 'Part', allowMultiple: true } },
+      ],
+    };
+    const conflictingJson = (document: JsonObject, ...paths: string[][]) => {
+      for (const path of paths) Object.assign(at(document, ...path, '_valueConstraints'), settings);
+      return JSON.stringify(document);
+    };
+    const conflictingYaml = (yaml: string) => {
+      const stated = Object.entries(settings).filter(([key]) => key !== 'numberType');
+      const lines = stated.map(([key, value]) => `${YAML_NAMES[key] ?? key}: ${JSON.stringify(value)}`);
+      const typed = settings['numberType']
+        ? yaml.replace(/datatype: .*/g, `datatype: ${settings['numberType']}`)
+        : yaml;
+      return typed.replace(/^([ -]*)type: ([a-z-]+-field)$/gm, (line, indent: string) =>
+        [line, ...lines.map((text) => ' '.repeat(indent.length) + text)].join('\n'),
+      );
+    };
+
+    const inner = ['properties', 'Part', 'items', 'properties', 'Field'];
+    const sources = [
+      conflictingJson(writtenJson(root), ['properties', 'Field'], inner),
+      conflictingYaml(templateToYaml(buildContainer(root))),
+    ];
+    for (const source of sources) {
+      const [own, element] = readContainer(source).children;
+      if (own.kind === 'element' || element.kind !== 'element') throw new Error('the field comes first');
+      const [nested] = element.definition.children;
+      if (nested.kind === 'element') throw new Error('the element holds a field');
+      expect(own.definition).toMatchObject(expected);
+      expect(nested.definition).toMatchObject(expected);
+    }
+
+    const alone = buildContainer(root).getField('Field');
+    if (!alone) throw new Error('the template holds the field');
+    const writer = CedarWriters.json().getStrict().getFieldWriterForField(alone);
+    const json: unknown = JSON.parse(writer.getAsJsonString(alone));
+    if (!isObject(json)) throw new Error('a written field is an object');
+    const yaml = CedarWriters.yaml().getStrict().getFieldWriterForField(alone).getAsYamlString(alone);
+    for (const source of [conflictingJson(json, []), conflictingYaml(yaml)])
+      expect(readField(source)).toMatchObject(expected);
+  });
+
+  it('writes a pattern that is not one, or that the default does not match, as YAML it can read back', () => {
+    for (const regex of ['([', '[0-9]+']) {
+      const textConstraints = { minLength: null, maxLength: null, regex };
+      const defaultValue = { kind: 'literal', value: 'abc' } as const;
+      const yaml = templateToYaml(buildTemplate(templateOf(field({ textConstraints, defaultValue }))));
+      expect(toDesignerTemplate(readTemplate(yaml)).fields[0]).toMatchObject({ textConstraints, defaultValue });
+    }
+  });
+
+  it.each([
+    ['bounds that cross', { minValue: 5, maxValue: 2 }],
+    ['decimal places on an integer', { numberType: 'xsd:int', decimalPlace: 2 }],
+    ['a bound written as text', { minValue: '2' }],
+  ])('still refuses %s, as it always has', (_what, settings) => {
+    const document = writtenJson(templateOf(field({ type: 'number' })));
+    Object.assign(at(document, 'properties', 'Field', '_valueConstraints'), settings);
+    expect(() => readTemplate(JSON.stringify(document))).toThrow();
+  });
+
+  it('still refuses a pattern YAML states on a field that takes none', () => {
+    const yaml = templateToYaml(buildTemplate(templateOf(field({ type: 'email' }))));
+    expect(() => readTemplate(yaml.replace(/^([ -]*)type: email-field$/m, '$&\n    regex: "[0-9]+"'))).toThrow('regex');
+  });
+
+  it('still refuses a choice default that is no text', () => {
+    const document = writtenJson(templateOf(field({ type: 'multipleChoice', options: ['A'] })));
+    expect(() => readTemplate(withDefault(document, { termUri: 'A' }, 'properties', 'Field'))).toThrow('string');
+  });
+
   it('leaves a choice default that is an option, or that has no options yet, to the reader', () => {
     const document = (options: string[], value: string) =>
       withDefault(writtenJson(templateOf(field({ type: 'multipleChoice', options }))), value, 'properties', 'Field');

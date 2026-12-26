@@ -51,9 +51,14 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2026-12-24: the Categories tab is removed. The standalone bundle falls from 2,144,666 to 2,131,064
 // raw bytes and the host-font bundle from 2,022,026 to 2,008,424. Both raw ceilings and Angular's
 // budgets fall by the 12,000 bytes the tab had added to them.
+// 2026-12-25: the model library's strict readers refuse a text or numeric field whose rules conflict or
+// whose default breaks them, as Java's do, and answer a pattern while reading where that is certain to
+// be quick. With it the standalone bundle goes from 2,134,384 to 2,139,703 raw bytes and the host-font
+// bundle from 2,011,744 to 2,017,063 (+5,319 each). Both raw ceilings and Angular's budgets rise by
+// 8,000 bytes.
 const LIMITS = {
-  [OUT]: { raw: 2_139_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_017_000, gzip: 445_000 },
+  [OUT]: { raw: 2_147_000, gzip: 538_000 },
+  [HOST_FONTS_OUT]: { raw: 2_025_000, gzip: 445_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

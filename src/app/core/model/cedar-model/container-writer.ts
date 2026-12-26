@@ -39,7 +39,7 @@ import {
 } from './metadata';
 import { deploymentKeys, keyedChild } from '../child-key-policy';
 import { buildFieldNaming } from './field-writer';
-import { holdYamlChoiceDefaults, restoreYamlChoiceDefaults } from './choice-defaults';
+import { holdYamlRules, restoreYamlRules } from './refused-rules';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { annotationError } from '../annotations';
 import { ArtifactMetadata, Field } from '../../models/types';
@@ -264,13 +264,13 @@ export function templateToYaml(template: Template | TemplateElement): string {
       : CedarWriters.yaml().getStrict().getTemplateElementWriter().getAsYamlString(template, false);
   {
     const document = YamlSourcePolicy.parse(yaml);
-    const held = holdYamlChoiceDefaults(document);
+    const held = holdYamlRules(document);
     const read =
       template instanceof Template
         ? YamlTemplateReader.getStrict().readFromObject(document).template
         : YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
             .element;
-    const restored = restoreYamlChoiceDefaults<Template | TemplateElement>(read, held);
+    const restored = restoreYamlRules<Template | TemplateElement>(read, held);
     const canonical = (value: unknown): string => {
       if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
