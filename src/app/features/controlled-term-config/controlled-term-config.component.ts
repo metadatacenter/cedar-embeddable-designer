@@ -245,7 +245,9 @@ export class ControlledTermConfigComponent implements OnChanges {
       });
     }
     const name = str('termDisplayLabel') || str('termLabel') || str('termIri');
-    return this.i18n.t('controlledTerms.composed.term', { label: acronym ? `${name} (${acronym})` : name });
+    // A list defines an answer whose source is LOCAL itself, so there is no vocabulary to name.
+    const source = acronym !== 'LOCAL' ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
+    return this.i18n.t('controlledTerms.composed.term', { label: source ? `${name} (${source})` : name });
   }
 
   /** What the field's constraints now amount to, as the live region says it. */

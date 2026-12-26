@@ -194,6 +194,18 @@ describe('displaying composed controlled-term constraints', () => {
               termLabel: 'Nevus simplex',
               termIri: 'http://purl.example.org/ISSVA_103',
             },
+            {
+              type: 'class',
+              sourceAcronym: 'LOCAL',
+              termLabel: 'ALIVE',
+              termIri: 'https://repo.metadatacenter.org/cadsr/value-domains/2015151/codes/Alive',
+            },
+            {
+              type: 'class',
+              sourceAcronym: 'LOCAL',
+              termLabel: 'Other',
+              termIri: 'https://example.org/values/other',
+            },
           ],
         },
       },
@@ -207,6 +219,9 @@ describe('displaying composed controlled-term constraints', () => {
     expect(text).toContain('Ontology: ISSVA ∩ Value constraint (v1.0.0)');
     expect(text).toContain('Excluded');
     expect(text).toContain('Term: Nevus simplex (ISSVA)');
+    expect(text).toContain('Term: ALIVE (caDSR)');
+    expect(text).toContain('Term: Other');
+    expect(text).not.toContain('LOCAL');
     expect(text).toContain('Includes inactive terms');
   });
 });

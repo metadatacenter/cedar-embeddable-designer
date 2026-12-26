@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A bound value constraint's own answers no longer name `LOCAL` as their source. A caDSR permissible value names caDSR, and any other answer the list defines names no source.
 - The notice that an element is published no longer runs beneath the element's type and delete button, which now stand below it.
 
 ## [1.0.14] - 2026-12-25
