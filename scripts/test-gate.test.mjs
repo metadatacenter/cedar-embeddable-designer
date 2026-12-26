@@ -77,13 +77,16 @@ for (const budget of [1, 2, 8])
         peak = Math.max(peak, active);
         assert.ok(active <= budget);
         if (event.script === 'dist') assert.equal(finished.size, 7);
+        if (event.script === 'build:app') assert.ok(finished.has('dist'));
         if (event.script === 'test:browser:prebuilt') {
           assert.ok(finished.has('dist'));
+          assert.ok(finished.has('build:app'));
           assert.ok(finished.has('test:visual'));
           assert.equal(Number(event.workers), budget);
         }
         if (event.script === 'test:visual') {
           assert.ok(finished.has('dist'));
+          assert.ok(finished.has('build:app'));
           assert.equal(event.workers, budget >= 6 ? '2' : '1');
         }
       } else {
@@ -92,7 +95,7 @@ for (const budget of [1, 2, 8])
       }
     }
     assert.equal(peak, budget);
-    assert.equal(finished.size, 10);
+    assert.equal(finished.size, 11);
   });
 
 test('failure fails the gate without running downstream stages', () => {
@@ -137,7 +140,8 @@ test('a stage killed by a signal fails the gate without running downstream stage
       .map((e) => e.script)
       .sort(),
   );
-  for (const downstream of ['dist', 'test:visual', 'test:browser:prebuilt']) assert.ok(!starts.includes(downstream));
+  for (const downstream of ['dist', 'build:app', 'test:visual', 'test:browser:prebuilt'])
+    assert.ok(!starts.includes(downstream));
   assert.match(result.stdout, /\[gate\] types: exit null/);
   assert.match(result.stdout, /\[gate\] FAILED/);
 });
@@ -160,7 +164,7 @@ test("stages stay within the build's shared pool and return every worker", () =>
       active += (event.event === 'start' ? 1 : -1) * Number(event.workers);
       assert.ok(active <= 3, `${active} workers from a pool of 3`);
     }
-    assert.equal(new Set(events.map((event) => event.script)).size, 10);
+    assert.equal(new Set(events.map((event) => event.script)).size, 11);
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -180,7 +184,7 @@ test('a stage waits for workers held elsewhere and takes them back once their ho
     const { result, events } = gate(2, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(Date.now() - began >= 500, 'the gate did not wait for the workers held elsewhere');
-    assert.equal(new Set(events.map((event) => event.script)).size, 10);
+    assert.equal(new Set(events.map((event) => event.script)).size, 11);
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -202,7 +206,7 @@ test('a stage waits behind an older request from a process that is still running
     const { result, events } = gate(2, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(Date.now() - began >= 500, 'the gate overtook the older request');
-    assert.equal(new Set(events.map((event) => event.script)).size, 10);
+    assert.equal(new Set(events.map((event) => event.script)).size, 11);
     assert.deepEqual(readdirSync(path.join(pool, 'queue')), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -219,7 +223,7 @@ test('workers and requests left from an earlier boot are taken back though their
     writeFileSync(path.join(pool, 'queue', `${arrived}-${process.pid}-${boot() - 86400}-earlier`), '');
     const { result, events } = gate(1, '', { CEDAR_WORKER_POOL: pool });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(new Set(events.map((event) => event.script)).size, 10);
+    assert.equal(new Set(events.map((event) => event.script)).size, 11);
     assert.deepEqual(slots(pool), []);
     assert.deepEqual(readdirSync(path.join(pool, 'queue')), []);
   } finally {
@@ -236,7 +240,7 @@ test('gates in concurrent builds stay within the pool they share', () => {
       active += (event.event === 'start' ? 1 : -1) * Number(event.workers);
       assert.ok(active <= 3, `${active} workers from a pool of 3`);
     }
-    assert.equal(events.filter((event) => event.event === 'end').length, 20, 'both gates ran every stage');
+    assert.equal(events.filter((event) => event.event === 'end').length, 22, 'both gates ran every stage');
     assert.deepEqual(slots(pool), []);
   } finally {
     rmSync(pool, { recursive: true, force: true });
@@ -248,7 +252,17 @@ test('a conformance refusal prevents packaging and browser acceptance', () => {
   assert.notEqual(result.status, 0);
   const started = events.filter((event) => event.event === 'start').map((event) => event.script);
   assert.ok(started.includes('test:conformance'));
-  for (const blocked of ['dist', 'test:browser:prebuilt', 'test:visual']) assert.ok(!started.includes(blocked));
+  for (const blocked of ['dist', 'build:app', 'test:browser:prebuilt', 'test:visual'])
+    assert.ok(!started.includes(blocked));
+});
+
+test('a standalone application that does not build fails the gate before any browser starts', () => {
+  const { result, events } = gate(8, 'build:app');
+  assert.notEqual(result.status, 0);
+  const started = events.filter((event) => event.event === 'start').map((event) => event.script);
+  assert.ok(started.includes('dist'));
+  for (const blocked of ['test:visual', 'test:browser:prebuilt']) assert.ok(!started.includes(blocked));
+  assert.match(result.stdout, /\[gate\] app: exit 7/);
 });
 
 test('train preparation runs every non-browser check and builds without publishing', () => {
@@ -268,6 +282,7 @@ test('train preparation runs every non-browser check and builds without publishi
       'test:packaging',
       'test:conformance',
       'dist',
+      'build:app',
     ].sort(),
   );
 });

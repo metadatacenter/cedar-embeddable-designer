@@ -1,5 +1,5 @@
-// Read-only checks overlap unit tests within the worker budget. Angular unit
-// tests and dist share a cache, so dist waits; browsers inspect only verified bytes.
+// Read-only checks overlap unit tests within the worker budget. Angular unit tests, dist and
+// the standalone application share a cache, so they run in turn; browsers inspect only verified bytes.
 // Finish the short pixel gate first, then give the expanded three-engine browser suite the full
 // worker budget. Playwright fixes its worker count at startup and cannot reclaim an earlier split.
 import { spawn } from 'node:child_process';
@@ -32,12 +32,14 @@ const stages = [
     weight: budget,
     after: ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'],
   },
-  { name: 'visual', script: 'test:visual', weight: visualWeight, after: ['dist'] },
+  // The standalone application holds its own size budget, which no other stage builds against.
+  { name: 'app', script: 'build:app', weight: budget, after: ['dist'] },
+  { name: 'visual', script: 'test:visual', weight: visualWeight, after: ['dist', 'app'] },
   {
     name: 'browser',
     script: 'test:browser:prebuilt',
     weight: budget,
-    after: ['dist', 'visual'],
+    after: ['dist', 'app', 'visual'],
   },
 ];
 const cache = process.env.CEDAR_STAGE_CACHE_MODULE
