@@ -244,7 +244,9 @@ test.describe('the designer', () => {
       await expect(element.locator('app-field-card')).toHaveCount(1);
       await page.mouse.move(0, 0);
       await expect(element).toHaveScreenshot(`element-expanded-${width}.png`, SHOT);
-      const settings = element.locator(':scope > .template-header-card > app-element-card');
+      const settings = element.locator(
+        ':scope > .template-header-card > .template-header-card__content > app-element-card',
+      );
       await settings.getByRole('button', { name: 'Expand element settings', exact: true }).click();
       await page.mouse.move(0, 0);
       await expect(element).toHaveScreenshot(`element-settings-${width}.png`, SHOT);

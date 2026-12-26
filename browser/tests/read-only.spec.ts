@@ -96,11 +96,13 @@ for (const mode of ['host', 'published'] as const)
         }, mode);
         const before = await currentTemplate(page);
         const root = designer.locator('app-container-editor').first();
-        const rootSettings = root.locator(':scope > .template-header-card > app-container-settings');
+        const rootSettings = root.locator(
+          ':scope > .template-header-card > .template-header-card__content > app-container-settings',
+        );
         await expect(root.locator(':scope > .template-header-card .template-input--name').first()).toBeDisabled();
         await inspectTabs(rootSettings);
         if (kind === 'template') {
-          await expect(designer.locator('.nested-header > .container-type-label').first()).toBeVisible();
+          await expect(designer.locator('.nested-header .container-type-label').first()).toBeVisible();
           const nested = designer.locator('app-element-card').first();
           await inspectTabs(nested);
           if (width === 1280) {

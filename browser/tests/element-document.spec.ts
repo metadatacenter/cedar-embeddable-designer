@@ -46,7 +46,7 @@ for (const width of [1280, 375]) {
     );
     const nested = nestedEditors(parent).first();
     await directHeader(nested).getByPlaceholder('Enter element name').fill('Sample');
-    const placement = directHeader(nested).locator(':scope > app-element-card');
+    const placement = directHeader(nested).locator('app-element-card');
     await placement.getByRole('button', { name: 'Expand element settings', exact: true }).click();
     await expect(placement.getByRole('tablist')).toBeVisible();
     await expect(placement.getByRole('tabpanel', { name: 'Configuration', exact: true })).toBeVisible();
@@ -145,7 +145,9 @@ for (const kind of ['Template', 'Element']) {
     await expect(
       directHeader(root).locator('.template-header-card__body :is(.template-input--name, .template-input--fact)'),
     ).toHaveCount(2);
-    const settings = root.locator(':scope > .template-header-card > app-container-settings');
+    const settings = root.locator(
+      ':scope > .template-header-card > .template-header-card__content > app-container-settings',
+    );
     await settings.getByRole('button', { name: `Expand ${kind.toLowerCase()} settings`, exact: true }).click();
     await settings.getByRole('tab', { name: 'Metadata', exact: true }).click();
     const identifier = settings.getByLabel('Identifier', { exact: true });
@@ -346,7 +348,7 @@ for (const width of [1280, 375]) {
       const handle = node.querySelector('.element-drag-handle')!.getBoundingClientRect();
       const bin = node.querySelector('.element-delete')!.getBoundingClientRect();
       const type = node
-        .querySelector(':scope > .template-header-card > .container-type-label')!
+        .querySelector(':scope > .template-header-card > .template-header-card__content > .container-type-label')!
         .getBoundingClientRect();
       const chevron = node.querySelector(':scope > .template-header-card .settings-toggle')!.getBoundingClientRect();
       const version = node.querySelector('.version-group .template-field-label')!.getBoundingClientRect();
@@ -373,9 +375,9 @@ for (const width of [1280, 375]) {
     expect(geometry.toggleBesideHandle).toBeLessThanOrEqual(8);
     expect(geometry.toggleLevel).toBeLessThan(0.5);
     expect(geometry.typeOverChevron).toBeLessThan(0.5);
-    await expect(header.locator(':scope > .container-type-label')).toHaveText('Element');
+    await expect(header.locator('.container-type-label')).toHaveText('Element');
     await expect(
-      directHeader(designer.locator('app-container-editor').first()).locator(':scope > .container-type-label'),
+      directHeader(designer.locator('app-container-editor').first()).locator('.container-type-label'),
     ).toHaveText('Template');
     await header.getByRole('button', { name: 'Collapse Element', exact: true }).click();
     await expect(directContent(element)).toBeHidden();
@@ -568,6 +570,20 @@ test('a published element keeps its content while its parent names, configures a
   await expect(header.getByRole('status')).toHaveText(
     'This element is published, so only its configuration can change.',
   );
+  // The notice takes a line of its own, and the type and the actions stand below it.
+  const placed = await header.evaluate((card) => {
+    const box = (selector: string) => card.querySelector(selector)!.getBoundingClientRect();
+    const centre = (rect: DOMRect) => (rect.top + rect.bottom) / 2;
+    return {
+      notice: box('.published-warning').bottom,
+      type: box('.container-type-label').top,
+      bin: box('.element-delete').top,
+      offLine: Math.abs(centre(box('.container-type-label')) - centre(box('.template-field-label'))),
+    };
+  });
+  expect(placed.type, 'the type is below the notice').toBeGreaterThanOrEqual(placed.notice);
+  expect(placed.bin, 'the bin is below the notice').toBeGreaterThanOrEqual(placed.notice);
+  expect(placed.offLine, 'the type shares the line of Name').toBeLessThanOrEqual(1);
   // The header names and describes it as its parent shows it, which the parent still decides.
   const name = header.getByRole('textbox', { name: 'Element display name', exact: true });
   await expect(name).toBeEnabled();

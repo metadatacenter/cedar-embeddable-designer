@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The notice that an element is published no longer runs beneath the element's type and delete button, which now stand below it.
+
 ## [1.0.14] - 2026-12-25
 
 Aligns with `cedar-model-typescript-library@1.0.41`.

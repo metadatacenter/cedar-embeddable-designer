@@ -28,6 +28,12 @@
   background: linear-gradient(90deg, var(--cedar-color-primary), var(--cedar-surface-selected));
   background-clip: padding-box;
 }
+// Everything below the notices. The type label and the actions are positioned against it, so a
+// notice moves them down with the name and the version instead of lying beneath them.
+.template-header-card__content {
+  position: relative;
+  padding-bottom: var(--cedar-space-2);
+}
 .template-header-card__body {
   padding-bottom: var(--cedar-space-1);
 }
@@ -160,14 +166,14 @@
 
 /*
   The template's or element's type, centred over the settings chevron on the header's label line,
-  where Name and Version stand. It takes their line's top, the accent bar and the body's padding,
-  and their line height, so the three share a baseline. It lies over the header, so a click on it
+  where Name and Version stand. It takes their line's top, the body's padding, and their line
+  height, so the three share a baseline. It lies over the header, so a click on it
   reaches the header and toggles the settings, as a click on a field's type does.
 */
 .container-type-label {
   pointer-events: none;
   position: absolute;
-  top: calc(#{spacing.$designer-template-card-accent-height} + var(--cedar-space-3));
+  top: var(--cedar-space-3);
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -228,11 +234,11 @@ textarea.template-input--description {
   justify-content: flex-end;
   align-items: center;
 }
-// Anchored to the card, as the drag handle and the children toggle are, so the bin
+// Anchored to the card's content, as the drag handle and the children toggle are, so the bin
 // shares the handle's top and the toggle's right edge rather than the version's.
 .element-delete {
   position: absolute;
-  top: calc(var(--cedar-space-3) + var(--cedar-space-1));
+  top: calc(var(--cedar-space-3) + var(--cedar-space-1) - #{spacing.$designer-template-card-accent-height});
   right: var(--cedar-space-1);
   @include patterns.icon-button;
   border: 0;
