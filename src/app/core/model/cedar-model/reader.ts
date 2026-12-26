@@ -55,6 +55,13 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
+import {
+  defaultOutsideOptions,
+  holdYamlChoiceDefaults,
+  isChoiceField,
+  restoreYamlChoiceDefaults,
+  withChoiceDefault,
+} from './choice-defaults';
 
 /**
  * Whether a YAML document is the compact form, which is the form to refuse.
@@ -95,7 +102,9 @@ export function readTemplate(source: string | object): Template {
     throw new LocalizedError(message('errors.yaml.compactTemplate'));
   }
 
-  const template = YamlTemplateReader.getStrict().readFromString(trimmed).template;
+  const document = YamlSourcePolicy.parse(trimmed);
+  const held = holdYamlChoiceDefaults(document);
+  const template = restoreYamlChoiceDefaults(YamlTemplateReader.getStrict().readFromObject(document).template, held);
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -371,9 +380,14 @@ export function readField(source: string): Field {
     throw new LocalizedError(message('errors.yaml.compactField'));
   }
   const reader = YamlTemplateFieldReader.getStrict();
-  const parsed = reader.readFromString(text);
+  const document = YamlSourcePolicy.parse(text);
+  const held = holdYamlChoiceDefaults(document);
+  const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field;
+  const field = restoreYamlChoiceDefaults(
+    reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field,
+    held,
+  );
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
   const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build().withChild(field, deployment);
   return toDesignerTemplate(container).fields[0];
@@ -446,18 +460,20 @@ export function readContainer(source: string | object): ContainerDraft {
   const document = YamlSourcePolicy.parse(text);
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
-  const model =
+  const held = holdYamlChoiceDefaults(document);
+  const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
+  const model = restoreYamlChoiceDefaults<Template | TemplateElement>(read, held);
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
 
 /**
- * Numeric, temporal and duration readers validate defaults against their constraints while
- * reading, and every reader refuses a default IRI it cannot hold. Authoring must
+ * Numeric, temporal, duration and choice readers validate defaults against their constraints
+ * while reading, and every reader refuses a default IRI it cannot hold. Authoring must
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
  * never change the caller's object or its rules.
@@ -465,7 +481,9 @@ export function readContainer(source: string | object): ContainerDraft {
  * Only an IRI this designer reports as invalid is held back. A valid one is left
  * to the reader, so it is read exactly as the library reads it.
  */
-type DeferredDefault = number | string | { iri: string } | { term: string; label: string };
+type DeferredDefault = number | string | { iri: string } | { term: string; label: string } | { choice: string };
+
+const CHOICE_INPUT_TYPES = new Set(['radio', 'checkbox', 'list']);
 
 const IRI_INPUT_TYPES = new Set([
   'link',
@@ -488,6 +506,10 @@ function deferredDefault(source: JsonNode): DeferredDefault | undefined {
     } catch {
       return undefined;
     }
+  }
+  if (typeof type === 'string' && CHOICE_INPUT_TYPES.has(type)) {
+    const choice = defaultOutsideOptions((source['_valueConstraints'] as JsonNode)?.['literals'], value);
+    return choice === undefined ? undefined : { choice };
   }
   if (typeof type === 'string' && IRI_INPUT_TYPES.has(type) && typeof value === 'string' && value !== '')
     return validAbsoluteIri(value) ? undefined : { iri: value };
@@ -582,6 +604,8 @@ function restoreDeclaredDefaults(
         valueConstraints: ModelCopies.withChanges(field.valueConstraints, { defaultValue: value }),
       });
     }
+    if (value && typeof value === 'object' && 'choice' in value && isChoiceField(model))
+      return withChoiceDefault(model, value.choice);
     if (value && typeof value === 'object' && 'iri' in value && isIriDefaultField(model))
       return ModelCopies.withChanges(model, {
         valueConstraints: ModelCopies.withChanges(model.valueConstraints, { defaultValue: new Iri(value.iri) }),

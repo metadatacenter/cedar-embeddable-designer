@@ -20,6 +20,7 @@ import {
   readField,
   readTemplate,
   templateToJson,
+  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
 import { ChildNode, ContainerDraft, fieldNode } from './container-draft';
@@ -303,6 +304,57 @@ describe('supplied defaults the readers would refuse', () => {
       toDesignerTemplate(readTemplate(withDefault(document, value, 'properties', 'Field'))).fields[0].defaultValue;
     expect(read(11)).toEqual({ kind: 'number', value: 11 });
     expect(read('12.5')).toEqual({ kind: 'number', value: 12.5 });
+  });
+
+  it.each(['multipleChoice', 'checkboxes', 'singleChoiceList', 'multipleChoiceList'])(
+    'keeps a %s default outside its options, from JSON and from YAML, wherever the field sits',
+    (type) => {
+      const choice = (id: number, name: string, allowMultiple = false) =>
+        field({ id, name, type, allowMultiple, options: ['Red', 'Green'], importedChoiceDefault: 'Yellow' });
+      const part: ContainerDraft = {
+        ...newContainer('element', 'Part'),
+        children: [fieldNode(choice(7, 'Inner')), fieldNode(field({ id: 8, name: 'Plain' }))],
+      };
+      const root: ContainerDraft = {
+        ...newContainer('template', 'Root'),
+        children: [
+          fieldNode(choice(9, 'Outer')),
+          {
+            kind: 'element',
+            id: part.id,
+            definition: part,
+            placement: { deploymentName: 'Part', allowMultiple: true },
+          },
+        ],
+      };
+      const kept = (node: ChildNode) => (node.kind === 'element' ? undefined : node.definition.importedChoiceDefault);
+      for (const [container, expected] of [
+        [part, ['Yellow', undefined]],
+        [root, ['Yellow', undefined]],
+      ] as const) {
+        const model = buildContainer(container);
+        for (const source of [JSON.stringify(templateToJson(model)), templateToYaml(model)]) {
+          const read = readContainer(source);
+          expect(read.children.map(kept)).toEqual(expected);
+          const inner = read.children[1];
+          if (inner.kind === 'element') expect(kept(inner.definition.children[0])).toBe('Yellow');
+          expect(templateToJson(buildContainer(read))).toEqual(templateToJson(model));
+        }
+      }
+      const standalone = CedarWriters.yaml().getStrict();
+      const child = buildContainer(root).getField('Outer');
+      if (!child) throw new Error('the template holds the field');
+      const yaml = standalone.getFieldWriterForField(child).getAsYamlString(child);
+      expect(readField(yaml).importedChoiceDefault).toBe('Yellow');
+    },
+  );
+
+  it('leaves a choice default that is an option, or that has no options yet, to the reader', () => {
+    const document = (options: string[], value: string) =>
+      withDefault(writtenJson(templateOf(field({ type: 'multipleChoice', options }))), value, 'properties', 'Field');
+    const read = (source: string) => toDesignerTemplate(readTemplate(source)).fields[0].importedChoiceDefault;
+    expect(read(document(['A', 'B'], 'B'))).toBe('B');
+    expect(read(document([], 'B'))).toBe('B');
   });
 
   it('keeps an invalid default inside an element and inside a repeated field', () => {
