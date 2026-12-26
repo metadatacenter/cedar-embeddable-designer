@@ -46,8 +46,10 @@ import {
   TemporalGranularity,
   TemporalType,
   TextAreaBuilder,
+  TextField,
   TextFieldBuilder,
   TimeFormat,
+  ValidationPolicy,
   ValueConstraintReference,
 } from 'cedar-model-typescript-library';
 import { defaultFormatError } from '../field-default';
@@ -275,6 +277,7 @@ function buildField(field: Field): TemplateField {
   const formatError = defaultFormatError(field, field.defaultValue, (key) => key);
   if (formatError) throw new LocalizedError(message(formatError));
   const builder = descriptor.build();
+  let pattern: string | null = null;
 
   builder
     .withTitle(derivedTitle(field.name, 'field'))
@@ -329,7 +332,7 @@ function buildField(field: Field): TemplateField {
         );
     }
     (builder as TextFieldBuilder | TextAreaBuilder).withMinLength(minLength).withMaxLength(maxLength);
-    if (accepts(field.type, 'textPattern')) (builder as TextFieldBuilder).withRegex(regex);
+    if (accepts(field.type, 'textPattern')) pattern = regex;
   }
   if (accepts(field.type, 'numericBounds') && field.numeric) {
     validateNumericSettings(field);
@@ -399,6 +402,7 @@ function buildField(field: Field): TemplateField {
   }
 
   let built = builder.build();
+  if (pattern !== null) built = withPattern(built as TextField, pattern);
   if (
     field.legacyTemporal === 'absentZone' &&
     !field.temporal?.timezoneEnabled &&
@@ -426,6 +430,29 @@ function buildField(field: Field): TemplateField {
     built = ModelCopies.withChanges(built, { annotations });
   }
   return preserveBinding(built, field);
+}
+
+/**
+ * A built text field with its pattern.
+ *
+ * The library's builder refuses a pattern that is invalid, or that the default does not match, as soon as
+ * it is given one. The designer holds such a pattern while the author is still writing it, and opens a
+ * stored field that has one so that it can be repaired. The pattern is therefore put on the built field and
+ * judged through the current `RegexChecks`, which refuses it here once the answer is known.
+ */
+function withPattern(field: TextField, regex: string): TextField {
+  const { defaultValue } = field.valueConstraints;
+  const judged = {
+    _ui: { inputType: 'textfield' },
+    _valueConstraints: { regex, ...(defaultValue === null ? {} : { defaultValue }) },
+  };
+  const failure = [...FieldValuePolicy.validateConfiguration(judged), ...FieldValuePolicy.validateDefault(judged)].find(
+    (finding) => ValidationPolicy.blocksSave(finding, 'template'),
+  );
+  if (failure) throw new Error(`${failure.message} (${failure.path})`);
+  return ModelCopies.withChanges(field, {
+    valueConstraints: ModelCopies.withChanges(field.valueConstraints, { regex }),
+  });
 }
 
 /**
