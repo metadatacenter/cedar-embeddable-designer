@@ -701,6 +701,13 @@ describe('an instance of a template that covers every field type', () => {
     for (const { path, kind, iri } of stated)
       if (kind === 'value' || kind === 'element')
         expect(iri, path).toBe(declared.get(path.replace(/\/\d+(?=\/)/g, '')));
+
+    // The RDF comparison runs this spec under jsdom and gives both exporters this same document.
+    const output = process.env['CEDAR_RDF_DESIGNER_OUTPUT'];
+    if (output) {
+      const fs = process.getBuiltinModule('node:fs');
+      fs.writeFileSync(output, JSON.stringify({ source: document, template: saved() }), { flag: 'wx' });
+    }
   });
 
   it('holds no slot for a static field, and maps neither one nor an attribute-value group', () => {
