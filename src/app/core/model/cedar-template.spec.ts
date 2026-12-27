@@ -1466,7 +1466,7 @@ it('builds a field whose name is only whitespace with the empty name', () => {
   }
 });
 
-it('preserves schema extensions, element header/footer, and /template-elements/ prefix for @id-less elements', () => {
+it('preserves element header/footer and /template-elements/ prefix for @id-less elements', () => {
   const baseElement = buildContainer({
     ...newContainer('element'),
     name: 'Group',
@@ -1476,22 +1476,14 @@ it('preserves schema extensions, element header/footer, and /template-elements/ 
   const elementJson = templateToJson(baseElement) as Record<string, unknown>;
   expect(elementJson['@id']).toContain('/template-elements/');
 
-  const withExtension = {
+  const withHeaderFooter = {
     ...elementJson,
-    '@context': { ...(elementJson['@context'] as Record<string, unknown>), ex: 'https://example.org/ns#' },
     _ui: { ...(elementJson['_ui'] as Record<string, unknown>), header: 'Element header', footer: 'Element footer' },
-    'ex:tag': 'retained',
   };
-  const parsed = readContainer(withExtension);
+  const parsed = readContainer(withHeaderFooter);
   expect(parsed.metadata?.header).toBe('Element header');
   expect(parsed.metadata?.footer).toBe('Element footer');
-  expect(parsed.metadata?.artifact.extensions).toEqual({
-    prefixes: { ex: 'https://example.org/ns#' },
-    properties: { 'ex:tag': 'retained' },
-  });
   const written = templateToJson(buildContainer(parsed)) as Record<string, unknown>;
-  expect((written['@context'] as Record<string, unknown>)['ex']).toBe('https://example.org/ns#');
-  expect(written['ex:tag']).toBe('retained');
   expect((written['_ui'] as Record<string, unknown>)['header']).toBe('Element header');
   expect((written['_ui'] as Record<string, unknown>)['footer']).toBe('Element footer');
 });

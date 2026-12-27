@@ -199,7 +199,6 @@ export interface ArtifactMetadata {
   modifiedBy: string | null;
   derivedFrom: string | null;
   previousVersion: string | null;
-  extensions?: { prefixes: Record<string, string>; properties: Record<string, unknown> };
 }
 
 export interface Field {
