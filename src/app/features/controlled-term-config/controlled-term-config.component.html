@@ -97,7 +97,7 @@
       <app-dialog-header
         [heading]="'controlledTerms.constraints' | translate"
         [context]="displayName(field)"
-        (closed)="closePicker()"
+        (closed)="requestClose()"
       />
       @if (checking()) {
         <p role="status" class="picker-status">{{ 'controlledTerms.checkingDefault' | translate }}</p>
@@ -118,8 +118,16 @@
         [language]="language()"
         (constraintsSelected)="applyPicked($event)"
         (constraintsChanged)="draftChanged()"
+        (discardRequested)="requestClose()"
         (cancelled)="closePicker()"
       ></cedar-embeddable-term-picker>
+      @if (discarding()) {
+        <app-discard-question
+          [message]="'controlledTerms.discard' | translate: { field: displayName(field) }"
+          (kept)="discarding.set(false)"
+          (discarded)="closePicker()"
+        />
+      }
     </div>
   </div>
 }

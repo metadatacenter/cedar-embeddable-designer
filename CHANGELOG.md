@@ -7,8 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The close button and Escape ask before they discard changes in the constraints, property and types dialogs. Cancel still discards them at once.
+
 ### Changed
 
+- The property and types dialogs use those words in their table, search box and messages, and each property result names its ontology.
+- The dialog that chooses a default term shows the hierarchy, buttons and layout of the constraints dialog.
 - The library groups and the library menu show the shared chevron icon in place of a text triangle.
 - The user menu and the library menu share one menu surface, so the library menu takes the shared border and inset.
 - Movement in the designer uses the shared durations and easing.
@@ -19,6 +25,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A dialog that opens the term picker starts the keyboard in the picker's search box.
 - The box that reads "Choose a constraint" opens the picker.
 - A new branch constraint records its ontology's full name, as in `Human Disease Ontology (DOID)`. It recorded the acronym, which the form then showed twice.
+- A reopened template gives the picker the ontology name each branch recorded, so the default term's list no longer shows the acronym twice.
+- In a short window the property, types and default term dialogs keep the button that takes a result in view.
 - A click in the designer reaches the page around it, so a list or menu open elsewhere closes. The preview's list of answers stayed open over the term picker.
 - The preview of an element is a valid template that maps the element to a property IRI, so the preview's RDF keeps the element and its values.
 - Shared `--cedar-*` tokens set on an ancestor of either designer element now reach it. The elements declared the tokens themselves and hid the page's values.

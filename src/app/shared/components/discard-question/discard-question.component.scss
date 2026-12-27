@@ -1,0 +1,34 @@
+@use '../../dialog-style';
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
+
+.question {
+  @include patterns.dialog-surface;
+  // In the middle, over the edits it is about, rather than at the top where the dialog itself hangs.
+  margin: auto;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 2 * var(--cedar-space-4)));
+  font-size: var(--cedar-font-size);
+
+  h2 {
+    @include patterns.section-heading;
+    margin: 0 0 var(--cedar-space-2);
+  }
+
+  p {
+    margin: 0 0 var(--cedar-space-4);
+    overflow-wrap: anywhere;
+  }
+}
+
+.actions {
+  @include dialog-style.actions;
+  flex-wrap: wrap;
+}
+
+button {
+  @include dialog-style.button;
+}
+
+.keep {
+  @include dialog-style.primary;
+}

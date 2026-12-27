@@ -240,7 +240,8 @@
       "term": "Term: {{label}}",
       "reference": "{{name}} (v{{version}})",
       "depth": "depth {{depth}}"
-    }
+    },
+    "discard": "The constraints you changed for {{field}} have not been applied."
   },
   "defaultValue": {
     "boolean": {
@@ -639,13 +640,20 @@
     "chooseLabel": "Choose property IRI",
     "replace": "Replace",
     "choose": "Choose",
-    "selectOne": "Select one property before choosing Done."
+    "selectOne": "Select one property before choosing Done.",
+    "discard": "The property you chose has not been applied."
   },
   "typesPicker": {
     "remove": "Remove type {{iri}}",
     "none": "No types selected.",
     "add": "Add types",
-    "classesOnly": "Choose classes only."
+    "classesOnly": "Choose classes only.",
+    "discard": "The types you chose have not been added."
+  },
+  "discardQuestion": {
+    "title": "Discard your changes?",
+    "discard": "Discard changes",
+    "keep": "Keep editing"
   },
   "preferences": {
     "title": "User Preferences",

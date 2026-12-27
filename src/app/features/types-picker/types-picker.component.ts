@@ -25,6 +25,7 @@ import { TerminologyService } from '../../core/services/terminology.service';
 import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
+import { DiscardQuestionComponent } from '../../shared/components/discard-question/discard-question.component';
 import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
@@ -32,7 +33,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
   selector: 'app-types-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DialogHeaderComponent, IconComponent, ManualIriComponent, TranslatePipe],
+  imports: [DialogHeaderComponent, DiscardQuestionComponent, IconComponent, ManualIriComponent, TranslatePipe],
   template: `
     <div class="property">
       <div class="type-list">
@@ -93,7 +94,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
         (keydown)="keydown($event)"
         class="dialog"
       >
-        <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="close()" />
+        <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="requestClose()" />
         @if (error()) {
           <p role="alert">{{ error() }}</p>
         }
@@ -101,11 +102,20 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
           [termTypes]="['class']"
           [constraintSet]="emptySelection"
           [selectionMode]="'constraints'"
+          [subject]="'types'"
           [terminologyBaseUrl]="baseUrl()"
           [language]="language()"
           (constraintsSelected)="select($event)"
+          (discardRequested)="requestClose()"
           (cancelled)="close()"
         ></cedar-embeddable-term-picker>
+        @if (discarding()) {
+          <app-discard-question
+            [message]="'typesPicker.discard' | translate"
+            (kept)="discarding.set(false)"
+            (discarded)="close()"
+          />
+        }
       </dialog>
     }
   `,
@@ -181,6 +191,15 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       width: min(1024px, calc(100vw - 2 * var(--cedar-space-4)));
       max-width: none;
       overflow: auto;
+      // The picker gives way in a short window, so its results scroll and its buttons stay in view.
+      &[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      > cedar-embeddable-term-picker {
+        flex: 0 1 auto;
+        min-height: 0;
+      }
       @media (max-width: 600px) {
         width: min(1024px, calc(100vw - 2 * var(--cedar-space-2)));
       }
@@ -238,6 +257,7 @@ export class TypesPickerComponent {
       if (this.locked()) {
         const dialog = this.dialog()?.nativeElement;
         if (dialog?.open) dialog.close();
+        this.discarding.set(false);
         this.opened.set(false);
         this.manualOpened.set(false);
       }
@@ -254,18 +274,28 @@ export class TypesPickerComponent {
   close(): void {
     const dialog = this.dialog()?.nativeElement;
     if (dialog?.open) dialog.close();
+    this.discarding.set(false);
     this.opened.set(false);
     this.trigger()?.nativeElement.focus();
   }
-  /** The browser's own request to close, such as a Back gesture. Unapplied edits keep the dialog open. */
+  /** Whether the dialog is asking if unapplied edits may go. */
+  readonly discarding = signal(false);
+  /** The close button and Escape. Edits that have not been applied are asked about first. */
+  requestClose(): void {
+    if (hasPendingSelection(this.dialog()?.nativeElement)) this.discarding.set(true);
+    else this.close();
+  }
+  /** The browser's own request to close, such as a Back gesture. */
   onCancel(event: Event): void {
+    // The question's own dialog reports its cancel separately, and that one is not about this dialog.
+    if (event.target !== this.dialog()?.nativeElement) return;
     event.preventDefault();
-    if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
+    this.requestClose();
   }
   /**
    * A browser can close the dialog without letting `cancel` prevent it, when the author has not
-   * interacted since the last request. The dialog reopens around unapplied edits, and otherwise
-   * finishes closing.
+   * interacted since the last request. The dialog reopens around unapplied edits and asks about
+   * them, and otherwise finishes closing.
    */
   onNativeClose(event: Event): void {
     const dialog = this.dialog()?.nativeElement;
@@ -274,18 +304,19 @@ export class TypesPickerComponent {
     if (hasPendingSelection(dialog)) {
       dialog.showModal();
       dialog.focus();
+      this.discarding.set(true);
     } else this.close();
   }
   /**
-   * Escape closes the dialog unless that would discard unapplied edits. An Escape an input method
-   * is using keeps its default action and does not reach the page behind.
+   * Escape asks to close the dialog. An Escape an input method is using keeps its default action and
+   * does not reach the page behind.
    */
   keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.stopPropagation();
       if (event.isComposing) return;
       event.preventDefault();
-      if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
+      this.requestClose();
     } else if (this.dialog()) trapTab(this.dialog()!.nativeElement, event);
   }
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

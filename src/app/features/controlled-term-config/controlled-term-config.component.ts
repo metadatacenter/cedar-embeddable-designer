@@ -25,6 +25,7 @@ import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
+import { DiscardQuestionComponent } from '../../shared/components/discard-question/discard-question.component';
 import { cachedIdentity } from '../value-constraint-binding/value-constraint-identity';
 
 @Component({
@@ -34,7 +35,7 @@ import { cachedIdentity } from '../value-constraint-binding/value-constraint-ide
   templateUrl: './controlled-term-config.component.html',
   styleUrl: './controlled-term-config.component.scss',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DialogHeaderComponent, TranslatePipe],
+  imports: [DialogHeaderComponent, DiscardQuestionComponent, TranslatePipe],
 })
 export class ControlledTermConfigComponent implements OnChanges {
   readonly displayName = fieldDisplayName;
@@ -125,6 +126,7 @@ export class ControlledTermConfigComponent implements OnChanges {
       if (id !== undefined && this.service.definitionLocked(id)) {
         this.pending?.cancel();
         this.pending = null;
+        this.discarding.set(false);
         this.pickerOpen.set(false);
       }
     });
@@ -132,10 +134,10 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   /**
-   * Tab must not leave the overlay while it is covering the card behind it, and Escape closes it.
-   * An Escape the picker has already used, to close something of its own, is left alone. One that
-   * would discard unapplied edits is used without closing. One an input method is using to dismiss
-   * its candidates keeps its default action and does not reach the page behind.
+   * Tab must not leave the overlay while it is covering the card behind it, and Escape asks to close
+   * it. An Escape the picker has already used, to close something of its own, is left alone. One an
+   * input method is using to dismiss its candidates keeps its default action and does not reach the
+   * page behind.
    */
   onDialogKeydown(event: KeyboardEvent): void {
     const dialog = this.dialog()?.nativeElement;
@@ -143,7 +145,7 @@ export class ControlledTermConfigComponent implements OnChanges {
       event.stopPropagation();
       if (event.isComposing) return;
       event.preventDefault();
-      if (!hasPendingSelection(dialog)) this.closePicker();
+      this.requestClose();
       return;
     }
     if (dialog) trapTab(dialog, event);
@@ -163,8 +165,18 @@ export class ControlledTermConfigComponent implements OnChanges {
     this.pickerOpen.set(true);
   }
 
+  /** Whether the dialog is asking if unapplied edits may go. */
+  readonly discarding = signal(false);
+
+  /** The close button and Escape. Edits that have not been applied are asked about first. */
+  requestClose(): void {
+    if (hasPendingSelection(this.dialog()?.nativeElement)) this.discarding.set(true);
+    else this.closePicker();
+  }
+
   closePicker(): void {
     this.draftChanged();
+    this.discarding.set(false);
     this.pickerOpen.set(false);
     this.editButton()?.nativeElement.focus();
   }
@@ -234,9 +246,19 @@ export class ControlledTermConfigComponent implements OnChanges {
       return this.i18n.t('controlledTerms.composed.reference', { name, version });
     }
     const acronym = str('sourceAcronym');
+    const versionObj =
+      entry['version'] && typeof entry['version'] === 'object'
+        ? (entry['version'] as { declaredVersion?: string; id?: string })
+        : null;
+    const release =
+      (typeof versionObj?.declaredVersion === 'string' && versionObj.declaredVersion.trim()) ||
+      (typeof versionObj?.id === 'string' && versionObj.id.trim()) ||
+      '';
     if (type === 'ontology') {
       const name = str('sourceName');
-      const label = name && acronym && name !== acronym ? `${name} (${acronym})` : name || acronym;
+      const details = [acronym && name && name !== acronym ? acronym : '', release].filter(Boolean);
+      const baseLabel = name || acronym;
+      const label = details.length ? `${baseLabel} (${details.join(', ')})` : baseLabel;
       return this.i18n.t('controlledTerms.composed.ontology', { label });
     }
     if (type === 'branch') {
@@ -246,6 +268,7 @@ export class ControlledTermConfigComponent implements OnChanges {
         typeof entry['termMaxDepth'] === 'number' && entry['termMaxDepth'] > 0 ? entry['termMaxDepth'] : null;
       const parts = [
         acronym,
+        release,
         operator,
         depth !== null ? this.i18n.t('controlledTerms.composed.depth', { depth }) : '',
       ].filter(Boolean);
@@ -256,7 +279,10 @@ export class ControlledTermConfigComponent implements OnChanges {
     const name = str('termDisplayLabel') || str('termLabel') || str('termIri');
     // A list defines an answer whose source is LOCAL itself, so there is no vocabulary to name.
     const source = acronym !== 'LOCAL' ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
-    return this.i18n.t('controlledTerms.composed.term', { label: source ? `${name} (${source})` : name });
+    const details = [source, release].filter(Boolean);
+    return this.i18n.t('controlledTerms.composed.term', {
+      label: details.length ? `${name} (${details.join(', ')})` : name,
+    });
   }
 
   /** What the field's constraints now amount to, as the live region says it. */

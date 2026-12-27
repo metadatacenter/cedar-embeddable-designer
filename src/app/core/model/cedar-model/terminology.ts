@@ -198,6 +198,14 @@ function branchSourceName(config: { readonly ontologyName?: string; readonly sou
   return name === '' || name === acronym ? acronym : `${name} (${acronym})`;
 }
 
+/** The name inside such a source, for a branch read back. A source of any other form gives none. */
+function branchOntologyName(source: string, acronym: string): string | undefined {
+  const end = ` (${acronym})`;
+  const name = source.endsWith(end) ? source.slice(0, -end.length).trim() : '';
+  // The legacy editor wrote "undefined (DOID)" where it had no name.
+  return name === '' || name === 'undefined' ? undefined : name;
+}
+
 /** The snapshot an entry names, as the designer records one. */
 function versionRefOf(entry: {
   version?: { id: string; effectiveDate: string | null; declaredVersion: string | null } | null;
@@ -278,6 +286,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         sourceType: 'ontology-branch',
         sourceId: b.acronym,
         source: b.source,
+        ontologyName: branchOntologyName(b.source, b.acronym),
         branchRootId: b.uri.getValue() ?? '',
         branchRootName: b.name,
         searchDepth: b.maxDepth,

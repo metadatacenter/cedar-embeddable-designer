@@ -210,6 +210,23 @@
       "test": "browser/tests/surfaces.spec.ts"
     },
     {
+      "id": "ced.discard-question",
+      "name": "Discard Changes",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.ced-field-designer",
+      "contract": "dialog",
+      "scenario": "discard-question",
+      "selector": "app-discard-question dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/shared/components/discard-question/discard-question.component.ts",
+          "anchor": "aria-labelledby=\"ced-discard-title\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
       "id": "ced.template-designer-ced",
       "name": "Template Designer / CED",
       "section": "Confirmation / Warning / Error"

@@ -198,6 +198,12 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     await clickCentred(nested.getByRole('button', { name: 'Delete element Element', exact: true }));
   },
 };
+scenarios['discard-question'] = async (page) => {
+  await scenarios['types'](page);
+  const dialog = page.locator('app-types-picker dialog[open]');
+  await dialog.locator('cedar-embeddable-term-picker').evaluate((picker) => picker.setAttribute('cetp-pending', ''));
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+};
 scenarios['import-fields-and-elements'] = async (page) => {
   const d = await openDesigner(page);
   await applyPreset(page, 'modular');
@@ -390,7 +396,14 @@ for (const { surface, state, width, title } of surfaceCases(registry, scenarios)
     await page.setViewportSize({ width, height: 1000 });
     await scenarios[surface.scenario](page);
     await checkSurface(page, surface, state, expect, testInfo);
-    if (surface.contract === 'dialog') {
+    if (surface.id === 'ced.discard-question') {
+      // It asks about the dialog under it, so it stands in the middle, over the edits it would discard.
+      const offCentre = async () => {
+        const box = (await page.locator(surface.selector).boundingBox())!;
+        return Math.max(Math.abs(box.y + box.height / 2 - 500), Math.abs(box.x + box.width / 2 - width / 2));
+      };
+      await expect.poll(offCentre).toBeLessThanOrEqual(1);
+    } else if (surface.contract === 'dialog') {
       const expectedTop = width <= 600 ? 8 : 40;
       await expect
         .poll(async () => Math.abs(((await page.locator(surface.selector).boundingBox())?.y ?? -999) - expectedTop))

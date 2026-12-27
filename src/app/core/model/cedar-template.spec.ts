@@ -603,20 +603,30 @@ describe('branch operators and inactive terms', () => {
   );
 
   it.each([
-    ['its name and acronym', { ontologyName: 'Human Disease Ontology' }, 'Human Disease Ontology (DOID)'],
-    ['its acronym where no name is known', {}, 'DOID'],
-    ['its acronym where that is the name', { ontologyName: 'DOID' }, 'DOID'],
+    [
+      'its name and acronym',
+      { ontologyName: 'Human Disease Ontology' },
+      'Human Disease Ontology (DOID)',
+      'Human Disease Ontology',
+    ],
+    ['its acronym where no name is known', {}, 'DOID', undefined],
+    ['its acronym where that is the name', { ontologyName: 'DOID' }, 'DOID', undefined],
     [
       'what the stored branch said',
       { ontologyName: 'Human Disease Ontology', source: 'undefined (DOID)' },
       'undefined (DOID)',
+      undefined,
     ],
-  ])("writes a new branch's ontology as %s", (_what, named, source) => {
+  ])("writes a new branch's ontology as %s, and reads its name back", (_what, named, source, name) => {
     const added = { ...branch(), source: undefined, ...named };
     const state = terms({ constraints: [added], actions: [] });
 
     expect((stored(state)['branches'] as Record<string, unknown>[])[0]).toMatchObject({ source, acronym: 'DOID' });
-    for (const set of reopened(state)) expect(set?.constraints[0]).toMatchObject({ source, sourceId: 'DOID' });
+    for (const set of reopened(state)) {
+      const [read] = set!.constraints;
+      expect(read).toMatchObject({ source, sourceId: 'DOID' });
+      expect('ontologyName' in read ? read.ontologyName : undefined).toBe(name);
+    }
   });
 
   it('writes a branch that states no operator without one, and reads it back without one', () => {

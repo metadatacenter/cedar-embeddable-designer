@@ -11,6 +11,14 @@
   max-width: 896px;
   max-height: 100%;
   overflow: auto;
+  // The picker scrolls in a short window, under a heading that stays.
+  display: flex;
+  flex-direction: column;
+  > cedar-embeddable-term-picker {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
   p {
     @include spacing.apply(margin, control-row);
     font-size: var(--cedar-font-size);

@@ -240,7 +240,8 @@
       "term": "Fogalom: {{label}}",
       "reference": "{{name}} ({{version}} verzió)",
       "depth": "{{depth}}. mélységig"
-    }
+    },
+    "discard": "A(z) {{field}} mező módosított megkötései még nem léptek érvénybe."
   },
   "defaultValue": {
     "boolean": {
@@ -639,13 +640,20 @@
     "chooseLabel": "Tulajdonság IRI kiválasztása",
     "replace": "Csere",
     "choose": "Kiválasztás",
-    "selectOne": "A Kész gomb előtt válasszon ki egy tulajdonságot."
+    "selectOne": "A Kész gomb előtt válasszon ki egy tulajdonságot.",
+    "discard": "A kiválasztott tulajdonság még nem lépett érvénybe."
   },
   "typesPicker": {
     "remove": "A(z) {{iri}} típus eltávolítása",
     "none": "Nincs kiválasztott típus.",
     "add": "Típusok hozzáadása",
-    "classesOnly": "Csak osztályokat válasszon."
+    "classesOnly": "Csak osztályokat válasszon.",
+    "discard": "A kiválasztott típusok még nincsenek hozzáadva."
+  },
+  "discardQuestion": {
+    "title": "Elveti a módosításokat?",
+    "discard": "Módosítások elvetése",
+    "keep": "Szerkesztés folytatása"
   },
   "preferences": {
     "title": "Felhasználói beállítások",
