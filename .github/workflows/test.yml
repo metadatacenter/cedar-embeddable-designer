@@ -20,6 +20,9 @@ env:
   NPM_CONFIG_STRICT_ALLOW_SCRIPTS: 'true'
 
 jobs:
+  rdf:
+    uses: metadatacenter/cedar-development/.github/workflows/rdf-comparison.yml@develop
+
   test:
     runs-on: ubuntu-24.04-arm
     # Source/build/pixel gates produce one artifact for the parallel browser jobs below.
