@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { applyPreset, openDesigner, openSettings } from './support';
+import { applyPreset, openDesigner, openPreview, openSettings } from './support';
 
 /**
  * Unapplied edits in the term picker, across the `<cedar-embeddable-term-picker>` boundary.
@@ -65,6 +65,18 @@ for (const [name, { label, open }] of Object.entries(dialogs)) {
     };
     await expect.poll(foot).toBeLessThanOrEqual(0);
     expect(await dialog.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
+  });
+
+  test(`The ${name} dialog's title keeps its size when the preview narrows the page`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const opener = await open(page);
+    const title = page.getByRole('dialog', { name: label, exact: true }).getByRole('heading', { level: 2 }).first();
+    await opener.click();
+    await expect(title).toHaveCSS('font-size', '26px');
+    await page.keyboard.press('Escape');
+    await openPreview(page);
+    await opener.click();
+    await expect(title).toHaveCSS('font-size', '26px');
   });
 
   test(`The ${name} picker can reopen in the same task with a fresh draft`, async ({ page }) => {

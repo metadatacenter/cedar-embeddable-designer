@@ -4,6 +4,9 @@
 @use '../../shared/field-error';
 .default-dialog-overlay {
   @include patterns.dialog-overlay;
+  // The title's size follows the nearest container. Without one here that is the field's card, which
+  // narrows when the preview opens.
+  container-type: inline-size;
 }
 .default-dialog {
   @include patterns.dialog-surface($padding: 0);

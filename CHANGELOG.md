@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A dialog that opens the term picker starts the keyboard in the picker's search box.
+- The title of a dialog that opens the term picker keeps its size when the preview is open.
 - The box that reads "Choose a constraint" opens the picker.
 - A new branch constraint records its ontology's full name, as in `Human Disease Ontology (DOID)`. It recorded the acronym, which the form then showed twice.
 - A reopened template gives the picker the ontology name each branch recorded, so the default term's list no longer shows the acronym twice.

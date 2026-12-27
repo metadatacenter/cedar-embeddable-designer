@@ -72,6 +72,9 @@ button.empty-constraint {
 }
 .picker-backdrop {
   @include patterns.dialog-overlay;
+  // The title's size follows the nearest container. Without one here that is the field's card, which
+  // narrows when the preview opens.
+  container-type: inline-size;
 }
 // One height whatever the picker holds, so the dialog does not shrink and grow with each answer.
 // The picker's results take the room the rest leaves. The dialog scrolls only on a screen too short

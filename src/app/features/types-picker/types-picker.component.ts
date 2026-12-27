@@ -85,38 +85,40 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       <p role="status" class="unavailable">{{ 'manualIri.searchUnavailable' | translate }}</p>
     }
     @if (opened()) {
-      <dialog
-        #dialog
-        [attr.aria-label]="'typesPicker.add' | translate"
-        tabindex="-1"
-        (cancel)="onCancel($event)"
-        (close)="onNativeClose($event)"
-        (keydown)="keydown($event)"
-        class="dialog"
-      >
-        <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="requestClose()" />
-        @if (error()) {
-          <p role="alert">{{ error() }}</p>
-        }
-        <cedar-embeddable-term-picker
-          [termTypes]="['class']"
-          [constraintSet]="emptySelection"
-          [selectionMode]="'constraints'"
-          [subject]="'types'"
-          [terminologyBaseUrl]="baseUrl()"
-          [language]="language()"
-          (constraintsSelected)="select($event)"
-          (discardRequested)="requestClose()"
-          (cancelled)="close()"
-        ></cedar-embeddable-term-picker>
-        @if (discarding()) {
-          <app-discard-question
-            [message]="'typesPicker.discard' | translate"
-            (kept)="discarding.set(false)"
-            (discarded)="close()"
-          />
-        }
-      </dialog>
+      <div class="dialog-frame">
+        <dialog
+          #dialog
+          [attr.aria-label]="'typesPicker.add' | translate"
+          tabindex="-1"
+          (cancel)="onCancel($event)"
+          (close)="onNativeClose($event)"
+          (keydown)="keydown($event)"
+          class="dialog"
+        >
+          <app-dialog-header [heading]="'typesPicker.add' | translate" (closed)="requestClose()" />
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+          }
+          <cedar-embeddable-term-picker
+            [termTypes]="['class']"
+            [constraintSet]="emptySelection"
+            [selectionMode]="'constraints'"
+            [subject]="'types'"
+            [terminologyBaseUrl]="baseUrl()"
+            [language]="language()"
+            (constraintsSelected)="select($event)"
+            (discardRequested)="requestClose()"
+            (cancelled)="close()"
+          ></cedar-embeddable-term-picker>
+          @if (discarding()) {
+            <app-discard-question
+              [message]="'typesPicker.discard' | translate"
+              (kept)="discarding.set(false)"
+              (discarded)="close()"
+            />
+          }
+        </dialog>
+      </div>
     }
   `,
   styles: `
@@ -183,6 +185,13 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
     .placeholder {
       color: var(--cedar-text-muted);
       overflow-wrap: normal;
+    }
+    // The title's size follows the nearest container. Without one here that is the field's card, which
+    // narrows when the preview opens.
+    .dialog-frame {
+      position: fixed;
+      inset: 0;
+      container-type: inline-size;
     }
     dialog.dialog {
       @include patterns.dialog-surface($padding: 0);
