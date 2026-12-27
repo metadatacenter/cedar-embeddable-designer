@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A dialog that opens the term picker starts the keyboard in the picker's search box.
+- The box that reads "Choose a constraint" opens the picker.
+- A new branch constraint records its ontology's full name, as in `Human Disease Ontology (DOID)`. It recorded the acronym, which the form then showed twice.
+- A click in the designer reaches the page around it, so a list or menu open elsewhere closes. The preview's list of answers stayed open over the term picker.
 - The preview of an element is a valid template that maps the element to a property IRI, so the preview's RDF keeps the element and its values.
 - Shared `--cedar-*` tokens set on an ancestor of either designer element now reach it. The elements declared the tokens themselves and hid the page's values.
 - `--cedar-control-focus`, `--cedar-control-error`, `--cedar-control-border`, `--cedar-control-radius` and `--cedar-control-font-size` reach every control they describe, including the panel buttons, an unnamed field's line and a static field's value.

@@ -70,6 +70,17 @@ export function termPickerAvailable(registry: Pick<CustomElementRegistry, 'get'>
 }
 
 /**
+ * Starts the keyboard in a dialog that holds the picker, at the picker's search box.
+ *
+ * The dialog is focused first, which has a screen reader say what it is. It keeps the focus where
+ * the host has loaded a picker that cannot take it.
+ */
+export function focusPickerDialog(dialog: HTMLElement | undefined): void {
+  dialog?.focus();
+  dialog?.querySelector<HTMLElement>(TERM_PICKER_TAG)?.focus({ preventScroll: true });
+}
+
+/**
  * Whether the picker inside `dialog` holds edits the author has not applied. The picker sets
  * `cetp-pending` on itself while it does. A picker outside the dialog is not consulted.
  */

@@ -22,7 +22,7 @@ import { containerArtifactMetadata } from '../../core/model/cedar-template';
 import { ControlledTermSet } from '../../core/models/types';
 import { TemplateService } from '../../core/services/template.service';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
+import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -231,7 +231,7 @@ export class TypesPickerComponent {
       const dialog = this.dialog()?.nativeElement;
       if (this.opened() && dialog) {
         if (!dialog.open) dialog.showModal();
-        dialog.focus();
+        focusPickerDialog(dialog);
       }
     });
     effect(() => {

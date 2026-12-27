@@ -139,7 +139,7 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
             .withIri(config.iri ? new Iri(config.iri) : null)
             .withSourceSystem(config.sourceSystem ?? null)
             .withUri(new Iri(config.branchRootId))
-            .withSource(config.source ?? config.sourceId ?? '')
+            .withSource(config.source ?? branchSourceName(config))
             .withAcronym(config.sourceId ?? '')
             .withName(config.branchRootName ?? '')
             // No depth means every level, as the terminology server and the legacy designer read it.
@@ -186,6 +186,16 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
       }
       break;
   }
+}
+
+/**
+ * A new branch's ontology, as "Human Disease Ontology (DOID)". The legacy editor writes it so, as do
+ * the branches production holds, and the form shows it as written. The acronym alone was shown twice.
+ */
+function branchSourceName(config: { readonly ontologyName?: string; readonly sourceId?: string }): string {
+  const acronym = config.sourceId ?? '';
+  const name = config.ontologyName?.trim() ?? '';
+  return name === '' || name === acronym ? acronym : `${name} (${acronym})`;
 }
 
 /** The snapshot an entry names, as the designer records one. */

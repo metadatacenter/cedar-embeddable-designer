@@ -40,7 +40,14 @@
       }
     </div>
   } @else if (!field.controlledTermConstraints?.constraints?.length) {
-    <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
+    @if (canEdit()) {
+      <!-- The box looks like a control, so it opens the picker. The Edit button is the one Tab stops at. -->
+      <button type="button" class="empty-constraint" tabindex="-1" (click)="openPicker()">
+        {{ 'controlledTerms.chooseConstraint' | translate }}
+      </button>
+    } @else {
+      <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
+    }
   } @else if (pickerAvailable()) {
     <cedar-embeddable-term-picker
       class="constraint-table"
@@ -54,9 +61,7 @@
   } @else {
     <span role="status">{{ 'controlledTerms.previewUnavailable' | translate }}</span>
   }
-  @if (
-    pickerAvailable() && terminologyBaseUrl() && !service.definitionLocked(field.id) && !field.valueConstraintBinding
-  ) {
+  @if (canEdit()) {
     <button
       #editButton
       class="ced-text-action constraint-edit-action"

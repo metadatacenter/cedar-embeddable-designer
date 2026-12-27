@@ -117,6 +117,39 @@ describe('applying complete constraints', () => {
     }
 });
 
+describe('the box that says no constraint is chosen', () => {
+  const render = (status?: 'published') => {
+    TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
+    const fixture = TestBed.createComponent(ControlledTermConfigComponent);
+    vi.spyOn(TestBed.inject(TemplateService), 'definitionLocked').mockReturnValue(status === 'published');
+    fixture.componentRef.setInput('field', {
+      id: 1,
+      name: 'Test',
+      type: 'controlledTerms',
+      status: 'optional',
+      options: [],
+      allowMultiple: false,
+      defaultValue: { kind: 'none' },
+    } as Field);
+    fixture.componentInstance.pickerAvailable.set(true);
+    TestBed.inject(TerminologyService).baseUrl.set('https://terms.example/');
+    fixture.detectChanges();
+    return { fixture, box: fixture.nativeElement.querySelector('.empty-constraint') as HTMLElement };
+  };
+
+  it('opens the picker, and is not a second stop for Tab', () => {
+    const { fixture, box } = render();
+    expect(box.tagName).toBe('BUTTON');
+    expect(box.tabIndex).toBe(-1);
+    box.click();
+    expect(fixture.componentInstance.pickerOpen()).toBe(true);
+  });
+
+  it('is plain text where the constraints cannot be edited', () => {
+    expect(render('published').box.tagName).toBe('SPAN');
+  });
+});
+
 describe('displaying composed controlled-term constraints', () => {
   it('identifies a current-only source inside a composed rule', () => {
     TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });

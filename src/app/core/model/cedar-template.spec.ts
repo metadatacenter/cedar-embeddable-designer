@@ -602,6 +602,23 @@ describe('branch operators and inactive terms', () => {
     },
   );
 
+  it.each([
+    ['its name and acronym', { ontologyName: 'Human Disease Ontology' }, 'Human Disease Ontology (DOID)'],
+    ['its acronym where no name is known', {}, 'DOID'],
+    ['its acronym where that is the name', { ontologyName: 'DOID' }, 'DOID'],
+    [
+      'what the stored branch said',
+      { ontologyName: 'Human Disease Ontology', source: 'undefined (DOID)' },
+      'undefined (DOID)',
+    ],
+  ])("writes a new branch's ontology as %s", (_what, named, source) => {
+    const added = { ...branch(), source: undefined, ...named };
+    const state = terms({ constraints: [added], actions: [] });
+
+    expect((stored(state)['branches'] as Record<string, unknown>[])[0]).toMatchObject({ source, acronym: 'DOID' });
+    for (const set of reopened(state)) expect(set?.constraints[0]).toMatchObject({ source, sourceId: 'DOID' });
+  });
+
   it('writes a branch that states no operator without one, and reads it back without one', () => {
     const state = terms({ constraints: [branch()], actions: [] });
 

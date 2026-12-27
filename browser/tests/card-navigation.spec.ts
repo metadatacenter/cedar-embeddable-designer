@@ -40,6 +40,28 @@ for (const width of [1280, 375]) {
   });
 }
 
+test('a click on a card selects that card alone and still reaches the page', async ({ page }) => {
+  const designer = await openDesigner(page);
+  await applyPreset(page, 'modular');
+  await addElementFixture(page);
+  await nestFixtureFields(page, ['Element']);
+  const outer = designer
+    .locator('.field-drag-container')
+    .filter({ has: page.locator('app-element-card') })
+    .first();
+  const inner = outer.locator('.field-drag-container').first();
+  // A list or menu open elsewhere on the page closes when a click outside it reaches the document.
+  await page.evaluate(() => {
+    const heard = window as unknown as { heard: number };
+    heard.heard = 0;
+    document.addEventListener('click', () => heard.heard++);
+  });
+  await inner.locator('.field-type-icon').first().click();
+  await expect(inner).toHaveClass(/selected/);
+  await expect(designer.locator('.field-drag-container.selected')).toHaveCount(1);
+  expect(await page.evaluate(() => (window as unknown as { heard: number }).heard)).toBe(1);
+});
+
 test('editing controls and modified shortcuts keep their normal arrow handling', async ({ page }) => {
   const designer = await openDesigner(page);
   const cards = designer.locator('.field-drag-container');

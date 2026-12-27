@@ -57,6 +57,11 @@
   min-width: 0;
   @include authoring.compact-control;
   color: var(--cedar-text-muted);
+  text-align: start;
+}
+
+button.empty-constraint {
+  cursor: pointer;
 }
 
 .picker-unavailable {

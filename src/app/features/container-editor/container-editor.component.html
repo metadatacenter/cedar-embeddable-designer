@@ -163,7 +163,7 @@
           [title]="(collapsed() ? 'containerEditor.expandChildren' : 'containerEditor.collapseChildren') | translate"
           [attr.aria-label]="toggleLabel().key | translate: toggleLabel().params"
           [attr.aria-controls]="'element-content-' + container().id"
-          (click)="$event.stopPropagation(); service.toggleElement(container().id)"
+          (click)="service.toggleElement(container().id)"
         >
           <app-icon [key]="collapsed() ? 'expand-all' : 'collapse-all'" size="small" />
         </button>

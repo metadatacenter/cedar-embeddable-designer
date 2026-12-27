@@ -43,7 +43,6 @@ const UNNAMED_TOGGLE = {
 /** The same editing surface serves the root document and every nested element. */
 @Component({
   selector: 'app-container-editor',
-  host: { '(click)': '$event.stopPropagation()' },
   imports: [
     WrappingNameDirective,
     ArtifactNameDirective,
@@ -63,22 +62,27 @@ const UNNAMED_TOGGLE = {
   styleUrls: ['../../shared/_field-error.scss', '../../app.component.scss', './container-editor.component.scss'],
 })
 export class ContainerEditorComponent {
+  /**
+   * A click in a nested element belongs to the editor of that element, so the cards around it leave
+   * it alone. The click still travels on: a list or menu open elsewhere on the page closes when it
+   * sees a click outside itself, and one stopped here left it open over the next dialog.
+   */
   selectCard(event: MouseEvent, id: number): void {
-    event.stopPropagation();
+    const path = event.composedPath();
+    const inCard = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
+    if (inCard.some((node) => node instanceof Element && node.matches('app-container-editor'))) return;
     this.activate();
     this.service.selectedField.set(id);
     // Clicking card chrome enables arrows without stealing focus from editing controls.
     // Embedded CEF controls live in a shadow root: event.target is retargeted to
     // their host. Inspect the original path so clicking an input keeps its focus.
-    const interactive = event
-      .composedPath()
-      .some(
-        (node) =>
-          node instanceof Element &&
-          node.matches(
-            'input, textarea, select, button, a, label, [contenteditable], [role="tab"], [role="combobox"], [role="option"], [role="checkbox"], [role="radio"]',
-          ),
-      );
+    const interactive = path.some(
+      (node) =>
+        node instanceof Element &&
+        node.matches(
+          'input, textarea, select, button, a, label, [contenteditable], [role="tab"], [role="combobox"], [role="option"], [role="checkbox"], [role="radio"]',
+        ),
+    );
     if (!interactive) {
       (event.currentTarget as HTMLElement).focus({ preventScroll: true });
     }

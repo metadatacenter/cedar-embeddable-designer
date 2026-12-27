@@ -15,7 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
+import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -186,7 +186,7 @@ export class PropertyPickerComponent {
       const dialog = this.dialog()?.nativeElement;
       if (this.opened() && dialog) {
         if (!dialog.open) dialog.showModal();
-        dialog.focus();
+        focusPickerDialog(dialog);
       }
     });
     effect(() => {

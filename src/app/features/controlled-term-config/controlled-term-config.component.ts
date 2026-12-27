@@ -20,7 +20,7 @@ import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
 import { Field, ControlledTermSet } from '../../core/models/types';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
+import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
@@ -51,6 +51,15 @@ export class ControlledTermConfigComponent implements OnChanges {
   readonly hasConstraints = computed(() =>
     Boolean(this.fieldSignal()?.controlledTermConstraints?.constraints?.length || this.composedRules()?.values?.length),
   );
+  /** Whether the constraints can be edited here: the picker is loaded and nothing holds the field's definition. */
+  canEdit(): boolean {
+    return (
+      this.pickerAvailable() &&
+      Boolean(this.terminologyBaseUrl()) &&
+      !this.service.definitionLocked(this.field.id) &&
+      !this.field.valueConstraintBinding
+    );
+  }
   readonly checking = computed(() => {
     const id = this.fieldSignal()?.id;
     return id !== undefined && this.service.validation.isChecking(id, 'controlledTerms');
@@ -90,8 +99,8 @@ export class ControlledTermConfigComponent implements OnChanges {
   /**
    * The dialog, and the button that opened it.
    *
-   * The dialog carries `tabindex="-1"` so it can be focused without joining the tab
-   * order, which gives the keyboard a place to start inside the overlay. Focus goes
+   * The keyboard starts at the picker's search box. The dialog carries `tabindex="-1"` so
+   * it can be focused first without joining the tab order. Focus goes
    * back to the button on close, because leaving it on a dialog that no longer exists
    * drops the author at the top of the document.
    */
@@ -110,7 +119,7 @@ export class ControlledTermConfigComponent implements OnChanges {
     });
     // Runs when the dialog appears, which is after the click that opened it: the
     // view child resolves only once the overlay has rendered.
-    effect(() => this.dialog()?.nativeElement.focus());
+    effect(() => focusPickerDialog(this.dialog()?.nativeElement));
     effect(() => {
       const id = this.fieldSignal()?.id;
       if (id !== undefined && this.service.definitionLocked(id)) {
