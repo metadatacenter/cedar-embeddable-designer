@@ -68,13 +68,11 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
   ],
   encapsulation: ViewEncapsulation.ShadowDom,
   host: { '[class.ced-read-only]': 'readOnly' },
-  styleUrls: ['../../styles.css', '../../authoring.scss', './cedar-embeddable-field-designer.element.scss'],
+  styleUrls: ['../../styles.scss', '../../authoring.scss', './cedar-embeddable-field-designer.element.scss'],
   styles: [
     `
       :host {
         display: block;
-        font-family: var(--font-sans);
-        font-size: var(--text-base);
       }
       .field-editor {
         padding: var(--cedar-space-4);

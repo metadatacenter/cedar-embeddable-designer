@@ -384,18 +384,12 @@ export class AppComponent {
 
   getDesignerClasses(): Record<string, boolean> {
     const preview = this.service.showPreview();
-    const selectionStyle = this.service.preferences().fieldSelectionStyle;
+    const beside = this.service.preferences().fieldSelectionStyle === 'sidebar' && !this.service.access.readOnly();
     const collapsed = this.service.sidebarCollapsed();
     return {
-      'transition-all': true,
-      'duration-300': true,
-      'overflow-y-auto': true,
-      relative: true,
-      'flex-1': !preview,
-      'w-full': !preview,
       'designer-scroll--split': preview,
-      'pl-72': selectionStyle === 'sidebar' && !this.service.access.readOnly() && !collapsed,
-      'pl-12': selectionStyle === 'sidebar' && !this.service.access.readOnly() && collapsed,
+      'designer-scroll--beside-library': beside && !collapsed,
+      'designer-scroll--beside-rail': beside && collapsed,
     };
   }
 

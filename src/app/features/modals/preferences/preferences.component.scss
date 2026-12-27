@@ -1,5 +1,12 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 
+.preferences-panel {
+  max-width: 672px;
+}
+.preferences-footer {
+  position: sticky;
+  bottom: 0;
+}
 .preferences-title {
   @include patterns.artifact-title;
 }
@@ -54,6 +61,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cedar-space-3);
+  max-height: 240px;
   overflow-y: auto;
   padding-right: var(--cedar-space-2);
   padding-bottom: var(--cedar-space-2);
@@ -83,6 +91,9 @@
   align-items: center;
   gap: var(--cedar-space-3);
   cursor: pointer;
+}
+.preferences-option-text {
+  flex: 1;
 }
 .preferences-choice {
   padding: var(--cedar-space-2);

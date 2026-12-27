@@ -18,7 +18,7 @@
         <div class="field-heading">
           <app-icon
             [key]="getFieldIcon(field)"
-            class="field-type-icon flex-shrink-0"
+            class="field-type-icon"
             size="default"
             [style.color]="'var(--cedar-color-primary)'"
           />
@@ -70,7 +70,7 @@
               <button
                 type="button"
                 (click)="deleteField()"
-                class="field-icon-action shrink-0"
+                class="field-icon-action"
                 [title]="'fieldCard.delete' | translate"
                 [attr.aria-label]="'fieldCard.delete' | translate"
               >

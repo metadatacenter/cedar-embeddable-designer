@@ -8,9 +8,18 @@
   flex-direction: column;
   transition-property: all;
   transition-duration: var(--cedar-motion-duration-normal);
+  transition-timing-function: var(--cedar-motion-ease-standard);
   position: absolute;
+  top: 0;
   left: 0;
+  width: spacing.$designer-library-width;
+  height: 100%;
+  max-height: 100%;
   z-index: spacing.$designer-library-layer;
+
+  &.collapsed {
+    width: spacing.$designer-library-rail-width;
+  }
 }
 
 .sidebar-section {
@@ -55,6 +64,7 @@
   cursor: pointer;
   transition-property: color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   &:hover {
     color: var(--cedar-text-muted);
@@ -68,6 +78,7 @@
   cursor: pointer;
   transition-property: color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   &:hover {
     color: var(--cedar-text-muted);
@@ -94,6 +105,7 @@
   padding: var(--cedar-space-2) var(--cedar-space-3);
   transition-property: background-color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
   border-left-width: 3px;
   border-left-style: solid;
   border-left-color: transparent;
@@ -151,6 +163,7 @@
   cursor: grab;
   transition-property: color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   .draggable-field-item:hover & {
     color: var(--cedar-text-muted);
@@ -168,6 +181,7 @@
   border-bottom: 1px solid var(--cedar-border-rule);
   transition-property: background-color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
   user-select: none;
 
   // While it is dragged, the divider keeps the colour it takes under the pointer.
@@ -178,12 +192,12 @@
   }
 
   &:focus-visible {
-    outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
+    outline: var(--cedar-focus-ring-width) solid var(--cedar-control-focus, var(--cedar-color-primary));
   }
 }
 
 .divider-handle {
-  width: 2rem;
+  width: 32px;
   height: spacing.$designer-divider-grip-height;
   background-color: var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
@@ -218,6 +232,7 @@
   text-align: left;
   transition-property: background-color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   &:hover {
     background-color: var(--cedar-surface-subtle);
@@ -231,10 +246,10 @@
 }
 
 .library-toggle-icon {
-  font-size: var(--cedar-font-size);
-  color: var(--cedar-text-muted);
+  --cedar-icon-color: var(--cedar-text-muted);
   transition-property: transform;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   &.rotated {
     transform: rotate(90deg);
@@ -267,6 +282,7 @@
   text-align: left;
   transition-property: background-color;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
 
   &:hover {
     background-color: var(--cedar-surface-subtle);
@@ -304,6 +320,7 @@
   opacity: 0;
   transition-property: opacity;
   transition-duration: var(--cedar-motion-duration-fast);
+  transition-timing-function: var(--cedar-motion-ease-standard);
   flex-shrink: 0;
 
   .btn-add-item:hover & {
@@ -343,7 +360,8 @@
   }
 }
 
-.collapsed-indicator > .relative {
+.collapsed-count {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -356,6 +374,7 @@
   box-sizing: border-box;
   height: spacing.$designer-library-badge-size;
   border-radius: var(--cedar-radius-pill);
+  background-color: var(--cedar-color-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -377,7 +396,7 @@
 
 .draggable-field-item.invalid,
 .validation-badge {
-  color: var(--cedar-status-error-text);
+  color: var(--cedar-control-error, var(--cedar-status-error-text));
 }
 .validation-badge {
   font-size: var(--cedar-font-size);

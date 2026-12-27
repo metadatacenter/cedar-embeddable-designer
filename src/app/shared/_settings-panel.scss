@@ -1,3 +1,4 @@
+@use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 
 // The rules a settings panel's content shares with the settings tabs that hold it, for a component
@@ -46,8 +47,7 @@
 
 @mixin focus-ring {
   button:focus-visible {
-    outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
-    outline-offset: var(--cedar-focus-ring-offset);
+    @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
   }
 }
 

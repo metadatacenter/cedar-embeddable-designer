@@ -9,7 +9,7 @@
   @include patterns.validation-summary;
 }
 .validation-summary summary:focus-visible {
-  @include controls.focus-ring(var(--cedar-color-primary));
+  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }
 
 .validation-summary--readonly {

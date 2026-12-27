@@ -2,9 +2,8 @@ import '../scripts/test-support/regex-worker';
 /**
  * Quieten jsdom's CSS parser, which cannot read the stylesheet the element ships.
  *
- * The designer's styles are Tailwind 4: `@layer`, `oklch()` colours, and custom
- * properties declared with `@property`. jsdom's CSS parser predates all three and
- * reports "Could not parse CSS stylesheet" once per component that loads them,
+ * The designer's styles use `@layer`, `@container` and `color-mix()`. jsdom's CSS parser
+ * does not read them all and reports "Could not parse CSS stylesheet" once per component that loads them,
  * adding noise in the same stream a real failure appears in.
  *
  * Filtered by message rather than switched off wholesale: anything jsdom says for

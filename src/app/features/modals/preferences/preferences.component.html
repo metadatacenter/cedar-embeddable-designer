@@ -8,7 +8,7 @@
     tabindex="-1"
     aria-labelledby="preferences-title"
     (dismissed)="close()"
-    class="cedar-modal-surface settings-dialog-panel max-w-2xl animate-modal-fade-in"
+    class="cedar-modal-surface settings-dialog-panel preferences-panel animate-modal-fade-in"
   >
     <div class="settings-dialog-header">
       <div class="settings-dialog-heading">
@@ -56,7 +56,7 @@
                 (ngModelChange)="updatePref('showRequired', $event)"
                 class="settings-dialog-check"
               />
-              <div class="flex-1">
+              <div class="preferences-option-text">
                 <span class="preferences-label">{{ 'preferences.fieldOptions.required.label' | translate }}</span>
                 <p class="preferences-help">{{ 'preferences.fieldOptions.required.help' | translate }}</p>
               </div>
@@ -69,7 +69,7 @@
                 (ngModelChange)="updatePref('showAllowMultiple', $event)"
                 class="settings-dialog-check"
               />
-              <div class="flex-1">
+              <div class="preferences-option-text">
                 <span class="preferences-label">{{ 'preferences.fieldOptions.allowMultiple.label' | translate }}</span>
                 <p class="preferences-help">{{ 'preferences.fieldOptions.allowMultiple.help' | translate }}</p>
               </div>
@@ -93,7 +93,7 @@
                 (ngModelChange)="updatePref('showElements', $event)"
                 class="settings-dialog-check"
               />
-              <div class="flex-1">
+              <div class="preferences-option-text">
                 <span class="preferences-label">{{ 'preferences.features.elements.label' | translate }}</span>
                 <p class="preferences-help">{{ 'preferences.features.elements.help' | translate }}</p>
               </div>
@@ -124,7 +124,7 @@
                   (change)="updatePref('fieldSelectionStyle', 'modal')"
                   class="settings-dialog-check"
                 />
-                <div class="flex-1">
+                <div class="preferences-option-text">
                   <span class="preferences-label">{{ 'preferences.selection.inline.label' | translate }}</span>
                   <p class="preferences-help">{{ 'preferences.selection.inline.help' | translate }}</p>
                 </div>
@@ -138,7 +138,7 @@
                   (change)="updatePref('fieldSelectionStyle', 'sidebar')"
                   class="settings-dialog-check"
                 />
-                <div class="flex-1">
+                <div class="preferences-option-text">
                   <span class="preferences-label">{{ 'preferences.selection.sidebar.label' | translate }}</span>
                   <p class="preferences-help">{{ 'preferences.selection.sidebar.help' | translate }}</p>
                 </div>
@@ -172,7 +172,7 @@
               {{ 'preferences.fieldTypes.help' | translate }}
             </p>
             <div
-              class="preferences-field-grid max-h-60 custom-scrollbar"
+              class="preferences-field-grid custom-scrollbar"
               role="group"
               aria-labelledby="preferences-field-types-heading"
               aria-describedby="preferences-field-types-help"
@@ -197,7 +197,7 @@
         </div>
       </div>
     </div>
-    <div class="settings-dialog-footer sticky bottom-0">
+    <div class="settings-dialog-footer preferences-footer">
       <button (click)="close()" class="settings-dialog-done">
         {{ 'common.done' | translate }}
       </button>

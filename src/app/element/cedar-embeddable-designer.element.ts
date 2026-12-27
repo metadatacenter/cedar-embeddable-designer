@@ -68,7 +68,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   // The language is marked on the root inside the shadow tree, because the host element and its
   // attributes belong to the embedding page.
   template: `<ced-font-registrar /><app-root [attr.lang]="language"></app-root>`,
-  styleUrls: ['../../styles.css', '../../authoring.scss', './cedar-embeddable-designer.element.scss'],
+  styleUrls: ['../../styles.scss', '../../authoring.scss', './cedar-embeddable-designer.element.scss'],
   encapsulation: ViewEncapsulation.ShadowDom,
   host: { '[class.ced-read-only]': 'readOnly' },
 })

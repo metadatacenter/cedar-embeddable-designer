@@ -370,6 +370,23 @@
       "section": "Template Designer"
     },
     {
+      "id": "ced.field-designer-page",
+      "name": "Field Editor",
+      "section": "Template Designer",
+      "parent": "ced.field-designer",
+      "contract": "page",
+      "scenario": "field-designer",
+      "selector": "cedar-embeddable-field-designer .field-editor",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/element/cedar-embeddable-field-designer.element.ts",
+          "anchor": "class=\"field-editor\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
       "id": "ced.annotation-entry-label",
       "name": "Annotation authoring label",
       "section": "Template Designer",

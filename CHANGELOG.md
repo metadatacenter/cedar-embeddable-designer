@@ -7,8 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The library groups and the library menu show the shared chevron icon in place of a text triangle.
+- The user menu and the library menu share one menu surface, so the library menu takes the shared border and inset.
+- Movement in the designer uses the shared durations and easing.
+
 ### Fixed
 
+- Shared `--cedar-*` tokens set on an ancestor of either designer element now reach it. The elements declared the tokens themselves and hid the page's values.
+- `--cedar-control-focus`, `--cedar-control-error`, `--cedar-control-border`, `--cedar-control-radius` and `--cedar-control-font-size` reach every control they describe, including the panel buttons, an unnamed field's line and a static field's value.
+- Dialog, picker and column widths no longer change with the embedding page's root font size.
 - A bound value constraint's own answers no longer name `LOCAL` as their source. A caDSR permissible value names caDSR, and any other answer the list defines names no source.
 - The notice that an element is published no longer runs beneath the element's type and delete button, which now stand below it.
 

@@ -2,7 +2,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
-@use '@org.metadatacenter/cedar-design-tokens/spacing';
 
 /* A host can temporarily suspend editing (for example, while a retained draft awaits a
    choice). Inert controls must look unavailable too; keep the document text readable. */

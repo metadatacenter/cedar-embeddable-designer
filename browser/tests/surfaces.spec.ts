@@ -141,6 +141,12 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
   'field-type': async (page) => {
     await page.goto('/field-host.html');
   },
+  'field-designer': async (page) => {
+    await page.goto('/field-host.html');
+    const picker = page.getByRole('dialog', { name: 'Choose field type', exact: true });
+    await picker.getByRole('button', { name: 'Text', exact: true }).click();
+    await expect(picker).toHaveCount(0);
+  },
   'designer-page': async (page) => {
     await openDesigner(page);
   },

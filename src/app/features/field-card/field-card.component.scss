@@ -17,6 +17,11 @@ app-icon {
   align-items: center;
 }
 
+.field-type-icon,
+.field-icon-action {
+  flex-shrink: 0;
+}
+
 .field-header-details,
 .field-actions {
   display: flex;
@@ -221,7 +226,7 @@ app-icon {
     --unnamed-line: var(--cedar-color-primary);
   }
   &[aria-invalid='true'] {
-    --unnamed-line: var(--cedar-status-error-text);
+    --unnamed-line: var(--cedar-control-error, var(--cedar-status-error-text));
   }
   &:disabled {
     --unnamed-line: var(--cedar-border-rule);
@@ -299,9 +304,9 @@ app-field-summary {
 // A static field's one value takes the height of every other box in the tabs.
 .field-content-control {
   min-height: var(--cedar-control-height, var(--cedar-control-height-default));
-  font-size: var(--cedar-font-size);
+  font-size: var(--cedar-control-font-size, var(--cedar-font-size));
   width: 100%;
-  border: 1px solid var(--cedar-control-border-default);
-  border-radius: var(--cedar-radius);
+  border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default));
+  border-radius: var(--cedar-control-radius, var(--cedar-radius));
   @include spacing.apply(padding, control-row);
 }

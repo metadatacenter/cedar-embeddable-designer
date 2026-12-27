@@ -1,4 +1,10 @@
+@use '@org.metadatacenter/cedar-design-tokens/tokens';
 @use '../shared/dialog-style';
+
+:host {
+  font-family: var(--cedar-font-family, #{tokens.$font-family});
+  font-size: var(--cedar-font-size, #{tokens.$font-size});
+}
 
 dialog {
   @include dialog-style.surface;

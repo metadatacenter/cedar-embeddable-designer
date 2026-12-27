@@ -1,23 +1,28 @@
+@use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
-@reference "../styles.css";
 
 /*
-  A bounded box, not a growing one. `min-h-screen` measured the viewport, which an
+  A bounded box, not a growing one. A minimum height of the viewport measured the page, which an
   embedded component has no business doing — it is given a height by whoever
   embeds it — and being a minimum it let the shell grow with its content, so the
   columns below could never scroll within it however much their own rules said so.
 */
 .app-shell {
   container-type: inline-size;
-  @apply h-full min-h-0 relative flex flex-col;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   font-family: var(--cedar-font-family);
   background: var(--cedar-surface-raised);
   color: var(--cedar-text-primary);
 }
 
 .app-header {
-  @apply sticky top-0;
+  position: sticky;
+  top: 0;
   z-index: var(--cedar-layer-sticky);
   background: var(--cedar-surface-raised);
   border-bottom: 1px solid var(--cedar-border-rule);
@@ -33,31 +38,49 @@
    * edge and takes the whole page with it, so the document scrolls sideways and the
    * fields below become unreachable at their right edge.
    */
-  @apply w-full flex flex-wrap items-center justify-between;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   padding: var(--cedar-space-3);
   gap: var(--cedar-space-2);
 }
 
 .app-header__brand {
-  @apply flex items-center;
+  display: flex;
+  align-items: center;
   gap: var(--cedar-space-3);
 }
 
 .app-header__actions {
-  /* `min-w-0` so the group may shrink rather than insisting on its content's width. */
-  @apply flex min-w-0 flex-wrap items-center;
+  /* No minimum width, so the group may shrink rather than insisting on its content's width. */
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--cedar-space-2);
 }
 
 .user-menu-avatar {
-  @apply flex items-center justify-center cursor-pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
   width: var(--cedar-control-height-default);
   height: var(--cedar-control-height-default);
   color: var(--cedar-text-primary);
 }
 
+.user-menu-container {
+  position: relative;
+}
+
 .user-menu-trigger {
-  @apply flex items-center cursor-pointer text-left;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  text-align: left;
   gap: var(--cedar-space-2);
   border-radius: var(--cedar-radius);
 }
@@ -66,15 +89,12 @@
 }
 
 .user-menu-dropdown {
-  @include patterns.menu-text;
-  @apply absolute right-0 w-56 border overflow-hidden;
+  @include patterns.menu-surface;
+  position: absolute;
+  right: 0;
+  width: 224px;
+  overflow: hidden;
   margin-top: var(--cedar-space-2);
-  z-index: var(--cedar-layer-menu);
-  background: var(--cedar-surface-raised);
-  border-color: var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-  box-shadow: var(--cedar-shadow-overlay);
-  padding: var(--cedar-space-1);
   animation: fade-in var(--cedar-motion-duration-normal) var(--cedar-motion-ease-standard);
 }
 
@@ -84,7 +104,14 @@
 
 .user-menu-item {
   @include patterns.menu-item;
-  @apply w-full text-left transition-colors flex items-center cursor-pointer border-none bg-transparent;
+  width: 100%;
+  text-align: left;
+  transition: background-color var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  border-style: none;
+  background-color: transparent;
   gap: var(--cedar-space-3);
 
   &:hover {
@@ -96,16 +123,21 @@
 }
 
 /*
-  `min-h-0` is what lets this shrink. A flex child's automatic minimum size is its
+  The zero minimum height lets this shrink. A flex child's automatic minimum size is its
   content, so the row grew to the taller of its two columns and took the shell
-  with it, and `overflow-hidden` here clipped nothing.
+  with it, and the hidden overflow here clipped nothing.
 */
 .main-content {
-  @apply relative flex-1 flex min-h-0 overflow-hidden;
+  position: relative;
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .designer-grid {
-  @apply grid h-full;
+  display: grid;
+  height: 100%;
   grid-template-columns: var(--designer-columns, 1fr);
 }
 .overview-panel__header {
@@ -149,7 +181,9 @@
 }
 
 .overview-panel__card {
-  @apply flex flex-col sticky;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
   background: var(--cedar-surface-raised);
   border: 1px solid var(--cedar-border-rule);
   top: 24px;
@@ -159,7 +193,12 @@
 }
 
 .overview-panel__header {
-  @apply border-b flex items-center justify-between sticky top-0;
+  border-bottom-width: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
   padding-inline: var(--cedar-space-3);
   padding-block: var(--cedar-space-2);
   border-color: var(--cedar-border-rule);
@@ -169,7 +208,8 @@
 }
 
 .overview-panel__header-left {
-  @apply flex items-center;
+  display: flex;
+  align-items: center;
   gap: var(--cedar-space-2);
 }
 
@@ -180,7 +220,9 @@
 }
 
 .overview-panel__list {
-  @apply divide-y divide-[var(--cedar-border-rule)];
+  > :not(:last-child) {
+    border-bottom: 1px solid var(--cedar-border-rule);
+  }
 }
 
 /* Header panel controls mirror the side they open. */
@@ -206,12 +248,14 @@
   background: var(--cedar-surface-subtle);
 }
 .panel-toggle:focus-visible {
-  outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
-  outline-offset: var(--cedar-focus-ring-offset);
+  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }
 
 .designer-workspace {
-  @apply relative max-w-4xl mx-auto w-full;
+  position: relative;
+  max-width: 896px;
+  margin-inline: auto;
+  width: 100%;
   padding: var(--cedar-space-4) var(--cedar-space-3);
 }
 // Beside the Overview's column the canvas starts at the Overview's edge, so a wide host leaves its
@@ -228,7 +272,7 @@
   --library-width: 0px;
 }
 .main-content.has-overview {
-  --overview-width: var(--preferred-overview-width, 224px);
+  --overview-width: var(--preferred-overview-width, #{spacing.$designer-overview-width});
 }
 .main-content.has-library {
   --library-width: #{spacing.$designer-library-width};
@@ -236,8 +280,23 @@
 .main-content.has-library.library-collapsed {
   --library-width: #{spacing.$designer-library-rail-width};
 }
+// The canvas. Beside the field library it keeps the library's width, or its rail's, clear.
+.designer-scroll {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  overflow-y: auto;
+  transition: padding-left var(--cedar-motion-duration-normal) var(--cedar-motion-ease-standard);
+}
+.designer-scroll--beside-library {
+  padding-left: spacing.$designer-library-width;
+}
+.designer-scroll--beside-rail {
+  padding-left: spacing.$designer-library-rail-width;
+}
 .designer-scroll--split {
   flex: 1 1 0;
+  width: auto;
   min-width: 0;
 }
 .designer-scroll--split .designer-workspace {
@@ -271,38 +330,50 @@
 }
 
 .template-header-card {
-  @apply relative;
+  position: relative;
   background: var(--cedar-surface-raised);
   border-bottom: 1px solid var(--cedar-border-rule);
   margin-bottom: var(--cedar-space-3);
 }
 
 .template-header-card__body {
-  @apply flex items-start;
+  display: flex;
+  align-items: flex-start;
   padding: var(--cedar-space-3);
   gap: var(--cedar-space-3);
 }
 
 .template-header-card__icon {
-  @apply flex-shrink-0 flex items-center justify-center;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--cedar-text-muted);
 }
 
 .template-header-card__inputs {
-  /* A flex child will not go below its content without this, whatever `flex-1` says. */
-  @apply flex-1 min-w-0 flex flex-col;
+  /* A flex child will not go below its content without the zero minimum, whatever `flex` says. */
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
   gap: var(--cedar-space-1);
 }
 
 .template-header-row {
   /* Name and version sit on one line where there is room, and stack where there is not. */
-  @apply flex flex-wrap items-end w-full;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  width: 100%;
   column-gap: var(--cedar-space-4);
   row-gap: var(--cedar-space-2);
 }
 
 .template-field-group {
-  @apply flex min-w-0 flex-col;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .template-field-label {
@@ -313,7 +384,12 @@
 }
 
 .template-input {
-  @apply bg-transparent border-b-2 border-transparent outline-none transition-colors w-full;
+  background-color: transparent;
+  border-bottom-width: 2px;
+  border-color: transparent;
+  outline-style: none;
+  transition: border-color var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
+  width: 100%;
   @include spacing.apply(padding-bottom, compact);
   &:focus {
     border-color: var(--cedar-color-primary);
@@ -325,14 +401,21 @@
 }
 
 .field-drop-item {
-  @apply relative;
+  position: relative;
 }
 .field-drop-item + .field-drop-item {
   margin-top: var(--cedar-space-2);
 }
 
 .insert-zone {
-  @apply flex justify-center items-center absolute w-full opacity-0 hover:opacity-100 transition-opacity cursor-pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: absolute;
+  width: 100%;
+  opacity: 0;
+  transition: opacity var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
+  cursor: pointer;
   z-index: var(--cedar-layer-sticky);
   // The hover target belongs to the gap, never to the next card's name input.
   height: var(--cedar-space-2);
@@ -342,9 +425,14 @@
 .insert-zone:focus-within {
   opacity: 1;
 }
+@media (hover: hover) {
+  .insert-zone:hover {
+    opacity: 1;
+  }
+}
 
 .field-drag-container {
-  @apply relative;
+  position: relative;
   background: var(--cedar-surface-raised);
   border: 1px solid var(--cedar-border-rule);
   padding-block: var(--cedar-space-2);
@@ -366,18 +454,23 @@
 }
 
 .field-selection-bar {
-  @apply absolute left-0 top-0 bottom-0;
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 2px;
   background: var(--cedar-color-primary);
 }
 
 .add-field-section {
-  @apply flex flex-col items-center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   margin-top: var(--cedar-space-6);
 }
 
 .add-field-section__picker {
-  @apply w-full;
+  width: 100%;
   margin-top: var(--cedar-space-4);
 }
 
@@ -498,5 +591,5 @@
   background: var(--cedar-color-primary);
 }
 .overview-panel__resize:focus-visible {
-  outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
+  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }

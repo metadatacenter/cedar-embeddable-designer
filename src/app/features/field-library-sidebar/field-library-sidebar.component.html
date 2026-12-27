@@ -1,9 +1,4 @@
-<div
-  #sidebar
-  class="sidebar-container"
-  [style.width]="service.sidebarCollapsed() ? '48px' : '288px'"
-  style="top: 0; height: 100%; max-height: 100%"
->
+<div #sidebar class="sidebar-container" [class.collapsed]="service.sidebarCollapsed()">
   @if (!service.sidebarCollapsed()) {
     <app-insertion-actions [targetId]="service.session.active().id" [position]="service.children().length" />
     @if (service.showPicker() !== null) {
@@ -108,7 +103,12 @@
             [attr.aria-expanded]="expandedBuiltIn()"
           >
             <span class="library-toggle-text">{{ 'sidebar.builtIn' | translate }}</span>
-            <span class="library-toggle-icon" [class.rotated]="!expandedBuiltIn()" aria-hidden="true">▼</span>
+            <app-icon
+              class="library-toggle-icon"
+              [class.rotated]="!expandedBuiltIn()"
+              key="chevron-down"
+              size="small"
+            />
           </button>
           @if (expandedBuiltIn()) {
             <div class="library-content animate-fade-in">
@@ -137,12 +137,12 @@
               [attr.aria-expanded]="expandedLibraries().has(library.id)"
             >
               <span class="library-toggle-text">{{ library.name }}</span>
-              <span
+              <app-icon
                 class="library-toggle-icon"
                 [class.rotated]="!expandedLibraries().has(library.id)"
-                aria-hidden="true"
-                >▼</span
-              >
+                key="chevron-down"
+                size="small"
+              />
             </button>
             @if (expandedLibraries().has(library.id)) {
               <div class="library-content animate-fade-in">
@@ -188,10 +188,10 @@
       </div>
       <div class="collapsed-icons-list custom-scrollbar">
         <div class="collapsed-indicator">
-          <div class="relative">
+          <div class="collapsed-count">
             <app-icon key="list" size="default"></app-icon>
             @if (service.children().length > 0) {
-              <div class="badge-count-indicator" [style.backgroundColor]="'var(--cedar-color-primary)'">
+              <div class="badge-count-indicator">
                 {{ service.children().length }}
               </div>
             }

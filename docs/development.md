@@ -50,8 +50,16 @@ Native authoring controls and compact tables import the design-token package's
 `authoring` Sass module directly. `src/authoring.scss` is the selector adapter for
 both designer elements: it chooses where central density, select-arrow and entry-row
 recipes apply. Keep shared geometry and typography in the central recipes, not in
-copies under `src/app/shared` or corrective declarations in `src/styles.css`.
+copies under `src/app/shared` or corrective declarations in `src/styles.scss`.
 Component styles still own their layout and content-specific widths.
+
+`src/styles.scss` is the root of both shadow trees. It includes the shared root contracts: the
+tokens, the document rules, the icon contract, reduced motion and the focus ring. It also holds the
+element reset that component styles are written against, in a cascade layer below every other rule.
+The tokens come through `custom-properties.inherit`, so a value the embedding page sets on any
+ancestor reaches the designer. A rule on `:host` itself therefore states its fallback, as in
+`var(--cedar-font-size, #{tokens.$font-size})`. There are no utility classes. A template names what
+an element is, and its component's stylesheet says how it looks.
 
 The surface registry checks representative authoring surfaces against central
 contracts at desktop and narrow widths. They cover labels and controls in the

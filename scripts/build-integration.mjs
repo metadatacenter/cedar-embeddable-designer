@@ -57,7 +57,7 @@ function source() {
     'src',
     'scripts',
     ...readdirSync(root)
-      .filter((name) => /^(package(-lock)?\.json|angular\.json|tsconfig.*\.json|\.postcssrc\.json)$/.test(name))
+      .filter((name) => /^(package(-lock)?\.json|angular\.json|tsconfig.*\.json)$/.test(name))
       .sort(),
     'node_modules/@org.metadatacenter/cedar-design-tokens',
   ]);

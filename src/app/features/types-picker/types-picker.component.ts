@@ -178,11 +178,11 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       @include patterns.dialog-surface($padding: 0);
       @include patterns.dialog-placement;
       box-sizing: border-box;
-      width: min(64rem, calc(100vw - 2 * var(--cedar-space-4)));
+      width: min(1024px, calc(100vw - 2 * var(--cedar-space-4)));
       max-width: none;
       overflow: auto;
       @media (max-width: 600px) {
-        width: min(64rem, calc(100vw - 2 * var(--cedar-space-2)));
+        width: min(1024px, calc(100vw - 2 * var(--cedar-space-2)));
       }
     }
     [role='alert'] {

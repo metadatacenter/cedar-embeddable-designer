@@ -30,7 +30,7 @@ function fingerprint(root, paths) {
 /** Content-based: touching a file or restoring timestamps cannot change the verdict. */
 export function sourceFingerprint(root = ROOT) {
   const config = readdirSync(root)
-    .filter((name) => /^(?:package(?:-lock)?\.json|angular\.json|tsconfig.*\.json|\.postcssrc\.json)$/.test(name))
+    .filter((name) => /^(?:package(?:-lock)?\.json|angular\.json|tsconfig.*\.json)$/.test(name))
     .sort();
   return fingerprint(root, [
     'src',
