@@ -519,7 +519,8 @@ export class TemplateService {
       if (issue.setting === 'name') this.touchName(issue.nodeId);
       this.validation.touchBox(issue.nodeId, issue.setting);
     }
-    this.openContainer(this.parentContainerId(issue.nodeId));
+    const rootId = this.session.document().id;
+    this.openContainer(issue.nodeId === rootId ? rootId : this.parentContainerId(issue.nodeId));
     this.selectedField.set(issue.nodeId);
     this.scrollRequest.set(issue.nodeId);
     this.validationTarget.set({ ...issue });

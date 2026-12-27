@@ -190,7 +190,7 @@
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
         }
         @if (accepts('textLength')) {
-          <div class="settings">
+          <div class="settings" data-setting="textConstraints">
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
@@ -245,7 +245,7 @@
           </div>
         }
         @if (accepts('numericBounds')) {
-          <div class="settings">
+          <div class="settings" data-setting="numeric">
             <form #numericForm (ngSubmit)="saveNumeric(numericForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
@@ -386,7 +386,7 @@
           </div>
         }
         @if (accepts('temporalPrecision')) {
-          <div class="settings">
+          <div class="settings" data-setting="temporal">
             <form (ngSubmit)="saveTemporal()" class="row">
               <app-temporal-rules
                 [type]="temporal.type"
@@ -434,7 +434,7 @@
         }
 
         @if (accepts('mediaDimensions')) {
-          <div class="settings">
+          <div class="settings" data-setting="media">
             <form #mediaForm (ngSubmit)="saveMedia(mediaForm)" class="row">
               <fieldset [attr.aria-invalid]="!!error" [disabled]="definitionLocked" class="settings-fields">
                 <label
@@ -552,12 +552,16 @@
             autocomplete="off"
             [id]="'field-identifier-' + field.id"
             name="schemaIdentifier"
+            data-setting="identifier"
             [(ngModel)]="schemaIdentifier"
             (ngModelChange)="saveIdentifier()"
             [disabled]="definitionLocked"
           />
         </dd>
       </dl>
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
     </section>
     <section
       class="settings"

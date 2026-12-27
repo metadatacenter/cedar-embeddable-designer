@@ -125,26 +125,28 @@
             data-drop-end="outline"
             [class.overview-panel--overlay]="narrow()"
           >
-            <div
-              class="overview-panel__resize"
-              role="separator"
-              tabindex="0"
-              [attr.aria-label]="'app.overview.resize' | translate"
-              aria-orientation="vertical"
-              aria-controls="ced-overview"
-              [attr.aria-valuemin]="overviewMinWidth"
-              [attr.aria-valuemax]="overviewMaxWidth()"
-              [attr.aria-valuenow]="overviewWidth()"
-              [attr.aria-valuetext]="'app.overview.widthValue' | translate: { width: overviewWidth() }"
-              [title]="'app.overview.resizeHint' | translate"
-              (pointerdown)="startOverviewResize($event)"
-              (pointermove)="resizeOverview($event)"
-              (pointerup)="endOverviewResize()"
-              (pointercancel)="cancelOverviewResize()"
-              (lostpointercapture)="endOverviewResize()"
-              (keydown)="resizeOverviewWithKeyboard($event)"
-              (click)="stepOverviewWidth($event)"
-            ></div>
+            @if (!narrow() && overviewMaxWidth() > overviewMinWidth) {
+              <div
+                class="overview-panel__resize"
+                role="separator"
+                tabindex="0"
+                [attr.aria-label]="'app.overview.resize' | translate"
+                aria-orientation="vertical"
+                aria-controls="ced-overview"
+                [attr.aria-valuemin]="overviewMinWidth"
+                [attr.aria-valuemax]="overviewMaxWidth()"
+                [attr.aria-valuenow]="overviewWidth()"
+                [attr.aria-valuetext]="'app.overview.widthValue' | translate: { width: overviewWidth() }"
+                [title]="'app.overview.resizeHint' | translate"
+                (pointerdown)="startOverviewResize($event)"
+                (pointermove)="resizeOverview($event)"
+                (pointerup)="endOverviewResize()"
+                (pointercancel)="cancelOverviewResize()"
+                (lostpointercapture)="endOverviewResize()"
+                (keydown)="resizeOverviewWithKeyboard($event)"
+                (click)="stepOverviewWidth($event)"
+              ></div>
+            }
             <div class="overview-panel__card">
               <div class="overview-panel__header">
                 <div class="overview-panel__header-left">

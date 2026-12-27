@@ -38,11 +38,40 @@ import { ControlledTermConfigComponent } from '../controlled-term-config/control
 
 /** Whether a field still holds only what it was added with, so deleting it loses nothing. */
 function untouchedField(field: Field): boolean {
+  const hasTemporalChange =
+    !!field.temporal &&
+    !(
+      field.temporal.type === 'xsd:dateTime' &&
+      field.temporal.granularity === 'minute' &&
+      !field.temporal.timezoneEnabled &&
+      !field.temporal.inputTimeFormat
+    );
   return (
     isBlank(field.name) &&
     isBlank(field.displayLabel ?? '') &&
+    isBlank(field.displayDescription ?? '') &&
     isBlank(field.helpText ?? '') &&
     isBlank(field.content ?? '') &&
+    isBlank(field.deploymentName ?? '') &&
+    isBlank(field.propertyIri ?? '') &&
+    isBlank(field.schemaIdentifier ?? '') &&
+    isBlank(field.language ?? '') &&
+    field.status !== 'required' &&
+    !field.allowMultiple &&
+    field.minItems == null &&
+    field.maxItems == null &&
+    field.width == null &&
+    field.height == null &&
+    !field.alternateLabels?.length &&
+    !field.annotations?.length &&
+    !field.valueConstraintBinding &&
+    !field.textConstraints &&
+    !field.numeric &&
+    !field.duration &&
+    !hasTemporalChange &&
+    !(
+      field.controlledTermConstraints?.constraints?.length || field.controlledTermConstraints?.composed?.values?.length
+    ) &&
     field.options.every(isBlank) &&
     field.defaultValue.kind === 'none'
   );
@@ -127,6 +156,18 @@ export class FieldCardComponent {
   addOption(): void {
     this.service.selectedField.set(this.field.id);
     this.focusOption(this.service.addOption(this.field.id));
+  }
+
+  deleteOption(index: number): void {
+    this.service.deleteOption(this.field.id, index);
+    afterNextRender(
+      () => {
+        const inputs = this.host.nativeElement.querySelectorAll<HTMLElement>('.choice-option-input');
+        const next = inputs[Math.min(index, inputs.length - 1)];
+        (next ?? this.host.nativeElement.querySelector<HTMLElement>('.choice-add-action'))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Enter goes on to the next option: the blank one that follows, or a new one. A blank box stays. */

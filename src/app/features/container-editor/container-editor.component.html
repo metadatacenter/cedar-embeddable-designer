@@ -103,7 +103,10 @@
                   type="button"
                   class="element-delete"
                   [disabled]="placementLocked()"
-                  [attr.aria-label]="'containerEditor.deleteNamed' | translate: { name: container().name }"
+                  [attr.aria-label]="
+                    'containerEditor.deleteNamed'
+                      | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
+                  "
                   [title]="'containerEditor.delete' | translate"
                   (click)="container().children.length ? deleteDialog.showModal() : deleteElement()"
                 >
@@ -241,6 +244,8 @@
           [cdkDragDisabled]="service.placementLocked(node.id)"
           (cdkDragStarted)="drag.start($event)"
           (cdkDragMoved)="drag.move($event)"
+          (cdkDragEnded)="drag.end()"
+          (cdkDragReleased)="drag.end()"
           data-drop-item
           [attr.data-drop-into]="node.kind === 'element' ? node.id : null"
           [attr.data-drop-open]="node.kind === 'element' && !service.collapsedElements().has(node.id)"

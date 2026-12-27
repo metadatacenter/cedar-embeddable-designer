@@ -93,3 +93,17 @@ it('defers mounting controlled-term configuration until settings are expanded', 
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('app-controlled-term-config')).not.toBeNull();
 });
+
+it('asks for confirmation before deleting an unnamed field that has configured constraints', () => {
+  const { fixture, service } = cardFor('text');
+  const id = service.fields()[0].id;
+  service.updateFieldSettings(id, { textConstraints: { minLength: 3, maxLength: null, regex: null } });
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  fixture.detectChanges();
+  const dialog = document.createElement('dialog');
+  const showModal = vi.fn();
+  dialog.showModal = showModal;
+  fixture.componentInstance.requestDelete(dialog);
+  expect(showModal).toHaveBeenCalledOnce();
+  expect(service.fields().some((f) => f.id === id)).toBe(true);
+});

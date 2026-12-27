@@ -279,6 +279,14 @@
 .designer-scroll--beside-rail {
   padding-left: spacing.$designer-library-rail-width;
 }
+@container (max-width: 1023px) {
+  .main-content.has-library {
+    --library-width: #{spacing.$designer-library-rail-width};
+  }
+  .designer-scroll--beside-library {
+    padding-left: spacing.$designer-library-rail-width;
+  }
+}
 .designer-scroll--split {
   flex: 1 1 0;
   width: auto;

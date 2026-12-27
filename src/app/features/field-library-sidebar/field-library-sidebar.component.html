@@ -1,8 +1,10 @@
 <div class="sidebar-container" [class.collapsed]="service.sidebarCollapsed()">
   @if (!service.sidebarCollapsed()) {
-    <app-insertion-actions [targetId]="service.session.active().id" [position]="service.children().length" />
-    @if (service.showPicker() !== null) {
-      <app-field-type-picker [containerId]="service.session.active().id" [insertPosition]="service.showPicker()!" />
+    @if (!service.definitionLocked(service.session.active().id)) {
+      <app-insertion-actions [targetId]="service.session.active().id" [position]="service.children().length" />
+      @if (service.showPicker() !== null && service.children().length > 0) {
+        <app-field-type-picker [containerId]="service.session.active().id" [insertPosition]="service.showPicker()!" />
+      }
     }
 
     <!-- The document's own fields are in the Overview beside this, so the sidebar holds only what can be added. -->
@@ -40,6 +42,7 @@
               @for (item of visibleFieldTypesList(); track item.key) {
                 <button
                   type="button"
+                  [disabled]="service.definitionLocked(service.session.active().id)"
                   (click)="service.addField(item.key, service.children().length)"
                   class="btn-add-item"
                 >
@@ -77,6 +80,7 @@
                 @for (field of getFieldsForLibrary(library.id); track field) {
                   <button
                     type="button"
+                    [disabled]="service.definitionLocked(service.session.active().id)"
                     (click)="service.addCustomFieldToTemplate(field, service.children().length)"
                     class="btn-add-item"
                   >

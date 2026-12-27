@@ -50,10 +50,10 @@
             <td>
               <button
                 type="button"
-                class="icon-button"
+                class="icon-button remove-selected-row"
                 [disabled]="saving()"
                 [attr.aria-label]="'childPicker.removeRow' | translate: { name: row.name }"
-                (click)="remove(row)"
+                (click)="remove(row, index)"
               >
                 <app-icon key="trash" />
               </button>
@@ -181,10 +181,10 @@
                 {{
                   (searching()
                     ? 'childPicker.searching'
-                    : searched()
-                      ? kindKey + 'none'
-                      : error()
-                        ? 'childPicker.resultsFailed'
+                    : error()
+                      ? 'childPicker.resultsFailed'
+                      : searched()
+                        ? kindKey + 'none'
                         : kindKey + 'prompt'
                   ) | translate
                 }}

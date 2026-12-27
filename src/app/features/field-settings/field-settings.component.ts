@@ -292,9 +292,12 @@ export class FieldSettingsComponent implements OnChanges {
       }
       const control =
         issue.setting === 'defaultValue'
-          ? panel?.querySelector<HTMLElement>(
-              'app-field-default-value input, app-field-default-value textarea, app-field-default-value button',
-            )
+          ? (panel?.querySelector<HTMLElement>(
+              'select[data-setting="defaultValue"], app-field-default-value input, app-field-default-value select, app-field-default-value textarea, app-field-default-value button',
+            ) ??
+            panel
+              ?.querySelector<HTMLElement>('app-field-default-value cedar-embeddable-field')
+              ?.shadowRoot?.querySelector<HTMLElement>('input, select, textarea, button'))
           : /^option-\d+$/.test(issue.setting)
             ? panel?.querySelector<HTMLElement>(
                 `input[aria-label="${CSS.escape(this.i18n.t('fieldCard.option', { number: Number(issue.setting.slice(7)) + 1 }))}"]`,

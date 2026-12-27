@@ -123,7 +123,7 @@
           class="field-edit-scope"
         >
           @if (allowsOptions(field.type)) {
-            <div class="choice-options">
+            <div class="choice-options" data-setting="options">
               @for (option of field.options; track $index; let optIdx = $index) {
                 <div class="choice-option-row">
                   <app-icon
@@ -159,7 +159,7 @@
                   @if (field.options.length > 0) {
                     <button
                       type="button"
-                      (click)="service.deleteOption(field.id, optIdx)"
+                      (click)="deleteOption(optIdx)"
                       class="field-icon-action"
                       [title]="'fieldCard.deleteOption' | translate"
                       [attr.aria-label]="'fieldCard.deleteOptionNumbered' | translate: { number: optIdx + 1 }"
@@ -181,7 +181,7 @@
           }
 
           @if (allowsControlledTerms(field.type)) {
-            <div>
+            <div data-setting="controlledTerms">
               <app-controlled-term-config [field]="field"></app-controlled-term-config>
             </div>
           }
@@ -204,6 +204,10 @@
                   [attr.lang]="valueLanguage(field)"
                   [ngModel]="field.content || ''"
                   (ngModelChange)="service.updateContent(field.id, $event)"
+                  (focus)="press.entered()"
+                  (blur)="leaveContent($event)"
+                  [attr.aria-invalid]="!!contentError"
+                  [attr.aria-describedby]="contentError ? 'content-error-' + field.id : null"
                   class="field-content-control"
                 ></textarea>
               } @else {

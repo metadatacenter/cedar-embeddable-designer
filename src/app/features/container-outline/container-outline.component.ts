@@ -28,9 +28,14 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
         [cdkDragDisabled]="locked(node)"
         (cdkDragStarted)="drag.start($event)"
         (cdkDragMoved)="drag.move($event)"
+        (cdkDragEnded)="drag.end()"
+        (cdkDragReleased)="drag.end()"
         data-drop-item
         [class.drop-before]="drag.marksGap(container().id, gaps().get(node.id))"
       >
+        @let name =
+          displayName(node) ||
+          ((node.kind === 'field' ? 'validation.unnamed.field' : 'validation.unnamed.element') | translate);
         <div
           class="outline-row"
           [attr.data-drop-into]="node.kind === 'element' ? node.id : null"
@@ -45,9 +50,6 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             <app-icon [key]="node.kind === 'field' ? node.definition.type : 'folder'" size="small" />
             <!-- The name, its error count and its required mark flow as one text, so a count that
                  does not fit beside the name moves under it rather than breaking the name's words. -->
-            @let name =
-              displayName(node) ||
-              ((node.kind === 'field' ? 'validation.unnamed.field' : 'validation.unnamed.element') | translate);
             <span class="node-label"
               ><span class="node-name">
                 @if (node.kind === 'field' && node.placement.status === 'required') {
@@ -73,14 +75,14 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
               }
             </span>
           </button>
-          @if (node.kind === 'element') {
+          @if (node.kind === 'element' && node.definition.children.length > 0) {
             <button
               type="button"
               class="outline-toggle"
               [attr.aria-expanded]="!service.collapsedElements().has(node.id)"
               [attr.aria-label]="
                 (service.collapsedElements().has(node.id) ? 'common.expandNamed' : 'common.collapseNamed')
-                  | translate: { name: displayName(node) }
+                  | translate: { name }
               "
               [title]="(service.collapsedElements().has(node.id) ? 'outline.expand' : 'outline.collapse') | translate"
               (click)="service.toggleElement(node.id)"
@@ -99,8 +101,8 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             class="outline-move outline-move--up"
             [disabled]="locked(node)"
             [attr.aria-disabled]="first || null"
-            [attr.aria-label]="'outline.moveUp' | translate: { name: displayName(node) }"
-            [title]="'outline.moveUp' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.moveUp' | translate: { name }"
+            [title]="'outline.moveUp' | translate: { name }"
             (click)="moveByClick($event, node, -1)"
           >
             <app-icon key="chevron-up" size="small" />
@@ -110,8 +112,8 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             class="outline-move"
             [disabled]="locked(node)"
             [attr.aria-disabled]="last || null"
-            [attr.aria-label]="'outline.moveDown' | translate: { name: displayName(node) }"
-            [title]="'outline.moveDown' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.moveDown' | translate: { name }"
+            [title]="'outline.moveDown' | translate: { name }"
             (click)="moveByClick($event, node, 1)"
           >
             <app-icon key="chevron-down" size="small" />
@@ -122,7 +124,7 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             cdkDragHandle
             [attr.data-reorder]="node.id"
             [disabled]="locked(node)"
-            [attr.aria-label]="'outline.reorder' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.reorder' | translate: { name }"
             [title]="'outline.reorderHint' | translate"
             (keydown)="moveWithKeyboard($event, node)"
           >

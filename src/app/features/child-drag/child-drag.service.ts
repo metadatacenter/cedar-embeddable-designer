@@ -69,6 +69,12 @@ export class ChildDrag {
       this.place.set(place);
   }
 
+  /** Clear transient drag state if a drag is cancelled or released outside a drop list. */
+  end(): void {
+    this.dragged.set(null);
+    this.place.set(null);
+  }
+
   /** Finish a drag that a list ended: carry the child to the marked place, or reorder it where it was. */
   drop<T>(event: CdkDragDrop<T>, containerId: number): void {
     const id = event.item.data as number;

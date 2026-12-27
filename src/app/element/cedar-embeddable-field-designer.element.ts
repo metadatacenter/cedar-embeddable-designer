@@ -4,6 +4,7 @@ import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   ElementRef,
@@ -180,12 +181,12 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
             <dialog
               #typeDialog
               [attr.aria-label]="'fieldElement.chooseType' | translate"
-              (cancel)="choosingType.set(false)"
+              (cancel)="dismissTypePicker()"
             >
               <app-field-type-picker
                 [standalone]="true"
                 (fieldSelected)="newArtifact($event)"
-                (dismissed)="choosingType.set(false)"
+                (dismissed)="dismissTypePicker()"
               />
             </dialog>
           }
@@ -204,6 +205,14 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   readonly card = computed(() => this.service.fields().slice(0, 1));
   readonly choosingType = signal(true);
   private readonly typeDialog = viewChild<ElementRef<HTMLDialogElement>>('typeDialog');
+
+  dismissTypePicker(): void {
+    this.choosingType.set(false);
+    afterNextRender(
+      () => this.host.nativeElement.shadowRoot?.querySelector<HTMLButtonElement>('.field-start__action')?.focus(),
+      { injector: this.injector },
+    );
+  }
 
   @Input() set config(value: CedConfig | null) {
     this.configuration.apply(value);

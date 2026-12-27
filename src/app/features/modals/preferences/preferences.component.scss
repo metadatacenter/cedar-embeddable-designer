@@ -50,8 +50,10 @@
 }
 .preferences-section-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--cedar-space-2);
   margin-bottom: var(--cedar-space-3);
 }
 .preferences-spaced {
@@ -75,7 +77,7 @@
   padding: 278px on Linux and 277px on macOS at the body size, measured on 2026-11-11. Below that a
   type would run past its column, so the types take one.
 */
-@container preferences-field-types (max-width: 20em) {
+@container preferences-field-types (max-width: 24em) {
   .preferences-field-grid {
     grid-template-columns: minmax(0, 1fr);
   }

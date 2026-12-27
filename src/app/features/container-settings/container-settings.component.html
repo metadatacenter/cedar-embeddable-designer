@@ -32,6 +32,7 @@
       [hidden]="selected() !== 'Annotations'"
       [id]="tabId('Annotations') + '-panel'"
       [attr.aria-labelledby]="tabId('Annotations')"
+      data-setting="annotations"
       class="settings"
     >
       <app-annotations-editor [container]="container()" />
@@ -51,6 +52,7 @@
               spellcheck="false"
               autocomplete="off"
               rows="1"
+              data-setting="header"
               [disabled]="service.definitionLocked(container().id)"
               [ngModel]="container().metadata?.header ?? ''"
               (ngModelChange)="update('header', $event)"
@@ -62,6 +64,7 @@
               spellcheck="false"
               autocomplete="off"
               rows="1"
+              data-setting="footer"
               [disabled]="service.definitionLocked(container().id)"
               [ngModel]="container().metadata?.footer ?? ''"
               (ngModelChange)="update('footer', $event)"
@@ -69,7 +72,7 @@
           </label>
         </div>
       }
-      <app-language-selector [container]="container()" />
+      <div data-setting="language"><app-language-selector [container]="container()" /></div>
       @if (container().kind === 'element') {
         <app-element-labels [container]="container()" />
       }
@@ -103,13 +106,14 @@
             autocomplete="off"
             [id]="'container-identifier-' + container().id"
             name="schemaIdentifier"
+            data-setting="identifier"
             [disabled]="service.definitionLocked(container().id)"
             [ngModel]="container().schemaIdentifier"
             (ngModelChange)="service.updateContainerDefinition(container().id, { schemaIdentifier: $event })"
           />
         </dd>
         <dt class="editable">{{ 'settings.types' | translate }}</dt>
-        <dd><app-types-picker [container]="container()" /></dd>
+        <dd data-setting="types"><app-types-picker [container]="container()" /></dd>
       </dl>
     </section>
     <section
