@@ -197,15 +197,23 @@
   [class.nested-content]="!!placementNode()"
   [hidden]="collapsed()"
   [id]="'element-content-' + container().id"
+  [attr.data-drop-container]="container().id"
+  data-drop-scope="cards"
 >
   <div
     cdkDropList
     [cdkDropListDisabled]="definitionLocked()"
-    (cdkDropListDropped)="onDrop($event)"
+    [cdkDropListSortPredicate]="drag.sortable"
+    (cdkDropListDropped)="drag.drop($event, container().id)"
     class="fields-drop-list"
+    [class.drop-last]="drag.marksGap(container().id, gaps().get(null))"
   >
     @for (node of container().children; track node.id; let idx = $index) {
-      <div class="field-drop-item" [id]="'field-card-' + node.id">
+      <div
+        class="field-drop-item"
+        [id]="'field-card-' + node.id"
+        [class.drop-before]="drag.marksGap(container().id, gaps().get(node.id))"
+      >
         @if (service.preferences().fieldSelectionStyle === 'modal' && !definitionLocked()) {
           <div
             class="insert-zone"
@@ -231,6 +239,12 @@
           cdkDrag
           [cdkDragData]="node.id"
           [cdkDragDisabled]="service.placementLocked(node.id)"
+          (cdkDragStarted)="drag.start($event)"
+          (cdkDragMoved)="drag.move($event)"
+          data-drop-item
+          [attr.data-drop-into]="node.kind === 'element' ? node.id : null"
+          [attr.data-drop-open]="node.kind === 'element' && !service.collapsedElements().has(node.id)"
+          [class.drop-into]="node.kind === 'element' && drag.marksInto(node.id)"
           (click)="selectCard($event, node.id)"
           (focus)="activate(); service.selectedField.set(node.id)"
           tabindex="0"
@@ -256,7 +270,7 @@
 
   @if ((service.preferences().fieldSelectionStyle === 'modal' || !container().children.length) && !definitionLocked()) {
     <div class="add-field-section" #bottomZone>
-      <div class="bottom-insert-zone" [class.empty-container]="!container().children.length">
+      <div class="bottom-insert-zone" [class.shown]="addShown()">
         <app-insertion-actions [targetId]="container().id" [position]="container().children.length" />
       </div>
       @if (pickerAt(container().children.length)) {

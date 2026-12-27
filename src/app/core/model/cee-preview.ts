@@ -69,6 +69,8 @@ export interface CeePreviewConfig {
   readonly suppressEmptyFieldErrors: true;
   readonly showTemplateDescription: true;
   readonly showExpandCollapseAll: false;
+  /** Leaves out the form's own header, which would name the wrapper a lone field is shown in. */
+  readonly previewMode?: true;
   /** The language CEE renders the form in, which is the designer's own. */
   readonly defaultLanguage: string;
   /** The language CEE falls back to for a string its chosen map lacks. */
@@ -139,9 +141,16 @@ export function createCeePreview(
   readOnly = true,
   language = 'en',
   endpoints: { terminologyBaseUrl?: string; bridgeBaseUrl?: string } = {},
+  fieldDocument = false,
 ): CeePreviewElement {
   const editor = factory.createElement(CEE_PREVIEW_TAG) as CeePreviewElement;
   editor.setAttribute('density', 'compact');
-  editor.config = { ...CEE_PREVIEW_CONFIG, ...endpoints, readOnlyMode: readOnly, defaultLanguage: language };
+  editor.config = {
+    ...CEE_PREVIEW_CONFIG,
+    ...endpoints,
+    ...(fieldDocument ? { previewMode: true } : {}),
+    readOnlyMode: readOnly,
+    defaultLanguage: language,
+  };
   return editor;
 }

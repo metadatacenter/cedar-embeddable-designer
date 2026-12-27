@@ -1,3 +1,4 @@
+import { focusDropped } from '../../shared/focus-dropped';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectorRef,
@@ -165,7 +166,7 @@ export class ChildPickerComponent implements OnDestroy {
     if (focused)
       afterNextRender(
         () => {
-          if (button.isConnected && !button.matches(':focus')) button.focus();
+          if (button.isConnected && focusDropped(button)) button.focus();
         },
         { injector: this.injector },
       );

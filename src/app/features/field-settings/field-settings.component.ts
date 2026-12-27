@@ -37,6 +37,7 @@ import {
   accepts,
   allowsDefault,
   allowsMultiple,
+  allowsOptions,
   allowsStatus,
   compatibleDatatypesForFieldType,
   descriptorOf,
@@ -254,8 +255,11 @@ export class FieldSettingsComponent implements OnChanges {
   }
   changeTemporalType(type: NonNullable<Field['temporal']>['type']): void {
     this.temporal.type = type;
-    if (!this.granularities.includes(this.temporal.granularity))
-      this.temporal.granularity = type === 'xsd:time' ? 'minute' : 'day';
+    const { granularity } = this.temporal;
+    // A date with a time asks for the time, which a granularity of a day or longer leaves out.
+    if (type !== 'xsd:date' && !temporalGranularities('xsd:time').includes(granularity))
+      this.temporal.granularity = 'minute';
+    else if (!this.granularities.includes(granularity)) this.temporal.granularity = 'day';
   }
   width: number | null = null;
   height: number | null = null;
@@ -309,6 +313,26 @@ export class FieldSettingsComponent implements OnChanges {
       }
     });
   }
+  /** Why the field cannot be saved, said on the card while the settings that would say it are closed. */
+  get reasons(): string[] {
+    return this.expanded
+      ? []
+      : [
+          ...new Set(
+            this.service
+              .visibleIssues()
+              .filter(
+                (issue) =>
+                  issue.nodeId === this.field.id &&
+                  issue.setting !== 'name' &&
+                  (issue.setting !== 'key' || !this.service.namingUnderway(this.field.id)) &&
+                  // The card itself explains a default its options no longer hold, and offers to clear it.
+                  !(issue.setting === 'defaultValue' && allowsOptions(this.field.type)),
+              )
+              .map((issue) => issue.message),
+          ),
+        ];
+  }
   get error(): string | null {
     const message =
       this.service
@@ -322,6 +346,7 @@ export class FieldSettingsComponent implements OnChanges {
             issue.setting !== 'defaultValue' &&
             issue.setting !== 'language' &&
             issue.setting !== 'controlledTerms' &&
+            issue.setting !== 'content' &&
             !issue.setting.startsWith('option-') &&
             issue.tab === this.selectedTab,
         )

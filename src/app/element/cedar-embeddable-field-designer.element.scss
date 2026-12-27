@@ -1,5 +1,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/tokens';
 @use '../shared/dialog-style';
+@use '../shared/panel-toggle';
 
 :host {
   font-family: var(--cedar-font-family, #{tokens.$font-family});
@@ -11,4 +12,16 @@ dialog {
   width: min(800px, calc(100vw - 2 * var(--cedar-space-4)));
   padding: 0;
   box-sizing: border-box;
+}
+
+// The same toggle as the designer's own header has.
+.panel-toggle {
+  @include panel-toggle.button;
+}
+.field-start__action {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cedar-space-2);
+  @include dialog-style.button;
+  @include dialog-style.primary;
 }

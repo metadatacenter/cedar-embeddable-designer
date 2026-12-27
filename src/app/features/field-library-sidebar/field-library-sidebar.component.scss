@@ -24,16 +24,10 @@
 
 .sidebar-section {
   display: flex;
-  flex-direction: column;
-  border-bottom: 1px solid var(--cedar-border-rule);
-}
-/*
-  The field list takes its share of the sidebar's height, and the libraries the rest, so the two end
-  at the sidebar's edge whatever the insertion actions above them take.
-*/
-.sidebar-section--rest {
   flex: 1 1 0;
+  flex-direction: column;
   min-height: 0;
+  border-bottom: 1px solid var(--cedar-border-rule);
 }
 
 .sidebar-header {
@@ -43,12 +37,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-
-.sidebar-header-left {
-  display: flex;
-  align-items: center;
-  gap: var(--cedar-space-2);
 }
 
 .sidebar-title {
@@ -88,132 +76,6 @@
 .sidebar-scrollable {
   flex: 1 1 0%;
   overflow-y: auto;
-}
-
-.field-empty-state {
-  padding: var(--cedar-space-4);
-  text-align: center;
-  font-size: var(--cedar-font-size);
-  color: var(--cedar-text-muted);
-}
-
-.draggable-field-item {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: var(--cedar-space-2);
-  padding: var(--cedar-space-2) var(--cedar-space-3);
-  transition-property: background-color;
-  transition-duration: var(--cedar-motion-duration-fast);
-  transition-timing-function: var(--cedar-motion-ease-standard);
-  border-left-width: 3px;
-  border-left-style: solid;
-  border-left-color: transparent;
-  cursor: pointer;
-
-  &:hover {
-    border-left-color: var(--cedar-color-primary) !important;
-    background-color: var(--cedar-surface-selected) !important;
-  }
-
-  &.active {
-    background-color: var(--cedar-surface-subtle);
-    border-left-color: var(--cedar-color-primary);
-  }
-
-  // The shared focus ring, drawn inside the entry, where the list's scrolling box cannot clip it.
-  &:focus-visible {
-    outline-offset: calc(-1 * var(--cedar-focus-ring-width));
-  }
-}
-
-.draggable-icon {
-  color: var(--cedar-text-muted);
-  flex-shrink: 0;
-}
-
-.draggable-name-container {
-  flex: 1 1 0%;
-  text-align: left;
-  min-width: 0;
-}
-
-.draggable-name {
-  font-size: var(--cedar-font-size);
-  color: var(--cedar-text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.draggable-indicator {
-  width: spacing.$designer-drag-indicator-size;
-  height: spacing.$designer-drag-indicator-size;
-  border-radius: var(--cedar-radius-pill);
-  flex-shrink: 0;
-  background-color: var(--cedar-control-border-default);
-  .draggable-field-item.active & {
-    background-color: var(--cedar-color-primary);
-  }
-}
-
-.draggable-handle {
-  flex-shrink: 0;
-  color: var(--cedar-text-muted);
-  cursor: grab;
-  transition-property: color;
-  transition-duration: var(--cedar-motion-duration-fast);
-  transition-timing-function: var(--cedar-motion-ease-standard);
-
-  .draggable-field-item:hover & {
-    color: var(--cedar-text-muted);
-  }
-}
-
-.resizable-divider {
-  height: spacing.$designer-resize-handle-width;
-  background-color: var(--cedar-surface-subtle);
-  cursor: ns-resize;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-top: 1px solid var(--cedar-border-rule);
-  border-bottom: 1px solid var(--cedar-border-rule);
-  transition-property: background-color;
-  transition-duration: var(--cedar-motion-duration-fast);
-  transition-timing-function: var(--cedar-motion-ease-standard);
-  user-select: none;
-
-  // While it is dragged, the divider keeps the colour it takes under the pointer.
-  &:hover,
-  &:focus-visible,
-  &.resizing {
-    background-color: var(--cedar-border-rule);
-  }
-
-  &:focus-visible {
-    outline: var(--cedar-focus-ring-width) solid var(--cedar-control-focus, var(--cedar-color-primary));
-  }
-}
-
-.divider-handle {
-  width: 32px;
-  height: spacing.$designer-divider-grip-height;
-  background-color: var(--cedar-border-rule);
-  border-radius: var(--cedar-radius);
-}
-
-.add-fields-header {
-  padding: var(--cedar-space-3) var(--cedar-space-4);
-  border-bottom: 1px solid var(--cedar-border-rule);
-  background-color: var(--cedar-surface-subtle);
-}
-
-.add-fields-title {
-  font-size: var(--cedar-font-size);
-  font-weight: var(--cedar-font-weight-medium);
-  color: var(--cedar-text-primary);
-  text-transform: none;
 }
 
 .library-group {
@@ -360,30 +222,6 @@
   }
 }
 
-.collapsed-count {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--cedar-space-1);
-}
-
-.badge-count-indicator {
-  min-width: spacing.$designer-library-badge-size;
-  padding: 0 var(--cedar-space-1);
-  box-sizing: border-box;
-  height: spacing.$designer-library-badge-size;
-  border-radius: var(--cedar-radius-pill);
-  background-color: var(--cedar-color-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: var(--cedar-font-weight-medium);
-  --cedar-icon-color: var(--cedar-color-on-primary);
-  color: var(--cedar-color-on-primary);
-  font-size: var(--cedar-font-size);
-}
-
 .plus-indicator {
   font-size: var(--cedar-font-size-large);
   font-weight: var(--cedar-font-weight-medium);
@@ -392,12 +230,4 @@
 
 .custom-scrollbar {
   @include patterns.scrollbar($style: compact);
-}
-
-.draggable-field-item.invalid,
-.validation-badge {
-  color: var(--cedar-control-error, var(--cedar-status-error-text));
-}
-.validation-badge {
-  font-size: var(--cedar-font-size);
 }

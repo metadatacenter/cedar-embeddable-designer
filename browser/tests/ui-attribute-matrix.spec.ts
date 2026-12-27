@@ -26,7 +26,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { NEEDS_CEF, NEEDS_PICKER } from './bundle-tags';
-import { openSettings, applyPreset, clickCentred, currentTemplate, openDesigner, tabKey } from './support';
+import { openSettings, applyPreset, clickCentred, currentTemplate, deleteField, openDesigner, tabKey } from './support';
 import { expectLaidOut, DESIGNER } from './support-layout';
 import {
   accepts,
@@ -102,11 +102,6 @@ const CONTROLS: readonly Control[] = [
     name: 'hidden',
     find: (page) => disclosure(page, 'Configuration').locator('input[name="hidden"]'),
     expected: () => true,
-  },
-  {
-    name: 'continue previous line',
-    find: (page) => disclosure(page, 'Configuration').locator('input[name="continue"]'),
-    expected: (type) => descriptorOf(type).deployment !== 'static',
   },
   {
     name: 'options list',
@@ -231,7 +226,7 @@ async function oneCardOf(
   const designer = page.locator(DESIGNER);
   const cards = designer.locator('[id^=field-card-]');
   for (let remaining = await cards.count(); remaining > 0; remaining--) {
-    await designer.locator('[id^=field-card-]').first().getByTitle('Delete field').first().click();
+    await deleteField(designer.locator('[id^=field-card-]').first());
   }
   await expect.poll(async () => cards.count(), { timeout: SETTLE }).toBe(0);
   await designer
@@ -483,13 +478,6 @@ const LIFECYCLES: readonly Lifecycle[] = [
     prepare: (page) => open(page, 'Configuration'),
     set: async (page) => tickIn(page, 'Configuration', 'Hidden', true),
     restore: async (page) => tickIn(page, 'Configuration', 'Hidden', false),
-  },
-  {
-    control: 'continue previous line',
-    paletteType: 'text',
-    prepare: (page) => open(page, 'Configuration'),
-    set: async (page) => tickIn(page, 'Configuration', 'Continue previous line', true),
-    restore: async (page) => tickIn(page, 'Configuration', 'Continue previous line', false),
   },
   {
     control: 'own description',

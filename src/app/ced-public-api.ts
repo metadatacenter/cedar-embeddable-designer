@@ -176,6 +176,8 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
   /** Start an empty template or element, without the demo's starter fields. */
   newArtifact(kind: 'template' | 'element'): void;
+  /** Move focus to the document's name box, where work on a new template or element starts. */
+  focusName(): void;
   /** Includes invalid, uncommitted setting edits. Reset by loading a saved document. */
   readonly isDirty: boolean;
   addEventListener(
@@ -540,6 +542,8 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
   /** Omit the type to show the field-type chooser. Resets the dirty baseline. */
   newArtifact(type?: CedFieldType): void;
+  /** Move focus to the field's name box. Does nothing until the field has a type. */
+  focusName(): void;
   /** Null before choosing a type. May throw for an invalid draft; check canSave first. */
   readonly currentArtifact: CedJsonObject | null;
   readonly isDirty: boolean;

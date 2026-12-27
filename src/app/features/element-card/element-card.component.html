@@ -215,6 +215,9 @@
       }
     }
   </div>
+  @for (reason of reasons(); track reason) {
+    <p class="settings-reason">{{ reason }}</p>
+  }
   <button
     type="button"
     class="settings-toggle"

@@ -1,6 +1,7 @@
 @use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
+@use './shared/panel-toggle';
 
 /*
   A bounded box, not a growing one. A minimum height of the viewport measured the page, which an
@@ -227,28 +228,11 @@
 
 /* Header panel controls mirror the side they open. */
 .panel-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: spacing.$designer-panel-toggle-size;
-  height: spacing.$designer-panel-toggle-size;
-  flex: none;
-  padding: 0;
-  border: 0;
-  border-radius: var(--cedar-radius);
-  background: transparent;
-  color: var(--cedar-text-muted);
-  cursor: pointer;
+  @include panel-toggle.button;
 }
 /* The user menu's trigger hovers as the panel toggles beside it do. */
-.panel-toggle:hover,
-.panel-toggle[aria-expanded='true'],
 .user-menu-trigger:hover {
-  color: var(--cedar-color-primary);
-  background: var(--cedar-surface-subtle);
-}
-.panel-toggle:focus-visible {
-  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
+  @include panel-toggle.lit;
 }
 
 .designer-workspace {

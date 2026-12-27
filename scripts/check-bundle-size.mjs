@@ -69,9 +69,14 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // languages. The standalone bundle goes from 2,152,958 to 2,161,284 raw bytes (535,376 gzip-9) and the
 // host-font bundle from 2,030,318 to 2,038,644 (441,358 gzip-9). The standalone application passed its
 // budget by 2,320 bytes. Both raw ceilings and Angular's budgets rise by 8,000 bytes.
+// 2026-12-27, later still: fields can be dragged into and out of elements, unfinished fields are found
+// before a save, deleting and publishing ask first, and the Field Designer previews its field, with the
+// text for these in both languages. The standalone bundle goes from 2,161,284 to 2,184,217 raw bytes
+// (535,376 to 541,300 gzip-9) and the host-font bundle from 2,038,644 to 2,061,577 (441,358 to 448,900
+// gzip-9). Both raw ceilings and Angular's budgets rise by 20,000 bytes, and both gzip ceilings by 9,000.
 const LIMITS = {
-  [OUT]: { raw: 2_171_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_049_000, gzip: 445_000 },
+  [OUT]: { raw: 2_191_000, gzip: 547_000 },
+  [HOST_FONTS_OUT]: { raw: 2_069_000, gzip: 454_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

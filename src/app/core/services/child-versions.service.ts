@@ -62,6 +62,15 @@ export function childArtifact(node: ChildNode): CedJsonObject {
   return artifact;
 }
 
+/** A child's own content, by which its saved draft is told from later edits. A child being edited may have none. */
+function draftContent(node: ChildNode): string {
+  try {
+    return JsonSourcePolicy.stringify(childArtifact(node));
+  } catch {
+    return '';
+  }
+}
+
 function verdictOf(result: unknown): Verdict {
   if (!isJsonObject(result) || (result['compatible'] !== null && typeof result['compatible'] !== 'boolean'))
     return { status: 'failed' };
@@ -87,6 +96,20 @@ export class ChildVersionService {
   /** The last failed save or replacement, by child, as the message to show. */
   readonly failures = signal<ReadonlyMap<number, string>>(new Map());
 
+  /** What each child held when it was last saved as a reusable draft. */
+  private readonly drafts = signal<ReadonlyMap<number, string>>(new Map());
+
+  /**
+   * Whether the child was saved as a reusable draft while it has been open, and whether it is still
+   * what that draft holds. Every draft saved is a new artifact, so a second one is a copy of the first.
+   */
+  savedDraft(id: number): 'current' | 'changed' | null {
+    const saved = this.drafts().get(id);
+    if (saved === undefined) return null;
+    const node = this.node(id);
+    return node && saved === draftContent(node) ? 'current' : 'changed';
+  }
+
   /** Counts the resets, so a tab that is open when one happens knows to look again. */
   readonly generation = signal(0);
   private readonly documentId = computed(() => this.service.session.document().id);
@@ -111,6 +134,8 @@ export class ChildVersionService {
     this.documentEntry.set(null);
     this.busy.set(new Set());
     this.failures.set(new Map());
+    // A save reloads the document and keeps its children, whose drafts are still the ones they were saved as.
+    this.drafts.update((drafts) => new Map([...drafts].filter(([id]) => this.node(id) !== null)));
     this.generation.update((generation) => generation + 1);
   }
 
@@ -355,12 +380,14 @@ export class ChildVersionService {
     );
   }
 
-  /** Store the child as a reusable artifact and put the stored artifact in its place. */
-  async save(id: number, publish: boolean): Promise<void> {
+  /** Store the child as a reusable artifact and put the stored artifact in its place. Returns whether it did. */
+  async save(id: number, publish: boolean): Promise<boolean> {
     const node = this.node(id);
     const source = this.service.childSource();
-    if (!node || !source?.save || this.busy().has(id) || this.service.placementLocked(id) || !this.canSave(id)) return;
+    if (!node || !source?.save || this.busy().has(id) || this.service.placementLocked(id) || !this.canSave(id))
+      return false;
     const document = this.service.session.document();
+    let replaced = false;
     await this.attempt([id], async (signal) => {
       const stored: unknown = await source.save!(childArtifact(node), { type: node.kind, publish, signal });
       if (!isJsonObject(stored) || (publish && stored['bibo:status'] !== 'bibo:published'))
@@ -373,7 +400,11 @@ export class ChildVersionService {
       )
         return;
       this.service.replaceChildren([{ id, type: node.kind, artifact: stored }]);
+      const saved = this.node(id);
+      if (saved && !publish) this.drafts.update((drafts) => new Map(drafts).set(id, draftContent(saved)));
+      replaced = true;
     });
+    return replaced;
   }
 
   detach(id: number): boolean {

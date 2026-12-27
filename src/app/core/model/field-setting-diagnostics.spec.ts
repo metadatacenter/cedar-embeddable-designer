@@ -247,9 +247,9 @@ describe('occurrence ranges', () => {
       [null, -1],
       [1.5, null],
       [3, 2],
-      [null, 2147483648],
     ] as const)
       expect(buildFailure(occurrences(minItems, maxItems, true))?.key).toBe('errors.occurrences.range');
+    expect(buildFailure(occurrences(null, 2147483648, true))?.key).toBe('errors.occurrences.tooLarge');
     expect(buildFailure(occurrences(-1, null, false, 'checkboxes'))?.key).toBe('errors.occurrences.range');
   });
 

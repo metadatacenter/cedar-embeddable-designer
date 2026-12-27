@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { newContainer, buildContainer, templateToJson } from '../../src/app/core/model/cedar-template';
 import { fieldNode, newNodeId } from '../../src/app/core/model/container-draft';
-import { openDesigner, applyPreset, currentTemplate } from './support';
+import { openDesigner, applyPreset, currentTemplate, deleteField } from './support';
 
 function artifact(kind: 'template' | 'element', nested: boolean, last: 'field' | 'element' = 'field') {
   const root = newContainer(kind);
@@ -44,7 +44,7 @@ for (const kind of ['template', 'element'] as const)
           await designer.evaluate((el: any, value) => el.loadArtifact(value), artifact(kind, nested, last));
           await expect(designer.locator('app-field-card')).toHaveCount(last === 'field' ? 1 : 0);
           const parent = designer.locator('app-container-editor').nth(nested ? 1 : 0);
-          if (last === 'field') await parent.getByRole('button', { name: 'Delete field', exact: true }).click();
+          if (last === 'field') await deleteField(parent.locator('app-field-card'));
           else await parent.getByRole('button', { name: 'Delete element Last element', exact: true }).click();
           const section = parent.locator(':scope > .container-content > .add-field-section');
           const actions = section.locator('app-insertion-actions');
@@ -65,6 +65,7 @@ for (const kind of ['template', 'element'] as const)
           await actions.getByRole('button', { name: 'Add field', exact: true }).click();
           await parent.getByRole('button', { name: 'Text', exact: true }).click();
           await expect(parent.locator('app-field-card')).toHaveCount(1);
+          // Nothing has been entered in it, so it goes without a question.
           await parent.getByRole('button', { name: 'Delete field', exact: true }).click();
           await page.mouse.move(0, 0);
           await expect(actions).toHaveCSS('opacity', '1');

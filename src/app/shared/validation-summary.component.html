@@ -1,4 +1,5 @@
-@if (issues().length; as count) {
+@if (issues().length) {
+  @let count = counted();
   <details class="validation-summary" [class.validation-summary--readonly]="service.access.readOnly()">
     <summary>
       <app-icon key="chevron-down" size="small" class="validation-disclosure" />

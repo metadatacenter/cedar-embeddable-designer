@@ -140,8 +140,11 @@ function buildContainerArtifact(
     if (deployment instanceof ChildDeploymentInfoAlwaysMultipleBuilder || (statesMultiplicity && field.allowMultiple)) {
       const min = field.minItems ?? null;
       const max = field.maxItems ?? null;
+      // CEDAR's readers hold a count in 32 bits.
+      if ([min, max].some((value) => value !== null && Number.isInteger(value) && value > 2147483647))
+        throw new LocalizedError(message('errors.occurrences.tooLarge', { limit: '2 147 483 647' }));
       if (
-        [min, max].some((value) => value !== null && (!Number.isInteger(value) || value < 0 || value > 2147483647)) ||
+        [min, max].some((value) => value !== null && (!Number.isInteger(value) || value < 0)) ||
         (min !== null && max !== null && min > max)
       ) {
         throw new LocalizedError(message('errors.occurrences.range'));

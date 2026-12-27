@@ -171,6 +171,9 @@ JSON request body; ordinary `JSON.stringify` is not the exact-number serializer.
 includes a serialization example, server findings, merged-payload validation,
 and save-response handling.
 
+Call `designer.focusName()` after opening a new artifact to start the author in its
+name box.
+
 Set `readOnly = true` for inspection without edits. Published definitions remain
 locked independently of the host flag. Local validation complements server
 validation, permissions, and publication rules.

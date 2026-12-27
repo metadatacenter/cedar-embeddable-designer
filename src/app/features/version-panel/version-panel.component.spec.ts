@@ -215,7 +215,7 @@ describe('the Version tab', () => {
       service.childSource.set(host({ newer: true, verdict: { compatible: true }, open: false, save: false }));
       const id = importInto({ ...fieldArtifact('v110', '1.1.0', false) });
       const tab = await panel(id);
-      const dialog = tab.element.querySelector('dialog') as HTMLDialogElement;
+      const dialog = tab.element.querySelector('dialog[aria-labelledby^="version-replace"]') as HTMLDialogElement;
       dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
       dialog.close = vi.fn(() => dialog.removeAttribute('open'));
       (tab.element.querySelector('.version-actions button') as HTMLButtonElement).click();
@@ -251,6 +251,57 @@ describe('the Version tab', () => {
       );
     },
   );
+
+  it('asks before publishing, and says what publishing does', async () => {
+    const source = host({ newer: false, verdict: 'none', open: false, save: true });
+    const save = vi.spyOn(source, 'save');
+    service.childSource.set(source);
+    const id = service.fields()[0].id;
+    const tab = await panel(id);
+    const dialog = tab.element.querySelector('dialog[aria-labelledby^="version-publish"]') as HTMLDialogElement;
+    dialog.showModal = vi.fn(() => dialog.setAttribute('open', ''));
+    dialog.close = vi.fn(() => dialog.removeAttribute('open'));
+    tab.element.querySelector<HTMLButtonElement>('[data-action="publish"]')!.click();
+    await settle();
+    expect(dialog.showModal).toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
+    expect(dialog.querySelector('p')!.textContent!.trim()).toBe(
+      'Title will be published as version 0.0.1. A published version cannot be changed. This template will link to it.',
+    );
+    // The question starts on the answer that changes nothing.
+    expect(dialog.querySelector('[autofocus]')!.textContent!.trim()).toBe('Cancel');
+    dialog.querySelector<HTMLButtonElement>('.primary')!.click();
+    await settle();
+    expect(save).toHaveBeenCalledOnce();
+  });
+
+  it('says a draft was saved, does not save the same draft twice, and says when the child has changed since', async () => {
+    const source = host({ newer: false, verdict: 'none', open: false, save: true });
+    const save = vi.spyOn(source, 'save');
+    service.childSource.set(source);
+    const id = service.fields()[0].id;
+    const tab = await panel(id);
+    const draft = () => tab.element.querySelector<HTMLButtonElement>('[data-action="saveDraft"]')!;
+    draft().click();
+    await settle();
+    tab.fixture.detectChanges();
+    expect(save).toHaveBeenCalledOnce();
+    expect(tab.notes()).toContain('Saved as a reusable draft.');
+    expect(draft().getAttribute('aria-disabled')).toBe('true');
+    expect(draft().disabled).toBe(false);
+    draft().click();
+    await settle();
+    expect(save).toHaveBeenCalledOnce();
+    service.updateOwnFieldName(id, 'Heading');
+    await settle();
+    tab.fixture.detectChanges();
+    expect(tab.notes()).toContain(
+      'It has changed since it was saved as a reusable draft. Saving it again makes another draft.',
+    );
+    draft().click();
+    await settle();
+    expect(save).toHaveBeenCalledTimes(2);
+  });
 
   it('says a field made inside an element is only in that element', async () => {
     service.childSource.set(host({ newer: false, verdict: 'none', open: true, save: false }));

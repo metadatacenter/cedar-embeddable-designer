@@ -1,4 +1,4 @@
-import { applyPreset } from './support';
+import { applyPreset, deleteField } from './support';
 import { addElementFixture, child } from './support';
 import { expect, test } from '@playwright/test';
 import { openSettings, openDesigner, currentTemplate, nestFixtureFields } from './support';
@@ -435,7 +435,7 @@ for (const width of [1280, 375]) {
     await expect(directContent(root)).toBeVisible();
     const cards = root.locator('app-field-card');
     for (let remaining = await cards.count(); remaining > 0; remaining--) {
-      await cards.first().getByRole('button', { name: 'Delete field', exact: true }).click();
+      await deleteField(cards.first());
       await expect(cards).toHaveCount(remaining - 1);
     }
     await expect(toggle).toHaveCount(0);
@@ -453,7 +453,7 @@ test('edits a nested element key and rejects keys used by sibling fields', async
   await expect(settings.getByRole('tabpanel', { name: 'Configuration', exact: true })).toBeVisible();
   const key = settings.getByLabel('Key', { exact: true });
   await key.fill('Title');
-  await expect(settings.getByRole('alert')).toContainText('already uses that key');
+  await expect(settings.getByRole('alert')).toContainText('already uses this key');
   await key.fill('details');
   await expect(settings.getByRole('alert')).toHaveCount(0);
   expect((await currentTemplate(page)).properties).toHaveProperty('details');

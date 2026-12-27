@@ -176,9 +176,8 @@ for (const kind of ['field', 'element'] as const) {
         await expect(action).toHaveText(
           `${relation === 'linked' ? 'Upgrade to' : 'Replace with origin'} v1.3.0${assessment.verdict === 'unknown' ? '' : ` (${assessment.verdict})`}`,
         );
-        await expect(panel.getByText('Whether it is compatible could not be checked.')).toHaveCount(
-          assessment.verdict === 'unknown' ? 1 : 0,
-        );
+        // A host that does not judge the change has answered. Only a check that failed is reported.
+        await expect(panel.getByText('Whether it is compatible could not be checked.')).toHaveCount(0);
         if (kind === 'field' && relation === 'linked' && assessment.name === 'compatible')
           await page.screenshot({ path: test.info().outputPath('compatible-version.png'), fullPage: true });
         await action.click();

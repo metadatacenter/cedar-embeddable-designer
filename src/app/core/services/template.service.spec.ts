@@ -721,7 +721,7 @@ describe('TemplateService', () => {
       ['a field is added', (s: TemplateService) => s.addField('text', 0)],
       ['a field is renamed', (s: TemplateService) => s.updateFieldName(s.fields()[0].id, 'Other')],
       ['a field is deleted', (s: TemplateService) => s.deleteField(s.fields()[0].id)],
-      ['a field is reordered', (s: TemplateService) => s.moveField(0, 1)],
+      ['a field is reordered', (s: TemplateService) => s.moveChild(s.fields()[0].id, s.session.document().id, 1)],
       ['a status changes', (s: TemplateService) => s.updateFieldStatus(s.fields()[0].id, 'recommended')],
       ['an option is added', (s: TemplateService) => s.addOption(s.fields()[1].id)],
       ['help text changes', (s: TemplateService) => s.updateHelpText(s.fields()[0].id, 'Help')],
@@ -869,6 +869,19 @@ describe('preview paths', () => {
     expect(service.previewPath(id)).toEqual([PREVIEW_ELEMENT_KEY, service.childKey(id)]);
     service.templateName.set('Postal address');
     expect(service.previewPath(id)).toEqual([PREVIEW_ELEMENT_KEY, service.childKey(id)]);
+  });
+
+  it('shows an element designed on its own without the version and status of the template around it', () => {
+    service.resetTemplate('element');
+    service.templateName.set('Address');
+    service.addField('text', 0);
+
+    expect(service.previewJson()).not.toHaveProperty(['pav:version']);
+    expect(service.previewJson()).not.toHaveProperty(['bibo:status']);
+    service.resetTemplate('template');
+    service.templateName.set('Visit');
+    expect(service.previewJson()).toHaveProperty(['pav:version'], '0.0.1');
+    expect(service.previewJson()).toHaveProperty(['bibo:status'], 'bibo:draft');
   });
 });
 
@@ -1142,7 +1155,7 @@ describe('the view around the document', () => {
     expect(service.validationReport().issues.some((i) => i.nodeId === first.id && i.setting === 'regex')).toBe(false);
   });
 
-  it('mints fresh field identity when inserting a custom field twice, clears selectedField on deleteChild, and guards moveField bounds', () => {
+  it('mints fresh field identity when inserting a custom field twice, and clears selectedField on deleteChild', () => {
     service.resetTemplate('template', false);
     const custom = {
       id: 99,
@@ -1164,10 +1177,6 @@ describe('the view around the document', () => {
     const [a, b] = service.fields();
     expect(a.atId).not.toBe(b.atId);
     expect(a.propertyIri).not.toBe(b.propertyIri);
-
-    service.moveField(-1, 0);
-    service.moveField(0, 99);
-    expect(service.fields().map((f) => f.id)).toEqual([a.id, b.id]);
 
     const elId = service.addElement(service.session.document().id);
     service.addField('text', 0, elId);

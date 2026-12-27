@@ -874,7 +874,7 @@ describe('ChildVersionService', () => {
       expect(service.session.document()).toBe(before);
       expect(versions.failures().size).toBe(0);
       service.childSource.set(null);
-      await expect(versions.save(service.fields()[0].id, false)).resolves.toBeUndefined();
+      await expect(versions.save(service.fields()[0].id, false)).resolves.toBe(false);
     });
 
     it('clears a failure it showed when the child source is replaced', async () => {

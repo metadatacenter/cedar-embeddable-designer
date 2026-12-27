@@ -2,6 +2,7 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
+@use '../../shared/dialog-style';
 
 .field-drag-handle {
   display: inline-flex;
@@ -309,4 +310,11 @@ app-field-summary {
   border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default));
   border-radius: var(--cedar-control-radius, var(--cedar-radius));
   @include spacing.apply(padding, control-row);
+  &[aria-invalid='true'] {
+    border-color: var(--cedar-control-error, var(--cedar-status-error-text));
+  }
+}
+
+.delete-dialog {
+  @include dialog-style.delete-question;
 }

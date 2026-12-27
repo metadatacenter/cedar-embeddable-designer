@@ -21,6 +21,12 @@
   width: 100%;
   text-align: left;
 }
+// The empty corner has no height of its own, so the column headings set the row's.
+.preset-table thead .preset-row-label {
+  height: auto;
+  padding-block: 0;
+  border: 0;
+}
 .preset-row {
   border-top: 1px solid var(--cedar-border-rule);
 }

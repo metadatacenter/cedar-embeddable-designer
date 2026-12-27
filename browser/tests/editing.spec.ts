@@ -81,10 +81,27 @@ test('adding an option redraws the field and republishes', async ({ page }) => {
 
 test('deleting a field removes its card and its child', async ({ page }) => {
   const designer = await openDesigner(page);
-  const before = fieldOrder(await currentTemplate(page));
+  const template = await currentTemplate(page);
+  const before = fieldOrder(template);
 
-  await clickCentred(designer.locator('[id^=field-card-]').last().getByTitle('Delete field', { exact: true }));
+  const card = designer.locator('[id^=field-card-]').last();
+  const question = card.getByRole('dialog', { name: 'Delete field?' });
+  await card.getByTitle('Delete field', { exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(question).toContainText('Publication Date will be deleted.');
+  await expect(question.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  // Cancel, and Escape, leave the field where it is and give the button its focus back.
+  await question.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(card.getByTitle('Delete field', { exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(question).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(question).toBeHidden();
+  expect(await currentTemplate(page)).toEqual(template);
+  await expect(designer.locator('[id^=field-card-]')).toHaveCount(before.length);
 
+  await clickCentred(card.getByTitle('Delete field', { exact: true }));
+  await question.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(designer.locator('[id^=field-card-]')).toHaveCount(before.length - 1);
   await waitForPublished(page, (template) => (template['_ui'] as { order: string[] }).order.length === 2);
 });

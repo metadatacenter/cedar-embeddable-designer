@@ -119,7 +119,12 @@
     <div class="designer-scroll" [ngClass]="getDesignerClasses()" [attr.inert]="phonePreview() ? '' : null">
       <div class="designer-grid" [style.--designer-columns]="getGridTemplateColumns()">
         @if (overviewShown()) {
-          <div class="overview-panel" id="ced-overview" [class.overview-panel--overlay]="narrow()">
+          <div
+            class="overview-panel"
+            id="ced-overview"
+            data-drop-end="outline"
+            [class.overview-panel--overlay]="narrow()"
+          >
             <div
               class="overview-panel__resize"
               role="separator"

@@ -1,6 +1,7 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '../../shared/dialog-style';
+@use '../../shared/drop-line';
 :host {
   --element-child-inset: var(--cedar-space-3);
   display: block;
@@ -273,13 +274,13 @@ textarea.template-input--description {
 .bottom-insert-zone {
   width: 100%;
 }
-// Keep the hit area stable so revealing the controls does not move the document.
-// Touch users always see the actions; keyboard focus reveals them on desktop.
+// The document's own actions stay in view, and an element's while its author works in it. Elsewhere
+// a pointer or the keyboard reveals them. Their space is kept, so nothing moves when they appear.
 @media (hover: hover) and (pointer: fine) {
   .bottom-insert-zone > app-insertion-actions {
     opacity: 0;
   }
-  .bottom-insert-zone.empty-container > app-insertion-actions,
+  .bottom-insert-zone.shown > app-insertion-actions,
   .bottom-insert-zone:hover > app-insertion-actions,
   .bottom-insert-zone:focus-within > app-insertion-actions {
     opacity: 1;
@@ -287,30 +288,7 @@ textarea.template-input--description {
 }
 
 .delete-dialog {
-  @include dialog-style.surface;
-  max-width: calc(100vw - var(--cedar-space-6));
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--cedar-space-2);
-    @include dialog-style.heading;
-  }
-  p {
-    margin-block: var(--cedar-space-4);
-  }
-  form {
-    @include dialog-style.actions;
-  }
-  button {
-    @include dialog-style.button;
-  }
-  .primary {
-    @include dialog-style.primary;
-  }
+  @include dialog-style.delete-question;
 }
 
 /* The container's own name, version and description, each in its shared text role. */
@@ -348,4 +326,24 @@ textarea.template-input--description {
 }
 .inline-picker {
   margin-block: var(--cedar-space-3);
+}
+
+// Where a dragged card would land in another container: a line in the gap it would take, or the
+// element's own card when its children are not on show.
+.fields-drop-list {
+  position: relative;
+}
+.field-drop-item.drop-before::before,
+.fields-drop-list.drop-last::after {
+  @include drop-line.line;
+}
+.field-drop-item.drop-before::before {
+  top: 0;
+}
+.fields-drop-list.drop-last::after {
+  bottom: 0;
+}
+.field-drag-container.drop-into {
+  background: var(--cedar-surface-selected);
+  box-shadow: 0 0 0 var(--cedar-focus-ring-width) var(--cedar-color-primary);
 }

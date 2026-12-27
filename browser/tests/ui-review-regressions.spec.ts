@@ -8,6 +8,7 @@ import {
   openDesigner,
   openPreview,
   openSettings,
+  deleteField,
 } from './support';
 
 async function fixture(page: import('@playwright/test').Page, empty = false) {
@@ -50,7 +51,7 @@ test('Overview opens while empty and after deleting the final field', async ({ p
   await designer.getByRole('button', { name: 'Open Overview', exact: true }).click();
   await expect(panel).toBeVisible();
   await fixture(page);
-  await designer.getByRole('button', { name: 'Delete field', exact: true }).click();
+  await deleteField(designer.locator('app-field-card'));
   await expect(designer.locator('app-field-card')).toHaveCount(0);
   await expect(panel).toBeVisible();
   await expect(designer.getByRole('button', { name: 'Close Overview', exact: true })).toHaveAttribute(

@@ -79,6 +79,10 @@
   overflow-y: auto;
   overscroll-behavior: none;
 }
+/* A template's form keeps its own margin. A field drawn alone has none. */
+.cee-preview__mount--field {
+  padding: var(--cedar-space-3);
+}
 
 .cee-preview__missing {
   margin: 0;

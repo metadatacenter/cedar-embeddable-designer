@@ -55,6 +55,7 @@ textarea {
 }
 @include settings-panel.button;
 @include settings-panel.alert;
+@include settings-panel.reason;
 
 /* A checkbox's label names an option, so it takes an option's regular text rather than a label's weight. */
 .check {

@@ -1,4 +1,14 @@
-import { Component, computed, effect, inject, input, untracked } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  untracked,
+} from '@angular/core';
 import { TranslatePipe } from '../../i18n/i18n';
 import type { CedArtifactVersion } from '../../ced-public-api';
 import { containerArtifactMetadata, fieldArtifactMetadata } from '../../core/model/cedar-template';
@@ -18,6 +28,7 @@ import {
 } from '../../core/model/version-state';
 import { ChildVersionService } from '../../core/services/child-versions.service';
 import { TemplateService } from '../../core/services/template.service';
+import { CedLanguageService } from '../../i18n/ced-language.service';
 import { countKey } from '../../i18n/messages';
 import { publicationStatusLabel } from '../../shared/publication-status';
 
@@ -68,8 +79,10 @@ function lookupNotes(state: VersionState, lookup: OriginLookup): Note[] {
       return [newest];
     case 'pending':
       return [newest, { key: 'version.note.checking' }];
-    case 'failed':
+    // The host answered, and its answer is that it does not judge this change. That is no failure to report.
     case 'unknown':
+      return [newest];
+    case 'failed':
       return [newest, { key: 'version.note.uncheckable' }];
     case 'compatible':
       return [newest, { key: 'version.note.compatible' }];
@@ -113,6 +126,9 @@ export class VersionPanelComponent {
   readonly active = input(false);
   readonly service = inject(TemplateService);
   readonly versions = inject(ChildVersionService);
+  private readonly i18n = inject(CedLanguageService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   private readonly document = computed<ContainerDraft>(() => this.service.session.document());
   /** Whether this is the document's own tab. A standalone field is its own document. */
@@ -177,6 +193,17 @@ export class VersionPanelComponent {
     ];
   });
   readonly busy = computed(() => this.versions.busy().has(this.nodeId()));
+  /** Whether the child is still what its last reusable draft holds, so saving it again would only copy it. */
+  readonly draftCurrent = computed(() => this.versions.savedDraft(this.nodeId()) === 'current');
+  /** What became of the child's last reusable draft, said beside the button that would make another. */
+  readonly draftNote = computed(() => {
+    const saved = this.versions.savedDraft(this.nodeId());
+    return saved === null || !this.actions().includes('saveDraft')
+      ? null
+      : saved === 'current'
+        ? 'version.note.draftSaved'
+        : 'version.note.draftChanged';
+  });
   readonly canSave = computed(() => this.versions.canSave(this.nodeId()));
   readonly failure = computed(() => this.versions.failures().get(this.nodeId()) ?? null);
 
@@ -228,6 +255,13 @@ export class VersionPanelComponent {
     return notes;
   });
 
+  readonly publishDescription = computed<Note>(() => {
+    const node = this.node();
+    return {
+      key: `version.publishDialog.description.${this.document().kind}`,
+      params: { name: node ? displayName(node) : '', version: this.version() ?? '' },
+    };
+  });
   readonly upgradeLabel = computed(() => candidateLabel('upgrade', this.lookup()));
   readonly replaceLabel = computed(() => candidateLabel('replace', this.lookup()));
   readonly replaceTitle = computed<Note>(() => {
@@ -301,32 +335,74 @@ export class VersionPanelComponent {
     });
   }
 
-  run(action: VersionAction, dialog?: HTMLDialogElement): void {
+  async run(action: VersionAction, dialog?: HTMLDialogElement): Promise<void> {
     const id = this.nodeId();
     switch (action) {
       case 'open':
         this.versions.open(id);
         return;
       case 'upgrade':
-        void this.versions.replace([id]);
-        return;
+        await this.versions.replace([id]);
+        break;
       case 'replace':
+      case 'publish':
         dialog?.showModal();
         return;
-      case 'detach':
-        this.versions.detach(id);
-        return;
-      case 'saveDraft':
-        void this.versions.save(id, false);
-        return;
-      case 'publish':
-        void this.versions.save(id, true);
-        return;
+      case 'detach': {
+        const name = this.name();
+        if (this.versions.detach(id)) this.service.announce(this.i18n.t('announce.detached', { name }));
+        break;
+      }
+      case 'saveDraft': {
+        if (this.draftCurrent()) return;
+        const name = this.name();
+        if (await this.versions.save(id, false)) this.service.announce(this.i18n.t('announce.draftSaved', { name }));
+        break;
+      }
     }
+    this.keepFocus(action);
   }
 
-  confirmReplace(dialog: HTMLDialogElement): void {
+  async confirmReplace(dialog: HTMLDialogElement): Promise<void> {
     dialog.close();
-    void this.versions.replace([this.nodeId()]);
+    await this.versions.replace([this.nodeId()]);
+    this.keepFocus('replace');
+  }
+
+  async confirmPublish(dialog: HTMLDialogElement): Promise<void> {
+    dialog.close();
+    const name = this.name();
+    if (await this.versions.save(this.nodeId(), true))
+      this.service.announce(this.i18n.t('announce.published', { name, version: this.version() ?? '' }));
+    this.keepFocus('publish');
+  }
+
+  private name(): string {
+    const node = this.node();
+    return node ? displayName(node) : '';
+  }
+
+  /**
+   * An action disables its button while it runs and can take it out of the tab, and either drops the
+   * keyboard's place. It goes back to the button, else to another action, else to the tab's own button.
+   * Focus the author moved elsewhere in the meantime stays there.
+   */
+  private keepFocus(action: VersionAction): void {
+    afterNextRender(
+      () => {
+        const host = this.host.nativeElement;
+        const root = host.getRootNode() as Document | ShadowRoot;
+        const outside = host.ownerDocument.activeElement;
+        const lost = root instanceof ShadowRoot ? !root.activeElement : outside === host.ownerDocument.body;
+        if (!lost || (outside && outside !== host.ownerDocument.body && outside !== (root as ShadowRoot).host)) return;
+        const tab = host.closest('[role="tabpanel"]')?.getAttribute('aria-labelledby');
+        (
+          host.querySelector<HTMLElement>(`.version-actions [data-action="${action}"]:not(:disabled)`) ??
+          host.querySelector<HTMLElement>('.version-actions button:not(:disabled)') ??
+          (tab ? root.getElementById(tab) : null)
+        )?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

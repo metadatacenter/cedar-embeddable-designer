@@ -41,27 +41,48 @@
       @for (action of actions(); track action) {
         @switch (action) {
           @case ('upgrade') {
-            <button type="button" [disabled]="busy()" (click)="run(action)">
+            <button type="button" data-action="upgrade" [disabled]="busy()" (click)="run(action)">
               {{ upgradeLabel().key | translate: upgradeLabel().params }}
             </button>
           }
           @case ('replace') {
-            <button type="button" [disabled]="busy()" (click)="run(action, replaceDialog)">
+            <button type="button" data-action="replace" [disabled]="busy()" (click)="run(action, replaceDialog)">
               {{ replaceLabel().key | translate: replaceLabel().params }}
             </button>
           }
-          @default {
+          @case ('publish') {
             <button
               type="button"
-              [disabled]="busy() || ((action === 'saveDraft' || action === 'publish') && !canSave())"
+              data-action="publish"
+              [disabled]="busy() || !canSave()"
+              (click)="run(action, publishDialog)"
+            >
+              {{ 'version.action.publish' | translate }}
+            </button>
+          }
+          @case ('saveDraft') {
+            <!-- Only marked disabled once the draft is saved, so the button that saved it keeps focus. -->
+            <button
+              type="button"
+              data-action="saveDraft"
+              [disabled]="busy() || !canSave()"
+              [attr.aria-disabled]="draftCurrent() || null"
               (click)="run(action)"
             >
+              {{ 'version.action.saveDraft' | translate }}
+            </button>
+          }
+          @default {
+            <button type="button" [attr.data-action]="action" [disabled]="busy()" (click)="run(action)">
               {{ 'version.action.' + action | translate }}
             </button>
           }
         }
       }
     </div>
+    @if (draftNote(); as note) {
+      <p class="version-note">{{ note | translate }}</p>
+    }
     @for (note of actionNotes(); track note.key) {
       <p class="version-note">{{ note.key | translate }}</p>
     }
@@ -69,6 +90,23 @@
   @if (failure(); as failure) {
     <p role="alert">{{ failure }}</p>
   }
+  <dialog
+    #publishDialog
+    class="version-dialog"
+    [attr.aria-labelledby]="'version-publish-title-' + nodeId()"
+    [attr.aria-describedby]="'version-publish-description-' + nodeId()"
+  >
+    <h2 [id]="'version-publish-title-' + nodeId()">{{ 'version.publishDialog.title' | translate }}</h2>
+    <p [id]="'version-publish-description-' + nodeId()">
+      {{ publishDescription().key | translate: publishDescription().params }}
+    </p>
+    <form method="dialog">
+      <button autofocus>{{ 'common.cancel' | translate }}</button>
+      <button type="button" class="primary" (click)="confirmPublish(publishDialog)">
+        {{ 'version.publishDialog.confirm' | translate }}
+      </button>
+    </form>
+  </dialog>
   <dialog
     #replaceDialog
     class="version-dialog"

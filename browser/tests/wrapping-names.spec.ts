@@ -8,13 +8,13 @@ test('complete names wrap and retain single-line editing semantics after resize'
   await name.fill(value);
   await name.press('Enter');
   await expect(name).toHaveValue(value);
-  // A pasted line break is discarded as it was by the previous single-line control.
+  // A name copied from two lines keeps its words apart.
   await name.evaluate((element) => {
     const input = element as HTMLTextAreaElement;
     input.value = 'Participant\nname';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(name).toHaveValue('Participantname');
+  await expect(name).toHaveValue('Participant name');
   await name.fill(value);
   const templateName = designer.getByRole('textbox', { name: 'Template name', exact: true });
   await templateName.fill(value);

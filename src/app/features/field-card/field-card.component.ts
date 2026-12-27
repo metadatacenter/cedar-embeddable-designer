@@ -1,13 +1,26 @@
 import { WrappingNameDirective } from '../../shared/wrapping-name.directive';
+import { isBlank } from '../../core/model/cedar-model/text-policy';
 import { valueLanguage } from '../../core/model/value-language';
+import { AfterPress } from '../../shared/after-press';
 import { ArtifactNameDirective } from '../../shared/artifact-name.directive';
 import { FieldSummaryComponent } from '../field-summary/field-summary.component';
 import { HeaderToggleDirective } from '../../shared/header-toggle.directive';
 import { FieldSettingsComponent } from '../field-settings/field-settings.component';
-import { Component, Input, inject, ChangeDetectionStrategy, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  Injector,
+  Input,
+  viewChild,
+  DOCUMENT,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../i18n/i18n';
 import { CountKeyPipe } from '../../i18n/count-key.pipe';
+import { countKey } from '../../i18n/messages';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { TemplateService, FIELD_TYPES } from '../../core/services/template.service';
 import { Field } from '../../core/models/types';
@@ -22,6 +35,18 @@ import {
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ControlledTermConfigComponent } from '../controlled-term-config/controlled-term-config.component';
+
+/** Whether a field still holds only what it was added with, so deleting it loses nothing. */
+function untouchedField(field: Field): boolean {
+  return (
+    isBlank(field.name) &&
+    isBlank(field.displayLabel ?? '') &&
+    isBlank(field.helpText ?? '') &&
+    isBlank(field.content ?? '') &&
+    field.options.every(isBlank) &&
+    field.defaultValue.kind === 'none'
+  );
+}
 
 @Component({
   selector: 'app-field-card',
@@ -60,6 +85,8 @@ export class FieldCardComponent {
 
   readonly service = inject(TemplateService);
   private readonly i18n = inject(CedLanguageService);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly FIELD_TYPES_LIST = FIELD_TYPES;
 
@@ -86,10 +113,87 @@ export class FieldCardComponent {
       : this.service.placementLocked(this.field.id);
   }
 
+  /** Asks before deleting, as an element with children does. A field nothing was entered in goes at once. */
+  requestDelete(dialog: HTMLDialogElement): void {
+    if (untouchedField(this.field)) this.deleteField();
+    else dialog.showModal();
+  }
+
+  /** Why an option box is wrong, once its author has left it: it is blank, or it repeats another. */
+  optionError(index: number): string | null {
+    return this.service.optionError(this.field.id, index);
+  }
+
+  addOption(): void {
+    this.service.selectedField.set(this.field.id);
+    this.focusOption(this.service.addOption(this.field.id));
+  }
+
+  /** Enter goes on to the next option: the blank one that follows, or a new one. A blank box stays. */
+  onOptionKeydown(event: KeyboardEvent, index: number): void {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    // A key can come before the card is drawn again, so the options are read from the document.
+    const options = this.service.optionsOf(this.field.id);
+    if (isBlank(options[index])) return;
+    const next = options[index + 1];
+    this.focusOption(
+      next !== undefined && isBlank(next) ? index + 1 : this.service.addOption(this.field.id, index + 1),
+    );
+  }
+
+  /** Several pasted lines become one option each. A single line is pasted as text. */
+  onOptionPaste(event: ClipboardEvent, index: number): void {
+    const input = event.target;
+    const lines = (event.clipboardData?.getData('text/plain') ?? '')
+      .split(/\r\n|\r|\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length < 2 || !(input instanceof HTMLInputElement)) return;
+    event.preventDefault();
+    const before = input.value.slice(0, input.selectionStart ?? input.value.length);
+    const after = input.value.slice(input.selectionEnd ?? input.value.length);
+    lines[0] = before + lines[0];
+    lines[lines.length - 1] += after;
+    if (!this.service.splitOption(this.field.id, index, lines)) return;
+    this.service.announce(this.i18n.t(countKey('announce.optionsAdded', lines.length), { count: lines.length }));
+    this.focusOption(index + lines.length - 1);
+  }
+
+  private focusOption(index: number | null): void {
+    if (index === null) return;
+    afterNextRender(
+      () => this.host.nativeElement.querySelectorAll<HTMLElement>('.choice-option-input')[index]?.focus(),
+      { injector: this.injector },
+    );
+  }
+
   /** Deletes the field, then gives focus to the next card, else the previous one, else Add field. */
   deleteField(): void {
     const next = this.service.focusAfterRemoving(this.field.id);
     if (this.service.deleteField(this.field.id) && next) this.service.focusRequest.set(next);
+  }
+
+  protected readonly press = new AfterPress(inject(DOCUMENT));
+  enterBox(): void {
+    this.service.selectedField.set(this.field.id);
+    this.press.entered();
+  }
+  leaveOption(event: Event, index: number): void {
+    this.service.leaveOption(this.field.id, index);
+    this.press.left(event, () => this.service.boxesLeft());
+  }
+  leaveContent(event: Event): void {
+    this.service.leaveContent(this.field.id);
+    this.press.left(event, () => this.service.boxesLeft());
+  }
+
+  /** Why the static field's one value is refused, said under its box. */
+  get contentError(): string | null {
+    const refused = this.service
+      .visibleIssues()
+      .find((issue) => issue.nodeId === this.field.id && issue.setting === 'content');
+    return refused?.message ?? null;
   }
 
   updateDisplayName(value: string): void {

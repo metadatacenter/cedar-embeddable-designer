@@ -107,7 +107,7 @@ test('an element keeps its rejected occurrence input and error through a valid k
   await card.getByRole('tab', { name: 'Presentation', exact: true }).click();
   await card.getByRole('tab', { name: 'Configuration', exact: true }).click();
   await expect(panel.locator('input[type=number]').nth(1)).toHaveValue('1');
-  await expect(card.getByRole('alert')).toContainText('minimum no greater than maximum');
+  await expect(card.getByRole('alert')).toContainText('the minimum cannot be greater than the maximum');
   await panel.locator('input[type=number]').nth(1).fill('3');
   await expect.poll(async () => (await report(page)).canSave).toBe(true);
   const properties = (await currentTemplate(page)).properties as Record<string, { minItems: number; maxItems: number }>;
@@ -167,24 +167,4 @@ test('element selection agrees between outline, card and preview', async ({ page
       ),
     )
     .toEqual(['Element']);
-});
-
-test('library rows use the same display names, unnamed labels and errors as the outline', async ({ page }) => {
-  const designer = await named(page);
-  await designer.locator('.user-menu-container button').first().click();
-  await designer.getByRole('button', { name: 'Preferences', exact: true }).click();
-  await designer.getByRole('radio', { name: /Library Sidebar/ }).check();
-  await designer.getByRole('button', { name: 'Done', exact: true }).click();
-  const sidebar = designer.locator('app-field-library-sidebar');
-  await designer
-    .locator('app-field-card')
-    .first()
-    .getByLabel('Enter field name', { exact: true })
-    .fill('Renamed title');
-  await expect(sidebar.locator('.draggable-name').first()).toHaveText('Renamed title');
-  await sidebar.getByRole('button', { name: 'Text', exact: true }).click();
-  await expect(designer.locator('app-field-card').last().getByLabel('Enter field name', { exact: true })).toBeFocused();
-  await expect(sidebar.locator('.draggable-name').last()).toHaveText('Unnamed field');
-  await designer.getByLabel('Template name', { exact: true }).click();
-  await expect(sidebar.locator('.draggable-field-item.invalid')).toContainText('1 error');
 });

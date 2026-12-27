@@ -1,0 +1,30 @@
+@use '@org.metadatacenter/cedar-design-tokens/controls';
+@use '@org.metadatacenter/cedar-design-tokens/spacing';
+
+// The icon button that opens and closes a panel beside the document.
+@mixin lit {
+  color: var(--cedar-color-primary);
+  background: var(--cedar-surface-subtle);
+}
+@mixin button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: spacing.$designer-panel-toggle-size;
+  height: spacing.$designer-panel-toggle-size;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cedar-radius);
+  background: transparent;
+  color: var(--cedar-text-muted);
+  cursor: pointer;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    @include lit;
+  }
+  &:focus-visible {
+    @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
+  }
+}

@@ -397,3 +397,39 @@ describe('validation efficiency and input isolation', () => {
     expect(service.fields()[0].controlledTermConstraints?.constraints[0].ontologyName).toBe('Human Disease Ontology');
   });
 });
+
+describe('leaving a box', () => {
+  let service: TemplateService;
+  let id: number;
+  beforeEach(() => {
+    service = TestBed.inject(TemplateService);
+    service.addField('list', 0);
+    id = service.selectedField()!;
+    service.updateOption(id, 0, 'North');
+    service.addOption(id);
+  });
+
+  it('shows what is wrong with an option only when the press that left it has finished', () => {
+    service.leaveOption(id, 1);
+    expect(service.optionError(id, 1)).toBeNull();
+    service.boxesLeft();
+    expect(service.optionError(id, 1)).not.toBeNull();
+  });
+
+  it('follows an option that moves while the press lasts', () => {
+    service.leaveOption(id, 1);
+    // The press deletes the option above.
+    service.deleteOption(id, 0);
+    expect(service.optionError(id, 0)).toBeNull();
+    service.boxesLeft();
+    expect(service.optionError(id, 0)).not.toBeNull();
+  });
+
+  it('keeps an option added by the press quiet', () => {
+    service.leaveOption(id, 1);
+    service.addOption(id);
+    service.boxesLeft();
+    expect(service.optionError(id, 1)).not.toBeNull();
+    expect(service.optionError(id, 2)).toBeNull();
+  });
+});

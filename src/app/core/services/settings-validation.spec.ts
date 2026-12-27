@@ -361,8 +361,11 @@ it.each(['multipleChoice', 'checkboxes', 'singleChoiceList', 'multipleChoiceList
     service.updateFieldName(id, 'Choices');
     service.fields.set(service.fields().map((field) => (field.id === id ? { ...field, options: ['First'] } : field)));
     expect(service.validationReport().canSave).toBe(true);
-    service.addOption(id);
+    expect(service.addOption(id)).toBe(1);
     expect(service.validationReport().canSave).toBe(false);
+    // A box just added is judged once its author leaves it.
+    expect(service.visibleIssuesFor(id)).toEqual([]);
+    service.touchOption(id, 1);
     expect(service.visibleIssuesFor(id)).toContainEqual(
       expect.objectContaining({ setting: 'option-1', tab: 'Constraints' }),
     );
@@ -391,7 +394,7 @@ for (const type of Object.keys(FIELD_TYPES)) {
     expect(service.validationReport().canSave).toBe(false);
   });
 }
-for (const type of ['multipleChoice', 'checkboxes']) {
+for (const type of ['multipleChoice', 'checkboxes', 'singleChoiceList', 'multipleChoiceList']) {
   it(`reveals the ${type} starter option on blur and keeps later invalid options visible`, () => {
     const service = TestBed.inject(TemplateService);
     service.resetTemplate('template', false);
@@ -409,6 +412,8 @@ for (const type of ['multipleChoice', 'checkboxes']) {
     expect(service.visibleIssues().map((issue) => issue.setting)).toEqual(['option-0']);
     service.deleteOption(id, 0);
     service.addOption(id);
+    expect(service.visibleIssues()).toEqual([]);
+    service.touchOption(id, 0);
     expect(service.visibleIssues().map((issue) => issue.setting)).toEqual(['option-0']);
   });
 }

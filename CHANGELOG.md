@@ -10,6 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - The close button and Escape ask before they discard changes in the constraints, property and types dialogs. Cancel still discards them at once.
+- A field or element can be dragged into an element, out of one, or from one to another, in the Overview and on the cards. A line shows where it will land.
+- Deleting a field asks first, as deleting an element does. A new field that holds nothing goes at once.
+- "Publish as reusable" asks first, and says which version is published and that it cannot be changed.
+- A list, multi-select list, multiple choice or check-box field with no options cannot be saved. Neither can an image whose address is not a web address, or a child allowed at most 0 times. A field left unfinished in another way, such as a controlled-term field with no source, gives a warning. A stored template that already has one of these can still be saved.
+- A collapsed card says in words why it cannot be saved.
+- Enter in an option adds another below it. A list pasted into an option becomes one option for each line.
+- The Field Designer has a preview, and a start page when the list of field types is closed without a choice.
+- `focusName()` puts the keyboard in the name box of either designer element.
 
 ### Changed
 
@@ -19,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The user menu and the library menu share one menu surface, so the library menu takes the shared border and inset.
 - Movement in the designer uses the shared durations and easing.
 - An annotation is identified by an absolute property IRI. The Annotations tab asks for one, shows an example and refuses any other name. A template that already holds an annotation under a plain name cannot be opened until that name is replaced with an IRI.
+- The buttons that add a field, an element or an import stay in view below the last card of a template, and of the element being edited. They showed only under the pointer.
+- "Save as reusable draft" saves a draft once, says so, and is available again after a change.
+- The Library Sidebar no longer lists the template's own fields, which the Overview lists.
+- "Continue previous line" is no longer offered, because the form does not use it. A stored value is kept.
+- The preference for a field's requirement names the list it shows.
+- A build of a local working tree shows its base version and "-local" in the header.
 
 ### Fixed
 
@@ -35,6 +49,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dialog, picker and column widths no longer change with the embedding page's root font size.
 - A bound value constraint's own answers no longer name `LOCAL` as their source. A caDSR permissible value names caDSR, and any other answer the list defines names no source.
 - The notice that an element is published no longer runs beneath the element's type and delete button, which now stand below it.
+- The keyboard keeps its place after a child is saved, published or detached.
+- A repeated option is reported as listed twice, by name.
+- A date changed to a date and time asks for minutes. It kept the granularity of a day.
+- A name pasted from two lines keeps the words apart.
+- A dragged card keeps its answer box.
+- The preview of an element no longer shows a template's version and status.
+- A child detached a moment ago no longer says that its compatibility could not be checked.
+- The occurrence range of a repeated field no longer names a number the author did not give.
+- The tables in Define Presets have no empty headings.
 
 ## [1.0.14] - 2026-12-25
 

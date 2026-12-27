@@ -196,9 +196,6 @@ test('sidebar mode runs from the toolbar through the library to the Overview and
     'button "Open Preview"',
     'button "Add field"',
     'button "Collapse sidebar"',
-    // The field list is one stop: its first entry, while no field is selected.
-    'option "Title"',
-    'separator "Resize field list"',
     'button "Built-in Fields"',
     ...BASIC_TYPES.map((type) => `button "${type}"`),
     ...OVERVIEW_AND_HEADER,
@@ -231,7 +228,6 @@ const SETTINGS: Record<string, string[]> = {
     'textbox "Display description"',
     'combobox "Requirement"',
     'checkbox "Hidden"',
-    'checkbox "Continue previous line"',
     'textbox "Key"',
     'checkbox "Allow multiple"',
     'button "Enter IRI manually"',
@@ -396,7 +392,7 @@ test('Preferences opens on itself and keeps Tab inside it', async ({ page }) => 
     'button "basic"',
     'button "semantic"',
     'button "modular"',
-    'checkbox "Show \\"Required\\" checkbox Display required/optional toggle for fields"',
+    'checkbox "Show \\"Requirement\\" list Display the list that makes a field optional, recommended or required"',
   ]);
   // The rest of the panel, then Done, then back round to Close without leaving the dialog.
   const expectedTail = [
@@ -418,9 +414,9 @@ test('Define Presets names every checkbox by its row and its preset', async ({ p
   const stops = (await tabUntil(page, 'button "Close"', 150)).filter((stop) => stop !== '(scroll area)');
   expect(stops[0]).toBe('button "Close"');
   expect(stops.slice(1, 4)).toEqual([
-    'checkbox "Show \\"Required\\" checkbox in the basic preset"',
-    'checkbox "Show \\"Required\\" checkbox in the semantic preset"',
-    'checkbox "Show \\"Required\\" checkbox in the modular preset"',
+    'checkbox "Show \\"Requirement\\" list in the basic preset"',
+    'checkbox "Show \\"Requirement\\" list in the semantic preset"',
+    'checkbox "Show \\"Requirement\\" list in the modular preset"',
   ]);
   const checkboxes = stops.filter((stop) => stop.startsWith('checkbox'));
   expect(checkboxes.length).toBeGreaterThan(80);

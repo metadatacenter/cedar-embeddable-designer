@@ -95,7 +95,7 @@ test('tells the host of each change the author makes, and of nothing else', asyn
   expect((await held(page)).showElements).toBe(false);
 
   const preferences = await openUserDialog(page, 'Preferences');
-  await preferences.getByRole('checkbox', { name: /Show "Required" checkbox/ }).uncheck();
+  await preferences.getByRole('checkbox', { name: /Show "Requirement" list/ }).uncheck();
   await expect.poll(async () => (await heard(page)).length).toBe(1);
   expect((await heard(page))[0]).toMatchObject({ showRequired: false, showElements: false });
 
@@ -147,7 +147,7 @@ test('restores on a later page what the author chose on an earlier one', async (
   expect(JSON.stringify(await held(page))).toBe(stored);
   const restored = await openUserDialog(page, 'Preferences');
   await expect(restored.getByRole('checkbox', { name: /Show "Allow multiple" checkbox/ })).not.toBeChecked();
-  await expect(restored.getByRole('checkbox', { name: /Show "Required" checkbox/ })).toBeChecked();
+  await expect(restored.getByRole('checkbox', { name: /Show "Requirement" list/ })).toBeChecked();
   await expect(restored.getByRole('checkbox', { name: /Enable Elements/ })).not.toBeChecked();
   const types = restored.getByRole('group', { name: 'Visible field types' });
   await expect(types.getByRole('checkbox', { name: 'Email', exact: true })).not.toBeChecked();

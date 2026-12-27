@@ -2,7 +2,7 @@ import { RegexChecks } from '../model/cedar-template';
 import { isBlank, trimInputPadding } from '../model/cedar-model/text-policy';
 import { sameRule } from '../model/validation-rule';
 import { computed, signal } from '@angular/core';
-import { CedSupersededShape, CedValidationReport } from '../../ced-public-api';
+import { CedSupersededShape, CedValidationIssue, CedValidationReport } from '../../ced-public-api';
 import { Translate, translationLocale } from '../../i18n/messages';
 import { Field, FieldDefaultValue } from '../models/types';
 import {
@@ -19,8 +19,12 @@ import {
   artifactNameError,
   DraftIssues,
   inspectDocument,
+  optionIssue,
+  repeatedKeyMessage,
   validateDocumentWithDrafts,
 } from '../model/document-validation';
+import { elementDisplayName, fieldDisplayName } from '../model/field-display-name';
+import { unfinishedSettings } from '../model/unfinished-settings';
 import { childKeyError, childKeys, keyedChild } from '../model/child-key-policy';
 import { descriptorOf } from '../model/cedar-template';
 import { reducePrecision } from '../model/precision-change';
@@ -131,7 +135,15 @@ export class ValidationCoordinator {
   >({});
   private readonly checks = signal<Record<string, PendingCheck>>({});
   private readonly touchedNames = signal<ReadonlySet<number>>(new Set());
-  private readonly quietOptions = signal<ReadonlySet<number>>(new Set());
+  /**
+   * The boxes whose author has yet to leave them, by child and setting. What is wrong with one blocks
+   * a save at once and is shown once its author moves on, as a blank name is.
+   */
+  private readonly quietBoxes = signal<ReadonlySet<string>>(new Set());
+  /** The held-back boxes whose author is leaving them with a press that has yet to finish. */
+  private leaving = new Set<string>();
+  /** The unfinished settings that came with a stored artifact. They are pointed out and block nothing. */
+  private readonly inherited = signal<ReadonlySet<string>>(new Set());
 
   private lastEvaluated: {
     document: ContainerDraft;
@@ -139,7 +151,8 @@ export class ValidationCoordinator {
     inputErrors: Record<string, unknown>;
     checks: Record<string, PendingCheck>;
     touchedNames: ReadonlySet<number>;
-    quietOptions: ReadonlySet<number>;
+    quietBoxes: ReadonlySet<string>;
+    inherited: ReadonlySet<string>;
     readOnly: boolean;
     fieldDocument: boolean;
     regexRevision: number;
@@ -167,7 +180,8 @@ export class ValidationCoordinator {
           inputErrors: this.inputErrors(),
           checks: this.checks(),
           touchedNames: this.touchedNames(),
-          quietOptions: this.quietOptions(),
+          quietBoxes: this.quietBoxes(),
+          inherited: this.inherited(),
           readOnly,
           fieldDocument: this.session.access.fieldDocument(),
           regexRevision: this.regexRevision(),
@@ -219,24 +233,62 @@ export class ValidationCoordinator {
       this.session.access.fieldDocument(),
     );
     pendingValidation ||= !!report.pendingValidation;
+    const unfinished = readOnly ? [] : this.unfinished(document, report.issues);
+    const refused = unfinished.some((issue) => issue.severity === 'error');
     return {
       draftIssues,
       pendingIssues,
       modelReport,
       report: {
         ...report,
-        valid: report.valid && !pendingValidation,
-        canSave: !readOnly && report.canSave && !pendingValidation,
+        valid: report.valid && !refused && !pendingValidation,
+        canSave: !readOnly && report.canSave && !refused && !pendingValidation,
         ...(pendingValidation ? { pendingValidation: true } : {}),
-        issues: report.issues.map((issue) => ({
-          ...issue,
-          shown:
-            issue.setting === 'name'
-              ? this.touchedNames().has(issue.nodeId)
-              : issue.setting !== 'option-0' || this.optionVisible(issue.nodeId, 0),
-        })),
+        issues: [...report.issues, ...unfinished].map((issue) => ({ ...issue, shown: this.shown(issue) })),
       },
     };
+  }
+  /**
+   * Whether an issue is listed yet. A new child's name waits until its author has left the name box, and
+   * so does what is still to be filled in. Any other box waits until its author leaves it.
+   */
+  private shown(issue: Pick<CedValidationIssue, 'nodeId' | 'setting' | 'severity' | 'source'>): boolean {
+    if (this.quietBoxes().has(keyOf(issue.nodeId, issue.setting))) return false;
+    const waits = issue.setting === 'name' || (issue.severity === 'warning' && issue.source === 'model');
+    return !waits || this.nameTouched(issue.nodeId);
+  }
+  nameTouched(id: number): boolean {
+    return this.touchedNames().has(id);
+  }
+  /** The designer's own findings, except on a setting the report already refuses for another reason. */
+  private unfinished(document: ContainerDraft, issues: readonly CedValidationIssue[]): CedValidationIssue[] {
+    const inherited = this.inherited();
+    return unfinishedSettings(document, this.t, this.session.access.fieldDocument())
+      .filter(({ node, setting }) => !issues.some((issue) => issue.nodeId === node.id && issue.setting === setting))
+      .map(({ node, path, setting, tab, message, severity, mark }) => ({
+        nodeId: node.id,
+        path: [...path],
+        label: node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node),
+        setting,
+        tab,
+        code: `${setting}.unfinished`,
+        message,
+        severity: inherited.has(mark) ? 'warning' : severity,
+        source: 'model',
+        shown: true,
+      }));
+  }
+  /**
+   * Take what is unfinished in these children, or in the whole document, as how it was stored. A
+   * template saved before a rule existed can then still be saved after an unrelated edit.
+   */
+  inherit(ids?: readonly number[]): void {
+    const found = unfinishedSettings(this.session.document(), this.t, this.session.access.fieldDocument()).filter(
+      ({ path }) => !ids || path.some((id) => ids.includes(id)),
+    );
+    // A stored child was named elsewhere, so its author is not still at its name.
+    this.touchedNames.update((touched) => new Set([...touched, ...found.map(({ node }) => node.id)]));
+    this.inherited.update((marks) => new Set([...(ids ? marks : []), ...found.map(({ mark }) => mark)]));
   }
   private readonly evaluated = computed(() => {
     const document = this.session.document();
@@ -244,7 +296,8 @@ export class ValidationCoordinator {
     const inputErrors = this.inputErrors();
     const checks = this.checks();
     const touchedNames = this.touchedNames();
-    const quietOptions = this.quietOptions();
+    const quietBoxes = this.quietBoxes();
+    const inherited = this.inherited();
     const readOnly = this.readOnly();
     const fieldDocument = this.session.access.fieldDocument();
     const regexRevision = this.regexRevision();
@@ -257,7 +310,8 @@ export class ValidationCoordinator {
       cached.inputErrors === inputErrors &&
       cached.checks === checks &&
       cached.touchedNames === touchedNames &&
-      cached.quietOptions === quietOptions &&
+      cached.quietBoxes === quietBoxes &&
+      cached.inherited === inherited &&
       cached.readOnly === readOnly &&
       cached.fieldDocument === fieldDocument &&
       cached.regexRevision === regexRevision &&
@@ -272,7 +326,8 @@ export class ValidationCoordinator {
       inputErrors,
       checks,
       touchedNames,
-      quietOptions,
+      quietBoxes,
+      inherited,
       readOnly,
       fieldDocument,
       regexRevision,
@@ -333,7 +388,8 @@ export class ValidationCoordinator {
     this.inputErrors.set({});
     this.replaceChecks({});
     this.touchedNames.set(new Set(touched));
-    this.quietOptions.set(new Set());
+    this.quietBoxes.set(new Set());
+    this.inherited.set(new Set());
   }
 
   /** Discard any held edits, input errors, and checks owned by replaced child nodes. */
@@ -348,8 +404,43 @@ export class ValidationCoordinator {
     for (const id of ids) this.intents.delete(id);
   }
 
-  startOption(id: number): void {
-    this.quietOptions.update((ids) => new Set([...ids, id]));
+  /** Hold back what is wrong with a box while its author is in it. */
+  startBox(id: number, setting: string): void {
+    const key = keyOf(id, setting);
+    if (!this.quietBoxes().has(key)) this.quietBoxes.update((boxes) => new Set([...boxes, key]));
+  }
+  touchBox(id: number, setting: string): void {
+    const key = keyOf(id, setting);
+    if (this.quietBoxes().has(key))
+      this.quietBoxes.update((boxes) => new Set([...boxes].filter((candidate) => candidate !== key)));
+  }
+  /** Note that a box is being left. `boxesLeft` then shows what is wrong with it. */
+  leaveBox(id: number, setting: string): void {
+    this.leaving.add(keyOf(id, setting));
+  }
+  boxesLeft(): void {
+    const { leaving } = this;
+    this.leaving = new Set();
+    if ([...leaving].some((key) => this.quietBoxes().has(key)))
+      this.quietBoxes.update((boxes) => new Set([...boxes].filter((key) => !leaving.has(key))));
+  }
+  startOption(id: number, index = 0): void {
+    this.startBox(id, `option-${index}`);
+  }
+  /** Keep each held-back option with its box when options are put in at `index`, or taken out for `count` below 0. */
+  shiftOptions(id: number, index: number, count: number): void {
+    const prefix = keyOf(id, 'option-');
+    const shifted = (boxes: ReadonlySet<string>) =>
+      new Set(
+        [...boxes].flatMap((key) => {
+          if (!key.startsWith(prefix)) return [key];
+          const at = Number(key.slice(prefix.length));
+          if (at < index) return [key];
+          return count < 0 && at < index - count ? [] : [`${prefix}${at + count}`];
+        }),
+      );
+    this.quietBoxes.update(shifted);
+    this.leaving = shifted(this.leaving);
   }
   touchName(id: number): void {
     this.touchedNames.update((ids) => new Set([...ids, id]));
@@ -370,11 +461,11 @@ export class ValidationCoordinator {
     return label !== undefined && isBlank(label) ? label : undefined;
   }
   touchOption(id: number, index: number): void {
-    if (index === 0 && this.quietOptions().has(id))
-      this.quietOptions.update((ids) => new Set([...ids].filter((candidate) => candidate !== id)));
+    this.touchBox(id, `option-${index}`);
   }
-  optionVisible(id: number, index: number): boolean {
-    return index !== 0 || !this.quietOptions().has(id);
+  /** What is wrong with an option, once its author has left its box. */
+  optionError(id: number, options: readonly string[], index: number): string | null {
+    return this.quietBoxes().has(keyOf(id, `option-${index}`)) ? null : optionIssue(options, index, this.t);
   }
 
   /** Syntax and asynchronous failures have no typed value to retry. */
@@ -564,7 +655,7 @@ export class ValidationCoordinator {
     // The parent may already hold a blank or repeated key; that is reported elsewhere, so read leniently.
     const keys = childKeys(parent.children.map(keyedChild), parent.kind);
     return parent.children.some((child, index) => child.id !== id && keys[index] === key)
-      ? this.t('validation.key.duplicate')
+      ? repeatedKeyMessage(parent, node, key, this.t)
       : null;
   }
 

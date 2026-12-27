@@ -13,7 +13,7 @@ test('authors occurrence limits and rejects an inverted range', async ({ page })
   await expect.poll(async () => ((await currentTemplate(page)).properties as any).Title.minItems).toBe(2);
   await expect.poll(async () => ((await currentTemplate(page)).properties as any).Title.maxItems).toBe(5);
   await settings.getByLabel('Minimum', { exact: true }).fill('8');
-  await expect(settings.getByRole('alert')).toContainText('minimum no greater');
+  await expect(settings.getByRole('alert')).toContainText('the minimum cannot be greater than the maximum');
   await expect(settings.getByRole('alert')).toHaveCSS('font-size', '12px');
   expect(((await currentTemplate(page)).properties as any).Title.minItems).toBe(2);
   const display = await openSettings(card, 'Presentation');
@@ -21,13 +21,13 @@ test('authors occurrence limits and rejects an inverted range', async ({ page })
   await expect(display.getByRole('alert')).toHaveCount(0);
   await openSettings(card, 'Configuration');
   await expect(settings.getByLabel('Minimum', { exact: true })).toHaveValue('8');
-  await expect(settings.getByRole('alert')).toContainText('minimum no greater');
+  await expect(settings.getByRole('alert')).toContainText('the minimum cannot be greater than the maximum');
   await settings.getByLabel('Maximum', { exact: true }).fill('10');
   await expect(settings.getByRole('alert')).toHaveCount(0);
   await expect.poll(async () => ((await currentTemplate(page)).properties as any).Title.minItems).toBe(8);
 });
 
-test('Configuration sets the display name and a wider description, the requirement with the line settings, the key beside the bounds below Allow multiple, and the property IRI last', async ({
+test('Configuration sets the display name and a wider description, the requirement beside Hidden, the key beside the bounds below Allow multiple, and the property IRI last', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 1000 });
@@ -41,7 +41,6 @@ test('Configuration sets the display name and a wider description, the requireme
   const description = await box('Display description');
   const requirement = await box('Requirement');
   const hidden = await box('Hidden', true);
-  const continued = await box('Continue previous line', true);
   const multiple = await box('Allow multiple', true);
   const key = await box('Key');
   const minimum = await box('Minimum');
@@ -51,12 +50,12 @@ test('Configuration sets the display name and a wider description, the requireme
   expect(description.y).toBeCloseTo(name.y, 0);
   expect(name.x).toBeLessThan(description.x);
   expect(description.width).toBeGreaterThan(name.width * 1.5);
-  // The requirement, without a heading of its own, leads the row the line settings share.
+  // The requirement, without a heading of its own, leads the row Hidden shares.
   expect(requirement.y).toBeGreaterThan(name.y + name.height);
   expect(Math.abs(requirement.y + requirement.height / 2 - (hidden.y + hidden.height / 2))).toBeLessThanOrEqual(2);
-  expect(Math.abs(hidden.y - continued.y)).toBeLessThanOrEqual(1);
   expect(requirement.x).toBeLessThan(hidden.x);
-  expect(hidden.x).toBeLessThan(continued.x);
+  // Placing a field beside the one before it is not offered: nothing that shows a form does it.
+  await expect(panel.getByRole('checkbox', { name: 'Continue previous line' })).toHaveCount(0);
   await expect(panel.getByText('Requirement', { exact: true })).toHaveCount(0);
   // Allow multiple stands over the bounds it enables, so the key shares their row.
   expect(multiple.y).toBeGreaterThan(requirement.y + requirement.height);
@@ -106,7 +105,7 @@ test('an element Configuration sets its display name and description, its key be
   ).toHaveValue('');
 });
 
-test('writes the display name, description and layout settings', async ({ page }) => {
+test('writes the display name, description and Hidden', async ({ page }) => {
   await openDesigner(page);
   const section = await openSettings(page.locator('#field-card-1'), 'Presentation');
   await expect(section.getByLabel('Hidden', { exact: true })).toHaveCount(0);
@@ -114,7 +113,6 @@ test('writes the display name, description and layout settings', async ({ page }
   await configuration.getByLabel('Display name', { exact: true }).fill('Shown title');
   await configuration.getByLabel('Display description', { exact: true }).fill('Shown help');
   await configuration.getByLabel('Hidden', { exact: true }).check();
-  await configuration.getByLabel('Continue previous line', { exact: true }).check();
   // A named field's display name and description are its parent's, so they leave its own alone.
   await expect
     .poll(async () => ((await currentTemplate(page)).properties as any).Title)
@@ -124,7 +122,7 @@ test('writes the display name, description and layout settings', async ({ page }
     .toMatchObject({ propertyLabels: { Title: 'Shown title' }, propertyDescriptions: { Title: 'Shown help' } });
   await expect
     .poll(async () => ((await currentTemplate(page)).properties as any).Title._ui)
-    .toMatchObject({ hidden: true, continuePreviousLine: true });
+    .toMatchObject({ hidden: true });
 });
 
 test('authors recommended fields without marking them required', async ({ page }) => {
@@ -298,7 +296,7 @@ test('metadata keys are editable and unique within their parent while names and 
   const otherConfiguration = await openSettings(second, 'Configuration');
   const key = otherConfiguration.getByLabel('Key', { exact: true });
   await key.fill('subject');
-  await expect(otherConfiguration.getByRole('alert')).toContainText('already uses that key');
+  await expect(otherConfiguration.getByRole('alert')).toContainText('already uses this key');
   await key.fill('');
   await expect(otherConfiguration.getByRole('alert')).toContainText('Key is required');
   await key.fill('category');

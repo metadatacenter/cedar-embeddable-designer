@@ -357,7 +357,7 @@ describe('a property IRI for every child, through every authoring command', () =
       inner: iriOf('Part/Inner'),
       leaf: iriOf('Part/Inner/Leaf'),
     };
-    service.moveField(0, 2);
+    service.moveChild(service.document().children[0].id, service.document().id, 2);
     complete('reordered fields');
     service.moveChild(title, inner);
     complete('field moved in');

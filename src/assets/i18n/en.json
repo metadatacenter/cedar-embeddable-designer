@@ -334,8 +334,9 @@
     },
     "namedField": "{{name}}: {{message}}",
     "occurrences": {
-      "range": "Minimum and maximum must be whole numbers from 0 to 2147483647, with minimum no greater than maximum.",
-      "attributeValueMinimum": "An attribute-value field's minimum must be 0, because whoever fills in the form names its attributes."
+      "range": "Minimum and maximum must be whole numbers, and the minimum cannot be greater than the maximum.",
+      "attributeValueMinimum": "An attribute-value field's minimum must be 0, because whoever fills in the form names its attributes.",
+      "tooLarge": "Minimum and maximum cannot be greater than {{limit}}."
     },
     "yaml": {
       "lossy": "YAML cannot preserve every property of this template, such as custom schema metadata. Export JSON to retain the complete definitions.",
@@ -356,8 +357,8 @@
     "move": {
       "missing": "The child or destination no longer exists.",
       "intoItself": "An element cannot be moved into itself or one of its descendants.",
-      "nameTaken": "The destination already has a child with that property name. Rename the placement first.",
-      "nameReserved": "The destination reserves that property name. Rename the placement first."
+      "nameTaken": "The destination already has a field or element with the key “{{key}}”. Change one of the keys first.",
+      "nameReserved": "The key “{{key}}” is reserved in the destination. Change it first."
     },
     "attributeGroupProperty": "Only individual attributes can have a property IRI in a new attribute-value group.",
     "pageBreakPlacement": "Page breaks can only be placed in templates.",
@@ -387,12 +388,16 @@
       "url": "Image URL",
       "videoId": "YouTube video ID"
     },
-    "deleteOptionNumbered": "Delete option {{number}}"
+    "deleteOptionNumbered": "Delete option {{number}}",
+    "deleteTitle": "Delete field?",
+    "deleteDescription": "{{name}} will be deleted.",
+    "thisField": "This field"
   },
   "fieldElement": {
     "label": "Field designer",
     "readOnly": "This field is read only.",
-    "chooseType": "Choose field type"
+    "chooseType": "Choose field type",
+    "start": "A field starts with its type, such as text, a date or a list of choices."
   },
   "fieldSettings": {
     "duration": {
@@ -462,8 +467,7 @@
     "display": {
       "labelPlaceholder": "Field name",
       "descriptionPlaceholder": "Field description",
-      "hidden": "Hidden",
-      "continueLine": "Continue previous line"
+      "hidden": "Hidden"
     },
     "metadata": {
       "fieldIri": "Field IRI"
@@ -612,7 +616,7 @@
     "expand": "Expand element",
     "collapse": "Collapse element",
     "reorder": "Reorder {{name}}",
-    "reorderHint": "Drag to reorder; use arrow keys to move up or down",
+    "reorderHint": "Drag to reorder, or to move into or out of an element. The Up and Down arrow keys reorder, Right moves into the element above, and Left moves out of an element.",
     "moveUp": "Move {{name}} up",
     "moveDown": "Move {{name}} down"
   },
@@ -667,8 +671,8 @@
     "fieldOptions": {
       "heading": "Field configuration options",
       "required": {
-        "label": "Show \"Required\" checkbox",
-        "help": "Display required/optional toggle for fields"
+        "label": "Show \"Requirement\" list",
+        "help": "Display the list that makes a field optional, recommended or required"
       },
       "allowMultiple": {
         "label": "Show \"Allow multiple\" checkbox",
@@ -734,15 +738,11 @@
     "value": "Value"
   },
   "sidebar": {
-    "fields": "Fields ({{count}})",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "noFields": "No fields yet",
     "librariesAndFields": "Libraries & Fields",
     "builtIn": "Built-in Fields",
-    "libraryEmpty": "No fields in this library",
-    "resize": "Resize field list",
-    "heightValue": "{{percent}} percent of the sidebar"
+    "libraryEmpty": "No fields in this library"
   },
   "fieldTypePicker": {
     "title": "Choose field",
@@ -777,7 +777,8 @@
       "period": "Key must not contain a period.",
       "controlCharacters": "Key must not contain control characters.",
       "yamlMetadata": "This key is reserved for CEDAR YAML metadata.",
-      "duplicate": "Another child in this container already uses that key."
+      "duplicate": "Another field or element here already uses this key.",
+      "duplicateName": "“{{name}}” is already the name of another field or element here. Give this one a different name."
     },
     "displayNameRequired": "Display name is required.",
     "nameRequired": {
@@ -789,6 +790,15 @@
       "field": "Unnamed field",
       "element": "Unnamed element",
       "template": "Unnamed template"
+    },
+    "optionRepeated": "“{{option}}” is listed twice.",
+    "unfinished": {
+      "options": "It has no options yet. Add at least one.",
+      "terms": "No source of terms has been chosen.",
+      "image": "No image address has been entered.",
+      "video": "No YouTube video ID has been entered.",
+      "address": "This is not a web address. It should start with https://.",
+      "maximum": "The maximum must be at least 1."
     }
   },
   "announce": {
@@ -814,7 +824,15 @@
       },
       "cleared": "The host's reported issues are cleared."
     },
-    "moved": "{{name}} moved to position {{position}} of {{count}}."
+    "moved": "{{name}} moved to position {{position}} of {{count}}.",
+    "detached": "{{name}} is detached and can be edited.",
+    "draftSaved": "{{name}} saved as a reusable draft.",
+    "published": "{{name}} published as version {{version}}.",
+    "optionsAdded": {
+      "one": "{{count}} option added.",
+      "other": "{{count}} options added."
+    },
+    "movedInto": "{{name}} moved into {{container}}, at position {{position}} of {{count}}."
   },
   "version": {
     "notVersioned": "Not versioned",
@@ -854,7 +872,9 @@
       },
       "publishedDocument": "Create a new version to upgrade.",
       "alsoUsed": "Also used as {{names}}.",
-      "notStored": "No stored version can be read."
+      "notStored": "No stored version can be read.",
+      "draftSaved": "Saved as a reusable draft.",
+      "draftChanged": "It has changed since it was saved as a reusable draft. Saving it again makes another draft."
     },
     "action": {
       "open": "Open original",
@@ -873,7 +893,15 @@
       "description": "{{name}} will use the published {{origin}} v{{version}}. The changes made here will be lost.",
       "confirm": "Replace"
     },
-    "hostArtifact": "The host returned something other than an artifact."
+    "hostArtifact": "The host returned something other than an artifact.",
+    "publishDialog": {
+      "title": "Publish as reusable?",
+      "description": {
+        "template": "{{name}} will be published as version {{version}}. A published version cannot be changed. This template will link to it.",
+        "element": "{{name}} will be published as version {{version}}. A published version cannot be changed. This element will link to it."
+      },
+      "confirm": "Publish"
+    }
   },
   "valueConstraint": {
     "versionBadge": "Version {{version}}"

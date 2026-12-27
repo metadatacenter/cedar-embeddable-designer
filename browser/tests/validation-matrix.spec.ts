@@ -87,7 +87,8 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       const preview = await openPreview(page);
       await load(page, source(type, depth));
       await expect.poll(async () => (await report(page)).canSave).toBe(false);
-      const issues = (await report(page)).issues;
+      // The template names no source of terms either, which is pointed out and blocks nothing.
+      const issues = (await report(page)).issues.filter((issue) => issue.severity === 'error');
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ setting: 'defaultValue', tab: 'Constraints', shown: true });
       expect(issues[0].path).toHaveLength(depth + 2);
@@ -102,7 +103,7 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(depth + 1);
       if (depth) await clickCentred(designer.locator('.element-toggle[aria-label="Collapse Level 1"]'));
       await designer.locator('.validation-summary summary').click();
-      await designer.locator('.validation-summary button').click();
+      await designer.locator('.validation-summary button').first().click();
       const card = designer.locator('app-field-card');
       await expect(card.getByRole('tabpanel', { name: 'Constraint', exact: true })).toBeVisible();
       await expect(card).toContainText('Default value: relative/path');
@@ -116,7 +117,10 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await card.getByRole('button', { name: 'Clear invalid default', exact: true }).click();
       await expect.poll(async () => (await report(page)).canSave).toBe(true);
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(0);
-      await expect(designer.locator('.validation-summary')).toHaveCount(0);
+      // What is left is the missing source of terms, which is not an error.
+      if (type === 'controlledTerms')
+        await expect(designer.locator('.validation-summary summary')).toHaveText('Validation issues (1)');
+      else await expect(designer.locator('.validation-summary')).toHaveCount(0);
       await expect(preview.locator('cedar-embeddable-editor')).toBeVisible();
       const repaired = await currentTemplate(page);
       await load(page, repaired);

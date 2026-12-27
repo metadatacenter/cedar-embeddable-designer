@@ -71,6 +71,24 @@ export class ElementCardComponent {
         )?.message ?? null
     );
   }
+  /** Why the element cannot be saved, said on its card while the settings that would say it are closed. */
+  reasons(): string[] {
+    return this.expanded
+      ? []
+      : [
+          ...new Set(
+            this.service
+              .visibleIssues()
+              .filter(
+                (issue) =>
+                  issue.nodeId === this.node().id &&
+                  issue.setting !== 'name' &&
+                  (issue.setting !== 'key' || !this.service.namingUnderway(this.node().id)),
+              )
+              .map((issue) => issue.message),
+          ),
+        ];
+  }
   readonly keyDraft = signal<string | null>(null);
   readonly keyError = computed(
     () =>

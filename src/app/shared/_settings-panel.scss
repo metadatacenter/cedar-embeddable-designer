@@ -65,3 +65,13 @@
     font-weight: var(--cedar-font-weight-medium);
   }
 }
+
+// Why a field or an element cannot be saved, on its card while its settings are closed.
+@mixin reason {
+  .settings-reason {
+    @include patterns.field-error;
+    margin-block: var(--cedar-space-1);
+    --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
+    color: var(--cedar-control-error, var(--cedar-status-error-text));
+  }
+}

@@ -128,6 +128,7 @@ async function designerShowing(
     const before = remaining;
     await expect(async () => {
       await clickCentred(starting.first().getByTitle('Delete field').first());
+      await clickCentred(starting.first().locator('dialog.delete-dialog[open] .primary'));
       await expect.poll(async () => starting.count(), { timeout: 2_000 }).toBeLessThan(before);
     }).toPass({ timeout: 10_000 });
   }

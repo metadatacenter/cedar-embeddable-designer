@@ -334,8 +334,9 @@
     },
     "namedField": "{{name}}: {{message}}",
     "occurrences": {
-      "range": "A minimum és maximum 0 és 2147483647 közötti egész szám legyen. A minimum nem lehet nagyobb a maximumnál.",
-      "attributeValueMinimum": "Az attribútum-érték mező minimuma csak 0 lehet, mert az attribútumokat az nevezi meg, aki az űrlapot kitölti."
+      "range": "A minimum és a maximum egész szám legyen, és a minimum nem lehet nagyobb a maximumnál.",
+      "attributeValueMinimum": "Az attribútum-érték mező minimuma csak 0 lehet, mert az attribútumokat az nevezi meg, aki az űrlapot kitölti.",
+      "tooLarge": "A minimum és a maximum nem lehet nagyobb ennél: {{limit}}."
     },
     "yaml": {
       "lossy": "A YAML nem tudja megőrizni a sablon minden tulajdonságát, például az egyéni sémametaadatokat. A teljes definíciók megtartásához exportáljon JSON-t.",
@@ -356,8 +357,8 @@
     "move": {
       "missing": "A gyermekelem vagy a cél már nem létezik.",
       "intoItself": "Egy elem nem helyezhető át önmagába vagy a leszármazottai közé.",
-      "nameTaken": "A célban már van ilyen tulajdonságnevű gyermekelem. Először nevezze át az elhelyezést.",
-      "nameReserved": "A célban ez a tulajdonságnév foglalt. Először nevezze át az elhelyezést."
+      "nameTaken": "A célban már van „{{key}}” kulcsú mező vagy elem. Előbb módosítsa az egyik kulcsot.",
+      "nameReserved": "A „{{key}}” kulcs a célban foglalt. Előbb módosítsa."
     },
     "attributeGroupProperty": "Új attribútum-érték csoportban csak az egyes attribútumokhoz rendelhető tulajdonság-IRI.",
     "pageBreakPlacement": "Oldaltörés csak sablonban helyezhető el.",
@@ -387,12 +388,16 @@
       "url": "Kép webcíme",
       "videoId": "YouTube-videó azonosítója"
     },
-    "deleteOptionNumbered": "{{number}}. lehetőség törlése"
+    "deleteOptionNumbered": "{{number}}. lehetőség törlése",
+    "deleteTitle": "Törli a mezőt?",
+    "deleteDescription": "{{name}} törlődik.",
+    "thisField": "Ez a mező"
   },
   "fieldElement": {
     "label": "Mezőtervező",
     "readOnly": "Ez a mező csak olvasható.",
-    "chooseType": "Mezőtípus kiválasztása"
+    "chooseType": "Mezőtípus kiválasztása",
+    "start": "A mező a típusával kezdődik: ez lehet például szöveg, dátum vagy választási lista."
   },
   "fieldSettings": {
     "duration": {
@@ -462,8 +467,7 @@
     "display": {
       "labelPlaceholder": "Mező neve",
       "descriptionPlaceholder": "Mező leírása",
-      "hidden": "Rejtett",
-      "continueLine": "Folytatás az előző sorban"
+      "hidden": "Rejtett"
     },
     "metadata": {
       "fieldIri": "Mező IRI"
@@ -612,7 +616,7 @@
     "expand": "Elem kinyitása",
     "collapse": "Elem összecsukása",
     "reorder": "{{name}} áthelyezése",
-    "reorderHint": "Húzza az átrendezéshez, vagy a nyílbillentyűkkel mozgassa fel és le",
+    "reorderHint": "Húzza az átrendezéshez, vagy egy elembe és onnan ki. A Fel és Le nyíl átrendez, a Jobbra nyíl a fölötte lévő elembe, a Balra nyíl az elemből kifelé helyez át.",
     "moveUp": "{{name}} mozgatása feljebb",
     "moveDown": "{{name}} mozgatása lejjebb"
   },
@@ -667,8 +671,8 @@
     "fieldOptions": {
       "heading": "Mezőbeállítási lehetőségek",
       "required": {
-        "label": "A „Kötelező” jelölőnégyzet megjelenítése",
-        "help": "A kötelező/nem kötelező kapcsoló megjelenítése a mezőknél"
+        "label": "A „Kitöltési követelmény” lista megjelenítése",
+        "help": "A mezőt nem kötelezővé, ajánlottá vagy kötelezővé tevő lista megjelenítése"
       },
       "allowMultiple": {
         "label": "A „Több érték engedélyezése” jelölőnégyzet megjelenítése",
@@ -734,15 +738,11 @@
     "value": "Érték"
   },
   "sidebar": {
-    "fields": "Mezők ({{count}})",
     "collapse": "Oldalsáv összecsukása",
     "expand": "Oldalsáv kinyitása",
-    "noFields": "Még nincsenek mezők",
     "librariesAndFields": "Könyvtárak és mezők",
     "builtIn": "Beépített mezők",
-    "libraryEmpty": "Ebben a könyvtárban nincsenek mezők",
-    "resize": "Mezőlista átméretezése",
-    "heightValue": "az oldalsáv {{percent}} százaléka"
+    "libraryEmpty": "Ebben a könyvtárban nincsenek mezők"
   },
   "fieldTypePicker": {
     "title": "Mező kiválasztása",
@@ -777,7 +777,8 @@
       "period": "A kulcs nem tartalmazhat pontot.",
       "controlCharacters": "A kulcs nem tartalmazhat vezérlőkaraktereket.",
       "yamlMetadata": "Ez a kulcs a CEDAR YAML-metaadatok számára van fenntartva.",
-      "duplicate": "Ebben a tárolóban egy másik gyermekelem már használja ezt a kulcsot."
+      "duplicate": "Itt egy másik mező vagy elem már használja ezt a kulcsot.",
+      "duplicateName": "„{{name}}” néven itt már van egy másik mező vagy elem. Adjon ennek másik nevet."
     },
     "displayNameRequired": "A megjelenített név megadása kötelező.",
     "nameRequired": {
@@ -789,6 +790,15 @@
       "field": "Névtelen mező",
       "element": "Névtelen elem",
       "template": "Névtelen sablon"
+    },
+    "optionRepeated": "„{{option}}” kétszer szerepel.",
+    "unfinished": {
+      "options": "Még nincs lehetősége. Adjon hozzá legalább egyet.",
+      "terms": "Nincs kiválasztva kifejezésforrás.",
+      "image": "Nincs megadva a kép webcíme.",
+      "video": "Nincs megadva a YouTube-videó azonosítója.",
+      "address": "Ez nem webcím. A webcím így kezdődik: https://.",
+      "maximum": "A maximum legalább 1 legyen."
     }
   },
   "announce": {
@@ -814,7 +824,15 @@
       },
       "cleared": "A befogadó alkalmazás által jelzett problémák törölve."
     },
-    "moved": "{{name}} áthelyezve: {{position}}. hely ({{count}} közül)."
+    "moved": "{{name}} áthelyezve: {{position}}. hely ({{count}} közül).",
+    "detached": "{{name}} leválasztva, most már szerkeszthető.",
+    "draftSaved": "{{name}} újrahasznosítható vázlatként mentve.",
+    "published": "{{name}} közzétéve, verzió: {{version}}.",
+    "optionsAdded": {
+      "one": "{{count}} lehetőség hozzáadva.",
+      "other": "{{count}} lehetőség hozzáadva."
+    },
+    "movedInto": "{{name}} áthelyezve ide: {{container}}, {{position}}. hely ({{count}} közül)."
   },
   "version": {
     "notVersioned": "Nincs verziózva",
@@ -854,7 +872,9 @@
       },
       "publishedDocument": "A frissítéshez hozzon létre új verziót.",
       "alsoUsed": "Máshol is szerepel: {{names}}.",
-      "notStored": "Nincs olvasható tárolt verzió."
+      "notStored": "Nincs olvasható tárolt verzió.",
+      "draftSaved": "Újrahasznosítható vázlatként mentve.",
+      "draftChanged": "Módosult, mióta újrahasznosítható vázlatként mentette. Az újabb mentés egy másik vázlatot hoz létre."
     },
     "action": {
       "open": "Eredeti megnyitása",
@@ -873,7 +893,15 @@
       "description": "A(z) {{name}} a(z) {{origin}} közzétett v{{version}} verzióját fogja használni. Az itt végzett módosítások elvesznek.",
       "confirm": "Csere"
     },
-    "hostArtifact": "A gazdaoldal nem összetevőt adott vissza."
+    "hostArtifact": "A gazdaoldal nem összetevőt adott vissza.",
+    "publishDialog": {
+      "title": "Közzéteszi újrahasznosíthatóként?",
+      "description": {
+        "template": "A(z) {{name}} közzétett verziója v{{version}} lesz. A közzétett verzió nem módosítható. Ez a sablon hivatkozni fog rá.",
+        "element": "A(z) {{name}} közzétett verziója v{{version}} lesz. A közzétett verzió nem módosítható. Ez az elem hivatkozni fog rá."
+      },
+      "confirm": "Közzététel"
+    }
   },
   "valueConstraint": {
     "versionBadge": "Verzió: {{version}}"

@@ -156,7 +156,7 @@ describe('the Configuration tab', () => {
     expect(key.value).toBe('title');
   });
 
-  it('comes first and holds the requirement, key, description, multiplicity, bounds and line placement', async () => {
+  it('comes first and holds the requirement, key, description, multiplicity and bounds', async () => {
     const { service, fixture } = create('text');
     await fixture.whenStable();
     openSettings(fixture);
@@ -167,7 +167,6 @@ describe('the Configuration tab', () => {
       'shownDescription',
       'requirement',
       'hidden',
-      'continue',
       'deploymentName',
       'allowMultiple',
       'min',

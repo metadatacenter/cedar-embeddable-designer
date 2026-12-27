@@ -34,8 +34,21 @@ export class ValidationSummaryComponent {
   readonly advisory = computed(
     () => this.issues().length > 0 && this.issues().every((issue) => issue.severity === 'warning'),
   );
-  readonly issues = computed(() =>
-    this.service.validationReport().issues.filter((issue) => this.service.access.readOnly() || issue.shown),
+  /** Errors first, because they are what stands between the author and a save. */
+  readonly issues = computed(() => {
+    const listed = this.service
+      .validationReport()
+      .issues.filter((issue) => this.service.access.readOnly() || issue.shown);
+    return [
+      ...listed.filter((issue) => issue.severity === 'error'),
+      ...listed.filter((issue) => issue.severity !== 'error'),
+    ];
+  });
+  /** What the heading counts: every issue where none blocks a save, and otherwise the ones that do. */
+  readonly counted = computed(() =>
+    this.service.access.readOnly() || this.advisory()
+      ? this.issues().length
+      : this.issues().filter((issue) => issue.severity === 'error').length,
   );
 
   constructor() {
@@ -58,8 +71,13 @@ export class ValidationSummaryComponent {
       const changed = added.length || [...listed].some((key) => !next.has(key));
       listed = next;
       untracked(() => {
-        if (changed) this.service.updateAnnouncementAfter(issues.length ? this.summary(issues.length) : null);
-        if (added.length) this.announceUnsaid(added, issues.length);
+        if (changed) this.service.updateAnnouncementAfter(issues.length ? this.summary(this.counted()) : null);
+        // The count speaks for what it counts, so a warning beside errors does not repeat how many there are.
+        const news =
+          this.service.access.readOnly() || this.advisory()
+            ? added
+            : added.filter((issue) => issue.severity === 'error');
+        if (news.length) this.announceUnsaid(news, this.counted());
       });
     });
   }

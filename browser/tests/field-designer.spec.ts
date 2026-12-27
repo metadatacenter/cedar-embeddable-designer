@@ -52,6 +52,58 @@ test('opens the shared field picker in a dialog, supports cancel and keeps inval
   await expect(summary).toHaveCount(0);
 });
 
+test('says how to start when the chooser is closed, and shows the field as its author will see it', async ({
+  page,
+}) => {
+  const picker = page.getByRole('dialog', { name: 'Choose field type', exact: true });
+  await page.keyboard.press('Escape');
+  await expect(picker).toHaveCount(0);
+  await expect(
+    page.getByText('A field starts with its type, such as text, a date or a list of choices.'),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open Preview', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Choose field type', exact: true }).click();
+  await picker.getByRole('button', { name: 'Text', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Beach');
+  const open = page.getByRole('button', { name: 'Open Preview', exact: true });
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('app-cee-preview')).toHaveCount(0);
+  await open.click();
+  const preview = page.locator('app-cee-preview');
+  await expect(preview).toBeVisible();
+  // Beside the field where both fit, and under it where they do not.
+  const card = page.locator('app-field-card');
+  const boxes = async () => [(await card.boundingBox())!, (await preview.boundingBox())!];
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect
+    .poll(async () => {
+      const [field, form] = await boxes();
+      return form.x >= field.x + field.width;
+    })
+    .toBe(true);
+  await page.setViewportSize({ width: 600, height: 900 });
+  await expect
+    .poll(async () => {
+      const [field, form] = await boxes();
+      return form.y >= field.y + field.height;
+    })
+    .toBe(true);
+  await page.getByRole('button', { name: 'Close Preview', exact: true }).click();
+  await expect(preview).toHaveCount(0);
+});
+
+test('puts the author in the name box when a host asks', async ({ page }) => {
+  await page
+    .getByRole('dialog', { name: 'Choose field type', exact: true })
+    .getByRole('button', { name: 'Text', exact: true })
+    .click();
+  const name = page.getByRole('textbox', { name: 'Enter field name', exact: true });
+  await expect(name).toBeFocused();
+  await name.blur();
+  await page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).focusName());
+  await expect(name).toBeFocused();
+});
+
 test('keeps the summary at the top of the window while the page scrolls the field', async ({ page }) => {
   // Short enough that the field's settings run past the bottom of the window.
   await page.setViewportSize({ width: 1000, height: 420 });

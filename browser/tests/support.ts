@@ -29,6 +29,19 @@ export async function openDesigner(page: Page, query = ''): Promise<Locator> {
   return designer;
 }
 
+/** Press a card's Delete field and answer the question it asks. */
+export async function deleteField(card: Locator): Promise<void> {
+  await card.getByRole('button', { name: 'Delete field', exact: true }).first().click();
+  await confirmDeletion(card);
+}
+
+/** Answer Delete in the open question, by the button's own handler so an animation cannot move it. */
+export async function confirmDeletion(scope: Locator): Promise<void> {
+  const question = scope.locator('dialog.delete-dialog[open]');
+  await question.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(question).toHaveCount(0);
+}
+
 /**
  * The control that really has focus, by role and accessible name: `button "Delete field"`.
  *

@@ -112,7 +112,7 @@ test('Define Presets heads each row with its setting and names each table by its
   const tables = dialog.getByRole('table');
   await expect(tables).toHaveCount(3);
   for (const [name, first] of [
-    ['Field configuration options', 'Show "Required" checkbox'],
+    ['Field configuration options', 'Show "Requirement" list'],
     ['Feature visibility', 'Enable Elements'],
     ['Available field types', 'Text'],
   ]) {

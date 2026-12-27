@@ -22,7 +22,7 @@ const commands: Record<string, (s: TemplateService, field: number, section: Elem
   'child delete': (s, f) => s.deleteChild(f),
   'field add': (s, _f, section) => s.addField('text', 0, section.id),
   'element add': (s, _f, section) => s.addElement(section.id),
-  'field reorder': (s) => s.moveField(0, 1),
+  'field reorder': (s) => s.moveChild(s.fields()[0].id, s.session.document().id, 1),
   'child move': (s, f, section) => s.moveChild(f, section.id),
   'element name': (s, _f, section) => s.updateElementDisplayName(section, 'Changed'),
   'element definition': (s, _f, section) => s.updateContainerDefinition(section.id, { name: 'Changed' }),
