@@ -582,7 +582,9 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   await picker.locator('.child.pick').first().click();
   await expect.poll(() => browsedPinnedRelease).toBe(true);
   // A request starting does not mean its pinned-release validation has finished.
-  await expect(picker.getByRole('button', { name: 'Use this term', exact: true })).toBeEnabled();
+  // The released picker names the button for the term. Current sources name it as every dialog does.
+  const use = picker.getByRole('button', { name: /^(Use this term|Select)$/ });
+  await expect(use).toBeEnabled();
   expect((await dialog.boundingBox())!.y).toBeCloseTo(openingTop, 1);
   const viewport = page.viewportSize()!;
   await page.setViewportSize({ width: 375, height: 500 });
@@ -591,10 +593,10 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
   expect(small.y).toBeGreaterThanOrEqual(0);
   expect(small.x + small.width).toBeLessThanOrEqual(375);
   expect(small.y + small.height).toBeLessThanOrEqual(500);
-  await dialog.evaluate((element) => element.scrollTo({ top: element.scrollHeight, behavior: 'instant' }));
-  await expect(picker.getByRole('button', { name: 'Use this term', exact: true })).toBeInViewport();
+  // The picker scrolls under the dialog's heading. A trial click proves that nothing covers the button.
+  await use.click({ trial: true });
+  await expect(use).toBeInViewport({ ratio: 1 });
   await page.setViewportSize(viewport);
-  await dialog.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }));
   expect((await dialog.boundingBox())!.y).toBeCloseTo(openingTop, 1);
   await picker.locator('.child.pick').first().dblclick();
   await expect
