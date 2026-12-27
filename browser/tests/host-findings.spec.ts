@@ -1,5 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { Locator, expect, test } from '@playwright/test';
 import { openDesigner, currentTemplate } from './support';
+import { expectAccessible } from './accessibility-gate';
 import type { CedarEmbeddableDesignerElement, CedarEmbeddableFieldDesignerElement } from '../../src/app/ced-public-api';
 
 test('host findings reveal the exact field setting, clear on correction, and retain the artifact', async ({ page }) => {
@@ -28,6 +29,37 @@ test('host findings reveal the exact field setting, clear on correction, and ret
   ).toBe(true);
 });
 
+/** The colour a design value stands for, as computed styles give it. */
+const tone = (element: Locator, name: string): Promise<string> =>
+  element.evaluate((host, name) => {
+    const probe = host.appendChild(document.createElement('i'));
+    probe.style.color = `var(${name})`;
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  }, name);
+
+test('a warning listed beside errors keeps its own colour', async ({ page }) => {
+  const designer = await openDesigner(page);
+  await designer.getByRole('textbox', { name: 'Template name', exact: true }).fill('Study');
+  await page.evaluate(() => {
+    const element = document.querySelector('cedar-embeddable-designer') as CedarEmbeddableDesignerElement;
+    element.validationFindings = [
+      { location: '/unsupported', message: 'Advisory only', severity: 'warning' },
+      { location: '/schema:description', message: 'Explain this study', severity: 'error' },
+    ];
+  });
+  const summary = designer.locator('.validation-summary');
+  await expect(summary.locator('summary')).toHaveText('1 error — fix before saving');
+  await expect(summary).toHaveCSS('background-color', await tone(summary, '--cedar-status-error-surface'));
+  await summary.locator('summary').click();
+  const rows = summary.locator('li > *');
+  await expect(rows).toHaveText([/Explain this study/, /Advisory only/]);
+  await expect(rows.nth(0)).toHaveCSS('color', await tone(summary, '--cedar-status-error-text'));
+  await expect(rows.nth(1)).toHaveCSS('color', await tone(summary, '--cedar-status-warning-text'));
+  await expectAccessible(page, 'errors and a warning');
+});
+
 test('root findings focus descriptions; unknown warnings remain visible and advisory; replacement clears findings', async ({
   page,
 }) => {
@@ -52,8 +84,10 @@ test('root findings focus descriptions; unknown warnings remain visible and advi
     element.validationFindings = [{ location: '/unsupported', message: 'Advisory only', severity: 'warning' }];
   });
   await expect(summary.locator('summary')).toContainText('Validation issues (1)');
+  await expect(summary).toHaveCSS('background-color', await tone(summary, '--cedar-status-warning-surface'));
   await summary.locator('summary').click();
   await expect(summary.getByText('/unsupported: Advisory only', { exact: true })).toBeVisible();
+  await expectAccessible(page, 'a list of warnings');
   await expect(summary.locator('button')).toHaveCount(0);
   expect(
     await page.evaluate(() => {

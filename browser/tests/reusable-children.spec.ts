@@ -46,7 +46,7 @@ test('publishing asks first, says what it does, and leaves the author on the Ver
   const question = version.getByRole('dialog', { name: 'Publish as reusable?' });
   await pressKey(page, publish);
   await expect(question).toContainText(
-    'Title will be published as version 0.0.1. A published version cannot be changed. This template will link to it.',
+    'Title will be published. A published version cannot be changed. This template will link to it.',
   );
   await expect(question.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
   await expectAccessible(page);

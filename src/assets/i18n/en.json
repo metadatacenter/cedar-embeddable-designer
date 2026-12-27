@@ -897,8 +897,8 @@
     "publishDialog": {
       "title": "Publish as reusable?",
       "description": {
-        "template": "{{name}} will be published as version {{version}}. A published version cannot be changed. This template will link to it.",
-        "element": "{{name}} will be published as version {{version}}. A published version cannot be changed. This element will link to it."
+        "template": "{{name}} will be published. A published version cannot be changed. This template will link to it.",
+        "element": "{{name}} will be published. A published version cannot be changed. This element will link to it."
       },
       "confirm": "Publish"
     }

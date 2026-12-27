@@ -897,8 +897,8 @@
     "publishDialog": {
       "title": "Közzéteszi újrahasznosíthatóként?",
       "description": {
-        "template": "A(z) {{name}} közzétett verziója v{{version}} lesz. A közzétett verzió nem módosítható. Ez a sablon hivatkozni fog rá.",
-        "element": "A(z) {{name}} közzétett verziója v{{version}} lesz. A közzétett verzió nem módosítható. Ez az elem hivatkozni fog rá."
+        "template": "A(z) {{name}} közzétételre kerül. A közzétett verzió nem módosítható. Ez a sablon hivatkozni fog rá.",
+        "element": "A(z) {{name}} közzétételre kerül. A közzétett verzió nem módosítható. Ez az elem hivatkozni fog rá."
       },
       "confirm": "Közzététel"
     }

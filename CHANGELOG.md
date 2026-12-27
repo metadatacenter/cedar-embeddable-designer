@@ -12,7 +12,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The close button and Escape ask before they discard changes in the constraints, property and types dialogs. Cancel still discards them at once.
 - A field or element can be dragged into an element, out of one, or from one to another, in the Overview and on the cards. A line shows where it will land.
 - Deleting a field asks first, as deleting an element does. A new field that holds nothing goes at once.
-- "Publish as reusable" asks first, and says which version is published and that it cannot be changed.
+- "Publish as reusable" asks first, and says that a published version cannot be changed.
+- The list of issues above the editor is amber when none of them keeps the author from saving. A warning listed beside errors is amber too.
 - A list, multi-select list, multiple choice or check-box field with no options cannot be saved. Neither can an image whose address is not a web address, or a child allowed at most 0 times. A field left unfinished in another way, such as a controlled-term field with no source, gives a warning. A stored template that already has one of these can still be saved.
 - A collapsed card says in words why it cannot be saved.
 - Enter in an option adds another below it. A list pasted into an option becomes one option for each line.

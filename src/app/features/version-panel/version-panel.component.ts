@@ -255,11 +255,12 @@ export class VersionPanelComponent {
     return notes;
   });
 
+  /** It names no version, because the repository chooses the one it stores. The announcement afterwards gives it. */
   readonly publishDescription = computed<Note>(() => {
     const node = this.node();
     return {
       key: `version.publishDialog.description.${this.document().kind}`,
-      params: { name: node ? displayName(node) : '', version: this.version() ?? '' },
+      params: { name: node ? displayName(node) : '' },
     };
   });
   readonly upgradeLabel = computed(() => candidateLabel('upgrade', this.lookup()));

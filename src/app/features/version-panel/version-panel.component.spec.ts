@@ -266,7 +266,7 @@ describe('the Version tab', () => {
     expect(dialog.showModal).toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
     expect(dialog.querySelector('p')!.textContent!.trim()).toBe(
-      'Title will be published as version 0.0.1. A published version cannot be changed. This template will link to it.',
+      'Title will be published. A published version cannot be changed. This template will link to it.',
     );
     // The question starts on the answer that changes nothing.
     expect(dialog.querySelector('[autofocus]')!.textContent!.trim()).toBe('Cancel');
