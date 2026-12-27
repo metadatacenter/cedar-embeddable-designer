@@ -5,8 +5,21 @@
  * is not an action anyone can take back.
  */
 import { strict as assert } from 'node:assert';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { assertHostFontsBundle, assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
+
+test('the packaged model exposes the same annotation policy to Node and the shared browser runtime', async () => {
+  const require = createRequire(import.meta.url);
+  const name = 'cedar-model-typescript-library';
+  const browser = await import(`${name}/${require(`${name}/package.json`).module}`);
+  for (const { IdentifierPolicy } of [require(name), browser]) {
+    assert.equal(typeof IdentifierPolicy.isValidAnnotationKey, 'function');
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('https://example.org/note'), true);
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('urn:note'), true);
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('rdfs:comment'), false);
+  }
+});
 
 test('a development snapshot goes to Nexus, under the CEDAR scope', () => {
   const metadata = packageMetadata({ version: '0.1.0-dev.20260829.abc1234', description: 'd' });
