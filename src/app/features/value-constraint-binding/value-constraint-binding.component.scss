@@ -232,8 +232,10 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--cedar-space-3);
-  h3 {
+  h2 {
     margin: 0;
+    font-size: var(--cedar-font-size);
+    line-height: var(--cedar-control-line-height-default);
   }
 }
 

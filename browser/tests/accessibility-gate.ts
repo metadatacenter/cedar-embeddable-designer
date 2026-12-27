@@ -431,6 +431,15 @@ export async function expectAccessible(page: Page, state: string): Promise<void>
     evaluated.some((result) => result.id === LABEL_IN_NAME),
     `${LABEL_IN_NAME} did not run`,
   ).toBe(true);
+  // The application that embeds the designer gives the page its level-one title, so the designer's
+  // headings start at level two. axe accepts any level first and is no help with a skipped one here.
+  const headings = await page
+    .locator(':is(h1, h2, h3, h4, h5, h6):visible')
+    .evaluateAll((elements) =>
+      elements.map((element) => ({ level: Number(element.localName[1]), text: element.textContent?.trim() ?? '' })),
+    );
+  const skipped = headings.filter(({ level }, index) => level > (headings[index - 1]?.level ?? 1) + 1);
+  expect(skipped, `${state}: headings that skip a level`).toEqual([]);
   const { violations, incomplete } = scan;
   // A label on an element whose role takes none is one axe cannot always decide, and a screen
   // reader ignores it either way, so the undecided case fails too.

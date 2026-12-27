@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The panel titles are level-two headings, so a page whose own title is level one skips no level.
 - A dialog that opens the term picker starts the keyboard in the picker's search box.
 - The title of a dialog that opens the term picker keeps its size when the preview is open.
 - The box that reads "Choose a constraint" opens the picker.
