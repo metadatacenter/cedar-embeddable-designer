@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A collapsed card says in words why it cannot be saved.
 - Enter in an option adds another below it. A list pasted into an option becomes one option for each line.
 - The Field Designer has a preview, and a start page when the list of field types is closed without a choice.
+- The dialog that chooses a default term has a Cancel button below its results.
 - `focusName()` puts the keyboard in the name box of either designer element.
 
 ### Changed

@@ -1,6 +1,7 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
+@use '../../shared/dialog-style';
 @use '../../shared/field-error';
 .default-dialog-overlay {
   @include patterns.dialog-overlay;
@@ -25,6 +26,16 @@
   p {
     @include spacing.apply(margin, control-row);
     font-size: var(--cedar-font-size);
+  }
+}
+// The picker of constraints ends in the same bar. It stays below the results as they scroll.
+.default-dialog-actions {
+  @include dialog-style.actions;
+  flex: none;
+  padding: var(--cedar-space-3);
+  border-top: 1px solid var(--cedar-border-rule);
+  button {
+    @include dialog-style.button;
   }
 }
 

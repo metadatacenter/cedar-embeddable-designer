@@ -469,9 +469,10 @@ test('the constraint and default-term dialogs open on themselves and keep Tab in
   await card.getByRole('button', { name: 'Select default term' }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => focusedControl(page)).toBe('dialog "Choose default term"');
-  expect(await tabSequence(page, 3)).toEqual([
+  expect(await tabSequence(page, 4)).toEqual([
     'button "Cancel default selection"',
     'button "pick a term"',
+    'button "Cancel"',
     'button "Cancel default selection"',
   ]);
 });
