@@ -250,7 +250,7 @@ const SETTINGS: Record<string, string[]> = {
     'textbox "Default value"',
   ],
   Annotations: [
-    'textbox "New annotation name"',
+    'textbox "New annotation property IRI"',
     'combobox "New annotation value type"',
     'textbox "New annotation value"',
     'button "Add annotation"',

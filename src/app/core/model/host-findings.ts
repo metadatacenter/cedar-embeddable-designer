@@ -79,7 +79,8 @@ export function hostFindings(
       setting = node ? 'ownName' : 'name';
     } else if (key === 'schema:description') {
       setting = node?.kind === 'element' ? 'ownDescription' : 'description';
-    } else if (parts[0] === '_annotations') {
+    } else if (parts[0] === '_annotations' || key === '@context/_annotations') {
+      // The context term exists only to nest the annotations, so a finding about it is theirs.
       setting = 'annotations';
       tab = 'Annotations';
     } else if (key === '@context/@language') {

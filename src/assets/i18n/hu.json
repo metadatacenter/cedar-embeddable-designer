@@ -78,8 +78,8 @@
     }
   },
   "annotations": {
-    "name": "Annotáció neve",
-    "newName": "Új annotáció neve",
+    "name": "Annotáció tulajdonság IRI-je",
+    "newName": "Új annotáció tulajdonság IRI-je",
     "valueType": "Érték típusa",
     "newValueType": "Új annotáció értékének típusa",
     "kind": {
@@ -93,9 +93,9 @@
     "remove": "Annotáció eltávolítása",
     "removeNumbered": "A(z) {{number}}. annotáció eltávolítása",
     "none": "Nincsenek annotációk.",
-    "nameRequired": "Minden annotációnak nevet kell adni.",
-    "nameUnique": "Az annotációk nevének egyedinek kell lennie.",
-    "iriAbsolute": "Az annotáció IRI-jének abszolút azonosítónak kell lennie.",
+    "nameRequired": "Minden annotációhoz meg kell adni egy tulajdonság IRI-t.",
+    "nameUnique": "Az annotációk tulajdonság IRI-jének egyedinek kell lennie.",
+    "nameIri": "Az annotáció tulajdonság IRI-jének abszolút IRI-nek kell lennie, például: https://example.org/property.",
     "valueRequired": "Az annotáció értékének megadása kötelező.",
     "valueIri": "Az annotáció értékének érvényes IRI-nek kell lennie."
   },
@@ -358,6 +358,7 @@
       "nameTaken": "A célban már van ilyen tulajdonságnevű gyermekelem. Először nevezze át az elhelyezést.",
       "nameReserved": "A célban ez a tulajdonságnév foglalt. Először nevezze át az elhelyezést."
     },
+    "attributeGroupProperty": "Új attribútum-érték csoportban csak az egyes attribútumokhoz rendelhető tulajdonság-IRI.",
     "pageBreakPlacement": "Oldaltörés csak sablonban helyezhető el.",
     "publishedReadOnly": "Ez egy közzétett artefaktum része, ezért nem módosítható.",
     "importDestinationMissing": "Az importálás célja már nem létezik.",
@@ -765,6 +766,7 @@
       "required": "A kulcs megadása kötelező.",
       "objectInternals": "Ez a kulcs az objektumok belső használatára van fenntartva.",
       "cedarMetadata": "Ez a kulcs a CEDAR-metaadatok számára van fenntartva.",
+      "period": "A kulcs nem tartalmazhat pontot.",
       "controlCharacters": "A kulcs nem tartalmazhat vezérlőkaraktereket.",
       "yamlMetadata": "Ez a kulcs a CEDAR YAML-metaadatok számára van fenntartva.",
       "duplicate": "Ebben a tárolóban egy másik gyermekelem már használja ezt a kulcsot."

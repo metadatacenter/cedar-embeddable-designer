@@ -71,6 +71,7 @@ function containerNamed(root: ContainerDraft, name: string): ContainerDraft | un
 const NAMES = [
   'Sample',
   'Sample ID',
+  'Sample.ID',
   'Taken',
   'taken',
   '@id',
@@ -93,6 +94,7 @@ const KEYS: { key: string; accepted: (kind: Kind, parent: ContainerDraft['kind']
   { key: 'chosen', accepted: () => true },
   { key: 'with space', accepted: () => true },
   { key: '  padded  ', accepted: () => true, stored: 'padded' },
+  { key: 'Sample.ID', accepted: () => false },
   { key: 'taken', accepted: () => false },
   { key: '', accepted: () => false },
   { key: '   ', accepted: () => false },

@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { TemplateService } from './template.service';
+import { buildContainer, templateToJson } from '../model/cedar-template';
+import { SchemaArtifactValidator } from '../model/cedar-model/value-policy';
 import { hostFindings } from '../model/host-findings';
 import { containerFromFlat, fieldNode, ChildNode, ContainerDraft } from '../model/container-draft';
 import { Field } from '../models/types';
@@ -220,9 +222,20 @@ describe('host finding locations', () => {
     ['/properties/Title/schema:description', 1, 'description', 'Display'],
     ['/properties/Part/schema:description', 9, 'ownDescription', 'Display'],
     ['/properties/Part/properties/Inner/_valueConstraints/regex', 10, 'regex', 'Constraints'],
+    ['/properties/Title/_annotations/https:~1~1example.org~1note', 1, 'annotations', 'Annotations'],
     ['/properties/Title/_annotations/note', 1, 'annotations', 'Annotations'],
+    ['/properties/Repeated/items/_annotations/note', 5, 'annotations', 'Annotations'],
     ['/properties/Break/_annotations/note', 8, 'annotations', 'Annotations'],
+    ['/properties/Part/_annotations/note', 9, 'annotations', 'Annotations'],
+    ['/properties/Part/properties/Inner/_annotations/note', 10, 'annotations', 'Annotations'],
+    ['/_annotations/https:~1~1example.org~1note', 'root', 'annotations', 'Annotations'],
     ['/_annotations/note', 'root', 'annotations', 'Annotations'],
+    ['/properties/Title/@context/_annotations', 1, 'annotations', 'Annotations'],
+    ['/properties/Repeated/items/@context/_annotations', 5, 'annotations', 'Annotations'],
+    ['/properties/Break/@context/_annotations', 8, 'annotations', 'Annotations'],
+    ['/properties/Part/@context/_annotations', 9, 'annotations', 'Annotations'],
+    ['/properties/Part/properties/Inner/@context/_annotations', 10, 'annotations', 'Annotations'],
+    ['/@context/_annotations', 'root', 'annotations', 'Annotations'],
     ['/@context/@language', 'root', 'language', 'Display'],
     ['/schema:name', 'root', 'name', 'Display'],
   ] as const)('maps %s', (location, node, setting, tab) => {
@@ -261,10 +274,57 @@ describe('host finding locations', () => {
     'properties/Title/schema:name',
     'x_annotations/note',
     '/_annotations~2/note',
+    '/@context/_annotations/note',
+    '/@context/pav:version',
     '/minItems',
     '/_valueConstraints/regex',
   ])('leaves %s unmapped on the template', (location) => {
     expect(land(location)).toMatchObject({ nodeId: root(), setting: 'artifact', unmapped: true });
+  });
+
+  it('takes what the schema validator finds wrong with annotations to the annotations of their owner', () => {
+    const owners = [
+      ['', root()],
+      ['/properties/Title', 1],
+      ['/properties/Repeated/items', 5],
+      ['/properties/Part', 9],
+      ['/properties/Part/properties/Inner', 10],
+    ] as const;
+    type Json = Record<string, unknown>;
+    const at = (artifact: Json, location: string) =>
+      location
+        .split('/')
+        .slice(1)
+        .reduce((node, key) => node[key] as Json, artifact);
+    const annotationFindings = (artifact: Json) =>
+      SchemaArtifactValidator.validate(artifact, 'template')
+        .findings.filter((issue) => issue.path.includes('_annotations'))
+        .map(({ path, message }) => ({ location: path, message, severity: 'error' as const }));
+    for (const [location, nodeId] of owners) {
+      const nested = templateToJson(buildContainer(document())) as Json;
+      const owner = at(nested, location);
+      const own = owner['@context'] as Json;
+      owner['_annotations'] = { 'https://example.org/note': { '@value': 'x' } };
+      owner['@context'] = { ...own, _annotations: '@nest' };
+      expect(annotationFindings(nested), location).toEqual([]);
+      owner['@context'] = own;
+      const unnested = annotationFindings(nested);
+      owner['@context'] = { ...own, _annotations: '@nest' };
+      owner['_annotations'] = { note: { '@value': 'x' } };
+      const unnamed = annotationFindings(nested);
+      expect(unnested.map((issue) => issue.location)).toEqual([`${location}/@context/_annotations`]);
+      expect(unnamed.map((issue) => issue.location)).toEqual([`${location}/_annotations/note`]);
+      owner['_annotations'] = { 'ex:note': { '@value': 'x' } };
+      const compact = annotationFindings(nested);
+      expect(compact.map((issue) => issue.location)).toEqual([`${location}/_annotations/ex:note`]);
+      owner['_annotations'] = { 'https://example.org/a~b': { '@id': 'relative' } };
+      const relative = annotationFindings(nested);
+      expect(relative.map((issue) => issue.location)).toContain(
+        `${location}/_annotations/https:~1~1example.org~1a~0b/@id`,
+      );
+      for (const issue of hostFindings(document(), [...unnested, ...unnamed, ...compact, ...relative]))
+        expect(issue).toMatchObject({ nodeId, setting: 'annotations', tab: 'Annotations', unmapped: false });
+    }
   });
 
   it('resolves a standalone field document from the field itself', () => {

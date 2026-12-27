@@ -11,6 +11,7 @@
  */
 import { TestBed } from '@angular/core/testing';
 import type { CedChildSource, CedJsonObject } from '../../ced-public-api';
+import { contextProblems } from '../../../testing/property-iri-context';
 import {
   buildContainer,
   newContainer,
@@ -97,7 +98,12 @@ describe('an element property IRI', () => {
   const root = () => service.session.document();
   const byKey = (key: string, container: ContainerDraft = root()) =>
     container.children.find((child) => child.placement.deploymentName === key) as ElementNode;
-  const saved = () => service.templateJson();
+  /** The artifact as it would be saved. Every edit leaves it with a complete, required context. */
+  const saved = () => {
+    const json = service.templateJson();
+    expect(contextProblems(json)).toEqual([]);
+    return json;
+  };
 
   it('survives opening and saving', () => {
     expect(iriAt(saved(), ['Group'])).toBe(P_GROUP);

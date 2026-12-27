@@ -1033,8 +1033,8 @@ it('preserves authored labels language identifiers and typed annotations', () =>
     language: 'en',
     propertyIri: 'https://example.org/colour',
     annotations: [
-      { name: 'note', kind: 'literal' as const, value: 'Reviewed' },
-      { name: 'source', kind: 'iri' as const, value: 'https://example.org/source' },
+      { name: 'https://example.org/note', kind: 'literal' as const, value: 'Reviewed' },
+      { name: 'https://example.org/properties/source', kind: 'iri' as const, value: 'https://example.org/source' },
     ],
   };
   const original = buildTemplate(templateOf(field(metadata)));
@@ -1046,6 +1046,9 @@ it('preserves authored labels language identifiers and typed annotations', () =>
   expect(() =>
     buildTemplate(templateOf(field({ annotations: [metadata.annotations[0], metadata.annotations[0]] }))),
   ).toThrow(/unique/);
+  expect(() =>
+    buildTemplate(templateOf(field({ annotations: [{ ...metadata.annotations[0], name: 'note' }] }))),
+  ).toThrow('Annotation property IRI must be an absolute IRI, such as https://example.org/property.');
 });
 
 it('retains published field status version and provenance through JSON and YAML', () => {
@@ -1188,7 +1191,7 @@ describe('complete field specification transfer', () => {
             alternateLabels: ['Alternative'],
             schemaIdentifier: 'Identifier',
             language: 'fr',
-            annotations: [{ name: 'note', kind: 'literal', value: 'Keep me' }],
+            annotations: [{ name: 'https://example.org/note', kind: 'literal', value: 'Keep me' }],
             hidden: true,
             displayLabel: 'Display',
             displayDescription: 'Display help',

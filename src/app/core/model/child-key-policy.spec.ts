@@ -43,6 +43,9 @@ const child = (name: string, overrides: Partial<KeyedChild> = {}): KeyedChild =>
 describe('derived child keys', () => {
   it('chooses a fresh key in lower case, past taken and refused keys, falling back to the kind', () => {
     const none = () => false;
+    expect(freshChildKey('Sample.ID', child(''), 'template', none)).toBe('sample_id');
+    expect(childKeyError('Sample.ID', false, (key) => key)).toBe('validation.key.period');
+    expect(deploymentKeys([child('Name', { deploymentName: 'old.key' })], 'template')).toEqual(['old.key']);
     expect(freshChildKey('Sample ID', child(''), 'template', none)).toBe('sample_id');
     expect(freshChildKey('Sample', child(''), 'template', (key) => key === 'sample')).toBe('sample_2');
     expect(freshChildKey('@id', child(''), 'template', none)).toBe('field');

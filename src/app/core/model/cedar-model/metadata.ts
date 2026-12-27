@@ -98,10 +98,13 @@ export function applyArtifactMetadata(
  * state so repeated exports keep stable identifiers and hosts do not see a
  * fresh artifact on every edit.
  */
-export function newFieldIdentity(): { atId: string; propertyIri: string } {
+export function newFieldIdentity(): { atId: string; propertyIri: string };
+export function newFieldIdentity(type: string): { atId: string; propertyIri: string | undefined };
+export function newFieldIdentity(type?: string) {
   return {
     atId: `${FIELD_IRI_PREFIX}${crypto.randomUUID()}`,
-    propertyIri: `${PROPERTY_IRI_PREFIX}${crypto.randomUUID()}`,
+    // A group lists attribute names. Only the individual attributes state properties.
+    propertyIri: type === 'attributeValue' ? undefined : `${PROPERTY_IRI_PREFIX}${crypto.randomUUID()}`,
   };
 }
 

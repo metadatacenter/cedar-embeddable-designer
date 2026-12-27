@@ -176,7 +176,8 @@ for (const depth of [0, 3, 6])
       let container = artifact;
       for (let level = 1; level <= depth; level++) container = child(container, `Level ${level}`);
       // A blank value: the model library refuses an annotation IRI CED would flag before CED can open it.
-      container._annotations = { source: { '@value': '' } };
+      container._annotations = { 'urn:source': { '@value': '' } };
+      Object.assign(container['@context'] as object, { _annotations: '@nest' });
       await load(page, artifact);
       await expect.poll(async () => (await report(page)).issues.length).toBe(2);
       await designer.locator('.validation-summary summary').click();
@@ -192,7 +193,7 @@ for (const depth of [0, 3, 6])
             .fill('50');
         else {
           const panel = designer.getByRole('tabpanel', { name: 'Annotations', exact: true });
-          await expect(panel.getByText('source', { exact: true })).toBeVisible();
+          await expect(panel.getByText('urn:source', { exact: true })).toBeVisible();
           // Issue navigation scrolls this card smoothly; exercise removal without a pointer
           // press/release crossing two positions while the card is still moving.
           await clickCentred(panel.getByRole('button', { name: 'Remove annotation 1', exact: true }));

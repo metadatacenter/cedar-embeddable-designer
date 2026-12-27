@@ -12,9 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The library groups and the library menu show the shared chevron icon in place of a text triangle.
 - The user menu and the library menu share one menu surface, so the library menu takes the shared border and inset.
 - Movement in the designer uses the shared durations and easing.
+- An annotation is identified by an absolute property IRI. The Annotations tab asks for one, shows an example and refuses any other name. A template that already holds an annotation under a plain name cannot be opened until that name is replaced with an IRI.
 
 ### Fixed
 
+- The preview of an element is a valid template that maps the element to a property IRI, so the preview's RDF keeps the element and its values.
 - Shared `--cedar-*` tokens set on an ancestor of either designer element now reach it. The elements declared the tokens themselves and hid the page's values.
 - `--cedar-control-focus`, `--cedar-control-error`, `--cedar-control-border`, `--cedar-control-radius` and `--cedar-control-font-size` reach every control they describe, including the panel buttons, an unnamed field's line and a static field's value.
 - Dialog, picker and column widths no longer change with the embedding page's root font size.

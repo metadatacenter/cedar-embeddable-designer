@@ -78,8 +78,8 @@
     }
   },
   "annotations": {
-    "name": "Annotation name",
-    "newName": "New annotation name",
+    "name": "Annotation property IRI",
+    "newName": "New annotation property IRI",
     "valueType": "Value type",
     "newValueType": "New annotation value type",
     "kind": {
@@ -93,9 +93,9 @@
     "remove": "Remove annotation",
     "removeNumbered": "Remove annotation {{number}}",
     "none": "No annotations.",
-    "nameRequired": "Each annotation needs a name.",
-    "nameUnique": "Annotation names must be unique.",
-    "iriAbsolute": "An annotation IRI must be an absolute identifier.",
+    "nameRequired": "Each annotation needs a property IRI.",
+    "nameUnique": "Annotation property IRIs must be unique.",
+    "nameIri": "Annotation property IRI must be an absolute IRI, such as https://example.org/property.",
     "valueRequired": "An annotation value is required.",
     "valueIri": "Annotation value must be a valid IRI."
   },
@@ -358,6 +358,7 @@
       "nameTaken": "The destination already has a child with that property name. Rename the placement first.",
       "nameReserved": "The destination reserves that property name. Rename the placement first."
     },
+    "attributeGroupProperty": "Only individual attributes can have a property IRI in a new attribute-value group.",
     "pageBreakPlacement": "Page breaks can only be placed in templates.",
     "publishedReadOnly": "This is part of a published artifact, so it cannot change.",
     "importDestinationMissing": "The import destination no longer exists.",
@@ -765,6 +766,7 @@
       "required": "Key is required.",
       "objectInternals": "This key is reserved for object internals.",
       "cedarMetadata": "This key is reserved for CEDAR metadata.",
+      "period": "Key must not contain a period.",
       "controlCharacters": "Key must not contain control characters.",
       "yamlMetadata": "This key is reserved for CEDAR YAML metadata.",
       "duplicate": "Another child in this container already uses that key."

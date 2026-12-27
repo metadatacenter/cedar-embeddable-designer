@@ -22,6 +22,7 @@ import {
   JsonPath,
   Language,
   PavVersion,
+  PropertyIri,
   SchemaVersion,
   Template,
   TemplateElement,
@@ -99,7 +100,9 @@ function buildContainerArtifact(
      * IRI — not a setting it ignores, a method it does not have. Building an image field threw
      * here until this branch existed.
      */
-    if (deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && field.propertyIri) {
+    // Only a group already mapped in an imported parent can retain that mapping.
+    const mapsProperty = field.type !== 'attributeValue' || field.legacyGroupMapping;
+    if (mapsProperty && deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && field.propertyIri) {
       deployment.withIri(field.propertyIri);
     }
 
@@ -361,15 +364,26 @@ export function buildContainer(draft: ContainerDraft, options?: { cache?: boolea
  */
 export const PREVIEW_ELEMENT_KEY = 'Element';
 
+/**
+ * The property IRI the previewed element has in that template.
+ *
+ * Without one the key maps to no property, and a JSON-LD processor drops the element and everything
+ * under it from the preview's RDF. Fixed for the reason the key is: a preview is rebuilt on every edit,
+ * and one minted each time would change what the reader's answers state.
+ */
+export const PREVIEW_ELEMENT_PROPERTY_IRI = `${PropertyIri.namespace}preview-element`;
+
 /** CEE always takes a template, including when the authored document is an element. */
 export function containerPreview(draft: ContainerDraft): Template {
   const model = buildContainer(draft);
   if (model instanceof Template) return model;
   return CedarBuilders.templateBuilder()
     .withAtId(draft.identifier + '/preview')
+    .withTitle(derivedTitle(draft.name, 'template'))
+    .withDescription(derivedDescription(draft.name, 'template'))
     .withSchemaName(builderName(draft.name))
     .withSchemaVersion(SchemaVersion.CURRENT)
     .withStatus(BiboStatus.DRAFT)
-    .addChild(model, model.createDeploymentBuilder(PREVIEW_ELEMENT_KEY).build())
+    .addChild(model, model.createDeploymentBuilder(PREVIEW_ELEMENT_KEY).withIri(PREVIEW_ELEMENT_PROPERTY_IRI).build())
     .build();
 }

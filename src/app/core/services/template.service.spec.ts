@@ -362,7 +362,7 @@ describe('TemplateService', () => {
       options: ['one'],
       defaultValue: { kind: 'literal', value: 'one' },
       textConstraints: { minLength: 1, maxLength: 12, regex: null },
-      annotations: [{ name: 'note', kind: 'literal', value: 'original' }],
+      annotations: [{ name: 'https://example.org/note', kind: 'literal', value: 'original' }],
     };
     const custom = { id: 73, libraryId: 9, definition };
     service.customFields.set([custom]);

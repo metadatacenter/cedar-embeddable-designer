@@ -38,9 +38,10 @@ for (const format of ['JSON', 'YAML']) {
       ModelDrafts.assign(template, { header: 'Header' });
       ModelDrafts.assign(template, { footer: 'Footer' });
       ModelDrafts.assign(template, { annotations: ModelDrafts.create(() => new Annotations()) });
-      template.annotations!.add(new AnnotationAtValue('note', 'Preserve me'));
-      template.annotations!.add(new AnnotationAtId('source', 'urn:test:annotation'));
+      template.annotations!.add(new AnnotationAtValue('https://example.org/note', 'Preserve me'));
+      template.annotations!.add(new AnnotationAtId('https://example.org/source', 'urn:test:annotation'));
       const original = templateToJson(template);
+      expect(original['@context']).toMatchObject({ _annotations: '@nest' });
       // The language is the template's own, in its own context. The meta-schema refuses one in the
       // schema of its instances' context, so a template written there could not be saved.
       expect(original['@context']).toMatchObject({ '@language': 'en' });

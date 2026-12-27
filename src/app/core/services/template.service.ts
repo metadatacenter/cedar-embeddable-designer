@@ -662,7 +662,7 @@ export class TemplateService {
     }
     const newField: Field = {
       id: newNodeId(),
-      ...newFieldIdentity(),
+      ...newFieldIdentity(type),
       type,
       name: '',
       status: 'optional',
@@ -693,7 +693,8 @@ export class TemplateService {
     const definition = JsonSourcePolicy.clone(customField.definition);
     const newField: Field = {
       ...definition,
-      ...newFieldIdentity(),
+      ...newFieldIdentity(definition.type),
+      legacyGroupMapping: undefined,
       ...copiedPlacement(definition.name, definition.helpText ?? ''),
       deploymentName: undefined,
       id: newNodeId(),
@@ -1008,7 +1009,20 @@ export class TemplateService {
     }
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))
       return this.i18n.t('errors.pageBreakPlacement');
+    if (
+      current?.type === 'attributeValue' &&
+      !current.legacyGroupMapping &&
+      changes.propertyIri &&
+      (!changes.type || changes.type === 'attributeValue')
+    )
+      return this.i18n.t('errors.attributeGroupProperty');
     const { setting, tab } = fieldSetting(changes);
+    if (current && changes.type && changes.type !== current.type) {
+      if (changes.type === 'attributeValue')
+        changes = { ...changes, propertyIri: undefined, legacyGroupMapping: undefined };
+      else if (current.type === 'attributeValue' && !current.propertyIri)
+        changes = { ...changes, propertyIri: changes.propertyIri ?? newFieldIdentity().propertyIri };
+    }
     return this.validation.submit(id, changes, setting, tab);
   }
 
@@ -1500,7 +1514,7 @@ export class TemplateService {
           ...copiedPlacement(field.name, field.helpText ?? ''),
           deploymentName: undefined,
           id: newNodeId(),
-          propertyIri: newFieldIdentity().propertyIri,
+          propertyIri: newFieldIdentity(field.type).propertyIri,
         }),
       );
     }

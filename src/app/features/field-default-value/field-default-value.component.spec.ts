@@ -146,7 +146,7 @@ for (const outcome of ['accept', 'reject', 'offline'])
       if (transition === 'rename') service.updateFieldDisplayName(1, 'Renamed');
       if (transition === 'edit') service.updateFieldSettings(1, { schemaIdentifier: 'Changed' });
       if (transition === 'reject-edit')
-        service.updateFieldSettings(1, { annotations: [{ name: 'bad', kind: 'iri', value: 'relative' }] });
+        service.updateFieldSettings(1, { annotations: [{ name: 'urn:bad', kind: 'iri', value: 'relative' }] });
       if (transition === 'delete') service.deleteField(1);
       if (transition === 'reset') service.resetTemplate();
       if (transition === 'cancel') panel.cancelPicker();
@@ -201,7 +201,7 @@ it('does not offer to clear a valid default because another setting is broken', 
   const imported: Field = {
     ...field,
     defaultValue: { kind: 'iri', iri: 'urn:valid', label: 'Valid' },
-    annotations: [{ name: 'source', kind: 'iri', value: 'relative' }],
+    annotations: [{ name: 'urn:source', kind: 'iri', value: 'relative' }],
   };
   service.fields.set([imported]);
   fixture.componentRef.setInput('field', imported);

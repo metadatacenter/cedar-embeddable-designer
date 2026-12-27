@@ -30,7 +30,7 @@ const TABLE_SCROLLERS: readonly { readonly target: string; readonly holds: strin
   },
   {
     target: 'app-annotations-editor .table-scroll',
-    holds: "A field's annotations: each row's name, value type, value and Remove button.",
+    holds: "A field's annotations: each row's property IRI, value type, value and Remove button.",
   },
   {
     target: 'app-preset-definitions-modal .preset-table-scroll',

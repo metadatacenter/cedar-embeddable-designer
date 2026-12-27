@@ -264,7 +264,7 @@ async function replay(history: Command[]): Promise<void> {
         row.parent = target;
       } else if (command.op === 15 && row && !readOnly[editor]) {
         row.epoch++;
-        service.updateFieldSettings(row.id, { annotations: [{ name: 'source', kind: 'iri', value: 'relative' }] });
+        service.updateFieldSettings(row.id, { annotations: [{ name: 'urn:source', kind: 'iri', value: 'relative' }] });
       }
       for (const [index, other] of services.entries()) {
         const actual = actualRows(other.document()).sort((a, b) => a.id - b.id);

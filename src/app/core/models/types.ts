@@ -216,6 +216,8 @@ export interface Field {
   valueRecommendationEnabled?: boolean;
   deploymentName?: string;
   propertyIri?: string;
+  /** Only an existing attribute group read with a property mapping can retain one. */
+  legacyGroupMapping?: boolean;
   preferredLabel?: string;
   alternateLabels?: string[];
   schemaIdentifier?: string;

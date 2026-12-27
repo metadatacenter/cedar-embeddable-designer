@@ -139,8 +139,12 @@ export const SHARED_PARAMETERS: readonly SharedParameter[] = [
     name: 'annotations',
     set: () => ({
       annotations: [
-        { name: 'note', kind: 'literal' as const, value: 'Résumé – preserved' },
-        { name: 'reference', kind: 'iri' as const, value: 'https://example.org/reference' },
+        { name: 'https://example.org/note', kind: 'literal' as const, value: 'Résumé – preserved' },
+        {
+          name: 'https://example.org/properties/reference',
+          kind: 'iri' as const,
+          value: 'https://example.org/reference',
+        },
       ],
     }),
     read: (field) => field.annotations,

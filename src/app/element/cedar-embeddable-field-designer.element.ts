@@ -199,7 +199,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       // Explicit host replacement bypasses editing commands without changing permissions.
       this.service.fields.set([
         {
-          ...newFieldIdentity(),
+          ...newFieldIdentity(type),
           id: newNodeId(),
           type,
           name: '',

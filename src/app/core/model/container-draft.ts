@@ -25,6 +25,7 @@ const placementKeys = [
   'minItems',
   'maxItems',
   'propertyIri',
+  'legacyGroupMapping',
   'valueRecommendationEnabled',
 ] as const;
 type PlacementKey = (typeof placementKeys)[number];

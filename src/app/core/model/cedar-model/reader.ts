@@ -303,6 +303,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
         : {}),
       atId: field.at_id?.getValue() ?? undefined,
       propertyIri: dynamic.iri ?? undefined,
+      ...(paletteTypeOf(field) === 'attributeValue' && dynamic.iri ? { legacyGroupMapping: true } : {}),
       controlledTermConstraints: controlledTermConstraintsOf(field),
       ...bindingOf(field),
     });

@@ -34,6 +34,7 @@ export {
   buildContainer,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
+  PREVIEW_ELEMENT_PROPERTY_IRI,
 } from './cedar-model/container-writer';
 export { readTemplate, toDesignerTemplate, readField, toContainerDraft, readContainer } from './cedar-model/reader';
 export { supersededShapes } from './cedar-model/superseded-shapes';

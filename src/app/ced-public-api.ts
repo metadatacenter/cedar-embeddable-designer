@@ -304,13 +304,14 @@ export interface CedSupersededShape {
   /** JSON Pointer into the artifact as it was loaded. */
   location: string;
   /**
+   * - `annotationNest`: a missing `_annotations` term in an annotated artifact’s own `@context`.
    * - `numberType`: a numeric field whose datatype is missing or unsupported, which the designer reads as `value`.
    * - `termDefault`: a controlled-term field whose default is stored as text rather than as a term.
    * - `fieldOrder`: an order on a field, which has no children to order.
    * - `termTextConstraint`: a length limit or pattern on a controlled-term field, which the validator would
    *   apply to the IRI of any term chosen as its default.
    */
-  code: 'numberType' | 'termDefault' | 'fieldOrder' | 'termTextConstraint';
+  code: 'annotationNest' | 'numberType' | 'termDefault' | 'fieldOrder' | 'termTextConstraint';
   value?: CedJsonValue;
 }
 

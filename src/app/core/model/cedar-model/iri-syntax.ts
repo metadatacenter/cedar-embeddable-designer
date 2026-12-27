@@ -6,3 +6,7 @@ export const trimIriInputPadding = (value: string): string => TextPolicy.trimInp
 export function validAbsoluteIri(value: string): boolean {
   return IdentifierPolicy.isValidAuthoringIri(value);
 }
+
+export function validAnnotationKey(value: string): boolean {
+  return IdentifierPolicy.isValidAnnotationKey(value) && validAbsoluteIri(value);
+}

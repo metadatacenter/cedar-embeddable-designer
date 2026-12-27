@@ -55,7 +55,7 @@ async function addRows(editor: Locator) {
   }
   // Both controls must reject typed and pasted line breaks on every authoring surface.
   for (const [label, value] of [
-    ['New annotation name', 'note'],
+    ['New annotation property IRI', 'urn:note'],
     ['New annotation value', 'Reviewed'],
   ]) {
     const input = editor.getByRole('textbox', { name: label, exact: true });
@@ -66,14 +66,14 @@ async function addRows(editor: Locator) {
     await input.fill(value + '\r\n');
     await expect(input).toHaveValue(value);
   }
-  await editor.getByRole('textbox', { name: 'New annotation name', exact: true }).fill('note');
+  await editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true }).fill('urn:note');
   await editor.getByRole('textbox', { name: 'New annotation value', exact: true }).fill('Reviewed');
   await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
   await expect(editor.locator('textarea')).toHaveCount(0);
   await expect(editor.locator('tbody td').first()).toHaveCSS('padding', '2px 8px');
   await expect(editor.getByRole('button', { name: 'Remove annotation 1', exact: true }).locator('svg')).toBeVisible();
-  await expect(editor.getByRole('textbox', { name: 'New annotation name', exact: true })).toHaveValue('');
-  await editor.getByRole('textbox', { name: 'New annotation name', exact: true }).fill('source');
+  await expect(editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true })).toHaveValue('');
+  await editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true }).fill('urn:origin');
   await editor.getByRole('combobox', { name: 'New annotation value type', exact: true }).selectOption('iri');
   await editor.getByRole('textbox', { name: 'New annotation value', exact: true }).fill('urn:source');
   await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
@@ -101,7 +101,7 @@ async function reloadArtifact(page: Page, artifact: object) {
   }, artifact);
   if (previousCard) await expect.poll(() => previousCard.evaluate((card) => card.isConnected)).toBe(false);
 }
-const annotations = { note: { '@value': 'Reviewed' }, source: { '@id': 'urn:source' } };
+const annotations = { 'urn:note': { '@value': 'Reviewed' }, 'urn:origin': { '@id': 'urn:source' } };
 
 for (const width of [1280, 375]) {
   test(`keyboard focus reveals the whole annotation removal control at ${width}`, async ({ page }) => {
@@ -110,7 +110,7 @@ for (const width of [1280, 375]) {
     const card = designer.locator('app-field-card').first();
     await openSettings(card, 'Annotations');
     const editor = card.locator('app-annotations-editor');
-    await editor.getByRole('textbox', { name: 'New annotation name', exact: true }).fill('note');
+    await editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true }).fill('urn:note');
     await editor.getByRole('textbox', { name: 'New annotation value', exact: true }).fill('Reviewed');
     await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
     const region = editor.getByRole('region', { name: 'Annotations', exact: true });
@@ -173,7 +173,7 @@ for (const width of [1280, 375]) {
     await standalone.getByRole('tab', { name: 'Annotations', exact: true }).click();
     await expect(standalone.locator('tbody tr').nth(1).locator('td').nth(2)).toHaveText('urn:source');
     await standalone.getByRole('button', { name: 'Remove annotation 2', exact: true }).click();
-    expect((await currentTemplate(page))._annotations).toEqual({ note: { '@value': 'Reviewed' } });
+    expect((await currentTemplate(page))._annotations).toEqual({ 'urn:note': { '@value': 'Reviewed' } });
   });
 }
 
@@ -184,15 +184,15 @@ test('annotation rows are read-only and can be removed and replaced', async ({ p
   const editor = card.locator('app-annotations-editor');
   await addRows(editor);
   await expect(editor.locator('tbody input, tbody select, tbody textarea, tbody [contenteditable]')).toHaveCount(0);
-  await expect(editor.locator('tbody tr').first()).toContainText('note');
+  await expect(editor.locator('tbody tr').first()).toContainText('urn:note');
   await expect(editor.locator('tbody tr').first()).toContainText('Reviewed');
   await editor.getByRole('button', { name: 'Remove annotation 1', exact: true }).click();
-  await editor.getByRole('textbox', { name: 'New annotation name', exact: true }).fill('note');
+  await editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true }).fill('urn:note');
   await editor.getByRole('textbox', { name: 'New annotation value', exact: true }).fill('Updated');
   await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
   expect(child(await currentTemplate(page), 'Title')._annotations).toEqual({
-    source: { '@id': 'urn:source' },
-    note: { '@value': 'Updated' },
+    'urn:origin': { '@id': 'urn:source' },
+    'urn:note': { '@value': 'Updated' },
   });
 });
 
@@ -201,7 +201,7 @@ test('the add row validates only on Add and keeps rejected drafts outside the ta
   const card = designer.locator('app-field-card').first();
   await openSettings(card, 'Annotations');
   const editor = card.locator('app-annotations-editor');
-  await editor.getByRole('textbox', { name: 'New annotation name', exact: true }).fill('source');
+  await editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true }).fill('urn:origin');
   await expect(editor.getByRole('alert')).toHaveCount(0);
   await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
   await expect(editor.getByRole('alert')).toHaveText('An annotation value is required.');
@@ -220,11 +220,34 @@ test('the add row validates only on Add and keeps rejected drafts outside the ta
   await expect(editor.getByRole('button', { name: 'Remove annotation 1', exact: true })).toBeVisible();
 });
 
+test('the add row refuses a property that is not an absolute IRI and keeps it for correction', async ({ page }) => {
+  const designer = await openDesigner(page);
+  const card = designer.locator('app-field-card').first();
+  await openSettings(card, 'Annotations');
+  const editor = card.locator('app-annotations-editor');
+  const property = editor.getByRole('textbox', { name: 'New annotation property IRI', exact: true });
+  await expect(property).toHaveAttribute('placeholder', 'https://example.org/property');
+  await property.fill('note');
+  await editor.getByRole('textbox', { name: 'New annotation value', exact: true }).fill('Reviewed');
+  await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
+  await expect(editor.getByRole('alert')).toHaveText(
+    'Annotation property IRI must be an absolute IRI, such as https://example.org/property.',
+  );
+  await expect(property).toHaveValue('note');
+  await expect(editor.getByRole('button', { name: /Remove annotation/ })).toHaveCount(0);
+  expect(child(await currentTemplate(page), 'Title')._annotations).toBeUndefined();
+  await property.fill('urn:note');
+  await expect(editor.getByRole('alert')).toHaveCount(0);
+  await editor.getByRole('button', { name: 'Add annotation', exact: true }).click();
+  expect(child(await currentTemplate(page), 'Title')._annotations).toEqual({ 'urn:note': { '@value': 'Reviewed' } });
+});
+
 test('existing multiline annotation literals survive opening and saving', async ({ page }) => {
   const designer = await openDesigner(page);
   const artifact = await currentTemplate(page);
   const field = child(artifact, 'Title');
-  field._annotations = { note: { '@value': 'First line\nSecond line' } };
+  field._annotations = { 'urn:note': { '@value': 'First line\nSecond line' } };
+  Object.assign(field['@context'] as object, { _annotations: '@nest' });
   await reloadArtifact(page, artifact);
   const card = designer.locator('app-field-card').first();
   await openSettings(card, 'Annotations');
