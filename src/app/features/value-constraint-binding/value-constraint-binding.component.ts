@@ -65,6 +65,13 @@ export class ValueConstraintBindingComponent {
     const f = this.fieldSignal();
     return f ? bindableFamilyForFieldType(f.type) : null;
   });
+  datatypeFamily(datatype: string | null | undefined): string | null {
+    if (datatype === 'iri') return 'iri';
+    if (datatype === 'xsd:string') return 'text';
+    if (datatype === 'xsd:boolean') return 'boolean';
+    if (datatype === 'xsd:duration') return 'duration';
+    return null;
+  }
   readonly locked = computed(() => {
     const f = this.fieldSignal();
     return f ? this.service.definitionLocked(f.id) : true;

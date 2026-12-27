@@ -159,7 +159,7 @@ test('an unbound text field binds to a published value constraint chosen in the 
   await search.pressSequentially('code');
   await expect(names).toHaveText(['Specimen code']);
   expect((await calls(page)).at(-1)).toMatchObject({ query: 'code', datatypes: ['xsd:string'] });
-  await expect(dialog.locator('.vc-candidate-row .vc-badge')).toHaveText(['Version 1.0.0', 'xsd:string']);
+  await expect(dialog.locator('.vc-candidate-row .vc-badge')).toHaveText(['Version 1.0.0', 'Text']);
 
   await dialog.getByRole('button', { name: 'Bind' }).click();
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);

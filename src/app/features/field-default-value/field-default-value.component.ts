@@ -91,9 +91,7 @@ export class FieldDefaultValueComponent {
       this.field().controlledTermConstraints?.composed?.values?.length,
     ),
   );
-  readonly pickerFieldConstraints = computed(() =>
-    this.field().controlledTermConstraints?.composed ? undefined : this.field().controlledTermConstraints,
-  );
+  readonly pickerFieldConstraints = computed(() => this.field().controlledTermConstraints);
   /**
    * The ontologies the field's constraints name, for a host page that still loads a picker from
    * before `fieldConstraints`, or for composed bound rules where the picker searches by source.

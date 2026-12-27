@@ -942,6 +942,7 @@
     "loading": "Betöltés…",
     "bind": "Kötés",
     "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
+    "publishedOnlyHint": "Itt csak közzétett értékmegkötések jelennek meg. Kötéshez előbb tegye közzé a vázlatot a Munkaterületen.",
     "loadMore": "Továbbiak betöltése",
     "versionsTitle": "Közzétett verzió kiválasztása",
     "currentVersion": "Aktuális",

@@ -152,7 +152,9 @@
                         'valueConstraint.versionBadge' | translate: { version: item.version }
                       }}</span>
                     }
-                    @if (item.datatype) {
+                    @if (datatypeFamily(item.datatype); as fam) {
+                      <span class="vc-badge">{{ 'valueConstraintBinding.families.' + fam | translate }}</span>
+                    } @else if (item.datatype) {
                       <span class="vc-badge">{{ item.datatype }}</span>
                     }
                   </span>
@@ -166,6 +168,7 @@
               </div>
             } @empty {
               <p class="vc-muted">{{ 'valueConstraintBinding.noMatches' | translate }}</p>
+              <p class="vc-muted">{{ 'valueConstraintBinding.publishedOnlyHint' | translate }}</p>
             }
             @if (nextCursor()) {
               <button type="button" class="vc-action-btn vc-load-more" [disabled]="loadingMore()" (click)="loadMore()">

@@ -942,6 +942,7 @@
     "loading": "Loading…",
     "bind": "Bind",
     "noMatches": "No compatible published value constraints found.",
+    "publishedOnlyHint": "Only published value constraints appear here. Publish a draft in Workspace to bind it.",
     "loadMore": "Load more",
     "versionsTitle": "Choose a published version",
     "currentVersion": "Current",
