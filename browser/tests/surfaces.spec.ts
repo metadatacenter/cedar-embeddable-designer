@@ -197,6 +197,19 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     // Real pointer deletion remains covered by the element and focus-return journeys.
     await clickCentred(nested.getByRole('button', { name: 'Delete element Element', exact: true }));
   },
+  'delete-field': async (page) => {
+    const d = await openDesigner(page);
+    await clickCentred(d.locator('app-field-card').first().getByRole('button', { name: 'Delete field', exact: true }));
+  },
+  'publish-reusable': async (page) => {
+    const d = await openDesigner(page);
+    await page.evaluate(() => {
+      const host = document.querySelector('cedar-embeddable-designer') as any;
+      host.childSource = { search: async () => ({ results: [] }), load: async () => ({}), save: async () => ({}) };
+    });
+    const version = await openSettings(d.locator('app-field-card').first(), 'Version');
+    await version.getByRole('button', { name: 'Publish as reusable', exact: true }).click();
+  },
 };
 scenarios['discard-question'] = async (page) => {
   await scenarios['types'](page);

@@ -1,14 +1,6 @@
 {
   "schema": 1,
-  "findings": {
-    "a68276631bc8463265ec": {
-      "file": "src/app/features/field-library-sidebar/field-library-sidebar.component.html",
-      "rule": "dynamic-style",
-      "property": "height",
-      "value": "uninspectable-binding",
-      "count": 1
-    }
-  },
+  "findings": {},
   "exceptions": {},
   "policy": 4
 }

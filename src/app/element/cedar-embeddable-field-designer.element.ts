@@ -114,7 +114,7 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
         flex-direction: column;
         align-items: center;
         gap: var(--cedar-space-4);
-        padding: calc(2 * var(--cedar-space-6)) var(--cedar-space-4);
+        padding: var(--cedar-space-6) var(--cedar-space-4);
         border: 1px dashed var(--cedar-border-rule);
         border-radius: var(--cedar-radius);
         text-align: center;

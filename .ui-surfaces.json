@@ -249,6 +249,40 @@
       "test": "browser/tests/surfaces.spec.ts"
     },
     {
+      "id": "ced.delete-field",
+      "name": "Delete Field",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.template-designer-ced",
+      "contract": "dialog",
+      "scenario": "delete-field",
+      "selector": "app-field-card dialog.delete-dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/field-card/field-card.component.html",
+          "anchor": "class=\"delete-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.publish-reusable",
+      "name": "Publish as Reusable",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.template-designer-ced",
+      "contract": "dialog",
+      "scenario": "publish-reusable",
+      "selector": "app-version-panel dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/version-panel/version-panel.component.html",
+          "anchor": "#publishDialog"
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
       "id": "ced.validation-summary",
       "name": "Validation Summary",
       "section": "Confirmation / Warning / Error",
