@@ -14,19 +14,29 @@ import { Locator, Page, expect } from '@playwright/test';
  */
 
 export const DESIGNER = 'cedar-embeddable-designer';
+export const FAST_POLL = { intervals: [15, 25, 50, 100] };
 
 /** Load a host page and wait until the element has registered and been configured. */
 export async function openDesigner(page: Page, query = ''): Promise<Locator> {
-  await page.goto(`/host.html${query}`);
+  // Existing workflow fixtures deliberately exercise Basic; the component defaults to Modular.
+  const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query);
+  if (!params.has('preset')) params.set('preset', 'basic');
+  await page.goto(`/host.html?${params.toString()}`);
   await expect
-    .poll(() => page.evaluate(() => (window as unknown as { __ready?: boolean }).__ready === true), { timeout: 30_000 })
+    .poll(() => page.evaluate(() => (window as unknown as { __ready?: boolean }).__ready === true), {
+      timeout: 30_000,
+      ...FAST_POLL,
+    })
     .toBeTruthy();
   const designer = page.locator(DESIGNER);
   // The first field card is the earliest sign the designer inside has rendered.
   await expect(designer.locator('[id^=field-card-]').first()).toBeVisible();
-  // Existing workflow fixtures deliberately exercise Basic; the component defaults to Modular.
-  await applyPreset(page, 'basic');
   return designer;
+}
+
+/** Load a sibling custom-element bundle over the local static server instead of inline IPC injection. */
+export async function addSiblingBundle(page: Page, kind: 'cef' | 'picker'): Promise<void> {
+  await page.addScriptTag({ url: `/__sibling/${kind}.js` });
 }
 
 /** Press a card's Delete field and answer the question it asks. */
@@ -165,7 +175,7 @@ export async function waitForPublished(
           const events = (window as unknown as { __events: Array<Record<string, unknown>> }).__events;
           return events.some(test);
         }, predicate.toString()),
-      { timeout: 30_000 },
+      { timeout: 30_000, ...FAST_POLL },
     )
     .toBeTruthy();
 }
@@ -239,28 +249,40 @@ export async function recordListScrolling(designer: Locator): Promise<void> {
 export async function paletteAtRest(designer: Locator): Promise<void> {
   const palette = designer.locator('app-field-type-picker .picker-container');
   await expect
-    .poll(() =>
-      palette.evaluate((element) => {
-        const scroller = element.closest('.designer-scroll') as
-          (HTMLElement & { scrollRecord?: { scrolling: boolean } }) | null;
-        if (!scroller?.scrollRecord) throw new Error('recordListScrolling was not called before the palette opened');
-        const sliding = element.getAnimations().some((animation) => animation.playState !== 'finished');
-        return !sliding && !scroller.scrollRecord.scrolling;
-      }),
+    .poll(
+      () =>
+        palette.evaluate((element) => {
+          const scroller = element.closest('.designer-scroll') as
+            (HTMLElement & { scrollRecord?: { scrolling: boolean } }) | null;
+          if (!scroller?.scrollRecord) throw new Error('recordListScrolling was not called before the palette opened');
+          const sliding = element.getAnimations().some((animation) => animation.playState !== 'finished');
+          return !sliding && !scroller.scrollRecord.scrolling;
+        }),
+      FAST_POLL,
     )
     .toBe(true);
 }
 
-/** Open the user menu and apply a preset, which is how field types are made visible. */
+/** Apply a preset through the public host preferences property (modal UI is covered directly by preferences.spec.ts). */
 export async function applyPreset(page: Page, preset: 'basic' | 'semantic' | 'modular'): Promise<void> {
-  const designer = page.locator(DESIGNER);
-  await designer.locator('.user-menu-container button').first().click();
-  await designer.getByRole('button', { name: 'Preferences' }).click();
-  await designer.getByRole('button', { name: preset, exact: true }).click();
-  await designer.getByRole('button', { name: 'Done' }).click();
-  // Closing gives focus back to the user menu's button on the next render. Waiting for it keeps that
-  // move from landing after whatever the test does next.
-  await expect.poll(() => focusedControl(page)).toBe('button "User Menu"');
+  await page.evaluate(
+    ([tag, name]) => {
+      const designer = document.querySelector(tag) as unknown as {
+        preferences: {
+          fieldSelectionStyle: string;
+          presets: Record<string, Record<string, unknown>>;
+        };
+      };
+      const current = designer.preferences;
+      const definition = current.presets[name];
+      designer.preferences = {
+        ...definition,
+        fieldSelectionStyle: current.fieldSelectionStyle,
+        presets: current.presets,
+      };
+    },
+    [DESIGNER, preset] as const,
+  );
 }
 
 /** Reveal one field's settings without changing the document. */
@@ -369,7 +391,7 @@ export async function addElementFixture(
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   // The imported card takes focus on the next render; waiting keeps that from landing after the test's next step.
-  await expect.poll(() => focusedControl(page)).toBe('group "Element"');
+  await expect.poll(() => focusedControl(page), FAST_POLL).toBe('group "Element"');
 }
 
 /** Safari on macOS uses Option-Tab to include every control with its default keyboard settings. */
@@ -390,5 +412,5 @@ export const outlineNames = (names: Locator): Promise<string[]> =>
   );
 
 export async function expectOutlineNames(names: Locator, expected: string | string[]): Promise<void> {
-  await expect.poll(() => outlineNames(names)).toEqual(Array.isArray(expected) ? expected : [expected]);
+  await expect.poll(() => outlineNames(names), FAST_POLL).toEqual(Array.isArray(expected) ? expected : [expected]);
 }

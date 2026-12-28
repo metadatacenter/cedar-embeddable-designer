@@ -187,6 +187,7 @@ async function unsettled(page: Page, results: Result[]): Promise<string[]> {
         why: [...node.any, ...node.all, ...node.none][0]?.message ?? '',
       })),
     );
+  if (nodes.length === 0) return [];
   return page.evaluate(
     ({ nodes, settled, exceptions }) => {
       const channel = (value: number) => {
@@ -211,14 +212,19 @@ async function unsettled(page: Page, results: Result[]): Promise<string[]> {
         }
         return fills.reduceRight((base, fill) => over(fill, base), [255, 255, 255]);
       };
-      const everything: Element[] = [];
-      const collect = (root: Document | ShadowRoot) => {
-        for (const element of root.querySelectorAll('*')) {
-          everything.push(element);
-          if (element.shadowRoot) collect(element.shadowRoot);
-        }
+      let everything: Element[] | null = null;
+      const getEverything = () => {
+        if (everything) return everything;
+        everything = [];
+        const collect = (root: Document | ShadowRoot) => {
+          for (const element of root.querySelectorAll('*')) {
+            everything!.push(element);
+            if (element.shadowRoot) collect(element.shadowRoot);
+          }
+        };
+        collect(document);
+        return everything;
       };
-      collect(document);
       const TARGETS =
         'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), ' +
         'summary, [tabindex]:not([tabindex="-1"]), [appheadertoggle]';
@@ -249,7 +255,7 @@ async function unsettled(page: Page, results: Result[]): Promise<string[]> {
         const own = element.getBoundingClientRect();
         const x = own.x + own.width / 2;
         const y = own.y + own.height / 2;
-        const near = everything.filter((other) => {
+        const near = getEverything().filter((other) => {
           if (!other.matches(TARGETS) || other.contains(element) || element.contains(other)) return false;
           if (getComputedStyle(other).pointerEvents === 'none') return false;
           if (!other.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
@@ -364,7 +370,7 @@ async function placeholdersOutsideNames(page: Page): Promise<string[]> {
  * frames later. Chromium lists a shadow tree's animations on its root and not on the document.
  */
 export async function expectAccessible(page: Page, state: string): Promise<void> {
-  await page.evaluate(async () => {
+  const settled = await page.evaluate(async () => {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const roots: DocumentOrShadowRoot[] = [document];
     for (const element of document.querySelectorAll('*')) if (element.shadowRoot) roots.push(element.shadowRoot);
@@ -383,41 +389,64 @@ export async function expectAccessible(page: Page, state: string): Promise<void>
     );
     // A smooth scroll is no animation, and content passing under a sticky header leaves axe-core unable
     // to tell what is behind it. The scan waits until nothing has scrolled for two frames.
-    const scrollers = roots.flatMap((root) => [...(root as ParentNode).querySelectorAll('*')]);
+    const scrollers = roots
+      .flatMap((root) => [...(root as ParentNode).querySelectorAll('*')])
+      .filter(
+        (element) =>
+          element.scrollTop !== 0 ||
+          element.scrollLeft !== 0 ||
+          element.scrollHeight > element.clientHeight ||
+          element.scrollWidth > element.clientWidth,
+      );
     const positions = () =>
       [window.scrollY, ...scrollers.map((element) => `${element.scrollTop},${element.scrollLeft}`)].join(';');
-    for (let last = '', still = 0, frames = 0; still < 2 && frames < 120; frames++) {
+    for (let last = positions(), still = 0, frames = 0; still < 2 && frames < 120; frames++) {
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const now = positions();
       still = now === last ? still + 1 : 0;
       last = now;
     }
+    return roots.every(
+      (root) =>
+        root
+          .getAnimations()
+          .every(
+            (animation) =>
+              animation.effect?.getTiming().iterations === Infinity ||
+              ['finished', 'idle'].includes(animation.playState),
+          ) &&
+        [...(root as ParentNode).querySelectorAll('.insert-zone')].every((zone) => {
+          const opacity = Number(getComputedStyle(zone).opacity);
+          return opacity === 0 || opacity === 1;
+        }),
+    );
   });
   // Scrolling beneath a stationary pointer can start an insertion-zone hover transition after
-  // the first animation wait. Judge its final visible/hidden state, including WebKit frames in
-  // which getAnimations() is empty while computed opacity is still between the endpoints.
-  await page.waitForFunction(
-    () => {
-      const roots: DocumentOrShadowRoot[] = [document];
-      for (const element of document.querySelectorAll('*')) if (element.shadowRoot) roots.push(element.shadowRoot);
-      return roots.every(
-        (root) =>
-          root
-            .getAnimations()
-            .every(
-              (animation) =>
-                animation.effect?.getTiming().iterations === Infinity ||
-                ['finished', 'idle'].includes(animation.playState),
-            ) &&
-          [...root.querySelectorAll('.insert-zone')].every((zone) => {
-            const opacity = Number(getComputedStyle(zone).opacity);
-            return opacity === 0 || opacity === 1;
-          }),
-      );
-    },
-    undefined,
-    { timeout: 5_000 },
-  );
+  // the first animation wait. Only pay for an extra waitForFunction round-trip if anything is still transitioning.
+  if (!settled) {
+    await page.waitForFunction(
+      () => {
+        const roots: DocumentOrShadowRoot[] = [document];
+        for (const element of document.querySelectorAll('*')) if (element.shadowRoot) roots.push(element.shadowRoot);
+        return roots.every(
+          (root) =>
+            root
+              .getAnimations()
+              .every(
+                (animation) =>
+                  animation.effect?.getTiming().iterations === Infinity ||
+                  ['finished', 'idle'].includes(animation.playState),
+              ) &&
+            [...(root as ParentNode).querySelectorAll('.insert-zone')].every((zone) => {
+              const opacity = Number(getComputedStyle(zone).opacity);
+              return opacity === 0 || opacity === 1;
+            }),
+        );
+      },
+      undefined,
+      { timeout: 5_000 },
+    );
+  }
   // axe-core lets a rule enabled by name override the tag selection, so one scan covers both. The
   // builder's `options` replaces every option set before it, so it comes ahead of `withTags`.
   const scan = await new AxeBuilder({ page })

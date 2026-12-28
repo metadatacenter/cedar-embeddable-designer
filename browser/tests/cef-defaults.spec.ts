@@ -5,15 +5,27 @@ import { NEEDS_PICKER } from './bundle-tags';
 import { buildTemplate, templateToJson, newContainer, buildContainer } from '../../src/app/core/model/cedar-template';
 import { Field } from '../../src/app/core/models/types';
 import type { CedarEmbeddableDesignerElement, CedJsonObject } from '../../src/app/ced-public-api';
-import { openSettings, applyPreset, child, currentTemplate, openDesigner, openPreview } from './support';
+import {
+  FAST_POLL,
+  addSiblingBundle,
+  openSettings,
+  applyPreset,
+  child,
+  currentTemplate,
+  openDesigner,
+  openPreview,
+} from './support';
 
 // CI supplies a pinned real sibling; local runs opt in by setting CEF_BUNDLE.
 async function openField(page: Page, type: string, extra: Partial<Field> = {}, query = '', loadBundle = true) {
   await openDesigner(page, query);
   if (loadBundle) {
-    await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
+    await addSiblingBundle(page, 'cef');
     await expect
-      .poll(() => page.evaluate(() => !!customElements.get('cedar-embeddable-field')), { timeout: 30_000 })
+      .poll(() => page.evaluate(() => !!customElements.get('cedar-embeddable-field')), {
+        timeout: 30_000,
+        ...FAST_POLL,
+      })
       .toBeTruthy();
   }
   const template = templateToJson(
@@ -62,7 +74,7 @@ for (const [type, text, stored] of [
     const control = await openField(page, type);
     const input = control.locator(type === 'paragraph' ? 'textarea' : 'input').first();
     await input.fill(text);
-    await expect.poll(async () => (await constraints(page))['defaultValue']).toBe(stored);
+    await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe(stored);
     await input.press('Tab');
     const summary = page.locator('app-field-summary .cee-spec-box');
     await expect(summary).toContainText('default');
@@ -79,7 +91,7 @@ for (const [type, text, stored] of [
     await openSettings(page.locator('app-field-card').first());
     await expect(input).toHaveValue(text);
     await input.fill('');
-    await expect.poll(async () => (await constraints(page))['defaultValue']).toBeUndefined();
+    await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBeUndefined();
     await expect(summary).not.toContainText('default');
   });
 }
@@ -132,7 +144,7 @@ test('time default comes from time segments and restores on reopen', async ({ pa
   await control.getByRole('textbox', { name: 'Hour', exact: true }).fill('14');
   await control.getByRole('textbox', { name: 'Minute', exact: true }).fill('30');
   await control.getByRole('textbox', { name: 'Minute', exact: true }).press('Tab');
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('14:30');
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe('14:30');
   await expect(page.locator('app-field-summary .cee-spec-box')).toContainText('default 14:30');
   const saved = await currentTemplate(page);
   await page.evaluate((template) => {
@@ -156,7 +168,7 @@ test('a full datetime default retains its granularity and offset in CEF', async 
   await expect(control.getByRole('textbox', { name: 'Minute', exact: true })).toHaveValue('30');
   expect((await constraints(page))['defaultValue']).toBe('2026-09-09T14:30:10.25+05:30');
   await control.getByRole('button', { name: 'Clear', exact: true }).click();
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBeUndefined();
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBeUndefined();
 });
 
 const authorities = [
@@ -185,7 +197,7 @@ for (const [type, iri, authority] of authorities) {
     await expect(input).toBeFocused();
     await page.keyboard.type('Sample');
     await page.getByRole('option', { name: /Sample record/ }).click();
-    await expect.poll(async () => (await constraints(page))['defaultValue']).toBe(iri);
+    await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe(iri);
     await expect(page.locator('app-field-summary .cee-spec-box')).toContainText('default ' + iri);
     await expect
       .poll(() =>
@@ -302,7 +314,7 @@ test('controlled default uses the term picker and verifies field membership', as
   expect(narrowActions.x + narrowActions.width).toBeCloseTo(narrowValue.x + narrowValue.width, 0);
 
   await control.getByRole('button', { name: 'Clear default' }).click();
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBeUndefined();
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBeUndefined();
   await expect(defaultInput).toHaveValue('');
 });
 
@@ -352,7 +364,7 @@ for (const status of ['unavailable', 'notChecked'] as const) {
         await page.getByRole('option', { name: /Sample record/ }).click();
       }
       const expected = controlled ? { termUri: iri, 'rdfs:label': 'cancer' } : iri;
-      await expect.poll(async () => (await constraints(page))['defaultValue']).toEqual(expected);
+      await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toEqual(expected);
       const expectWarning = async () => {
         await expect.poll(report).toMatchObject({
           valid: false,
@@ -564,7 +576,7 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
     },
   });
   expectedConstraints = { ...(await constraints(page)), requiredValue: false };
-  await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
+  await addSiblingBundle(page, 'picker');
   await control.getByRole('button', { name: 'Select default term' }).click();
   const picker = control.locator('cedar-embeddable-term-picker');
   const dialog = control.getByRole('dialog', { name: 'Choose default term' });
@@ -625,17 +637,17 @@ test('loads CEF after opening a document without losing its saved default', asyn
     false,
   );
   expect(await page.evaluate(() => !!customElements.get('cedar-embeddable-field'))).toBe(false);
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('+1 555 123 4567');
-  await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe('+1 555 123 4567');
+  await addSiblingBundle(page, 'cef');
   const input = control.locator('input').first();
   await expect(input).toHaveValue('+1 555 123 4567');
   await input.fill('+1 555 987 6543');
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('+1 555 987 6543');
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe('+1 555 987 6543');
 });
 
 test('previews an element document through CEE while publishing element artifacts', async ({ page }) => {
   await openDesigner(page);
-  await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
+  await addSiblingBundle(page, 'cef');
   await expect
     .poll(() => page.evaluate(() => !!customElements.get('cedar-embeddable-editor')), { timeout: 30_000 })
     .toBeTruthy();
@@ -665,7 +677,7 @@ test('previews an element document through CEE while publishing element artifact
 
 test('the CEE preview follows the selected field onto the page that holds it', async ({ page }) => {
   const designer = await openDesigner(page);
-  await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
+  await addSiblingBundle(page, 'cef');
   await expect
     .poll(() => page.evaluate(() => !!customElements.get('cedar-embeddable-editor')), { timeout: 30_000 })
     .toBeTruthy();
@@ -760,7 +772,7 @@ for (const host of ['CED', 'CEFD']) {
       await openField(page, 'date');
     } else {
       await page.goto('/field-host.html');
-      await page.addScriptTag({ path: process.env.CEF_BUNDLE! });
+      await addSiblingBundle(page, 'cef');
       await page.getByRole('button', { name: 'Temporal', exact: true }).click();
       await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill('Date field');
       await openSettings(page.locator('app-field-card'), 'Constraint');
@@ -929,7 +941,7 @@ test('disabling timezone removes the offset and hides its control without reject
     defaultValue: { kind: 'temporal', value: '2026-09-08T02:02:02.222-10:00' },
   });
   await page.getByLabel('Show timezone', { exact: true }).uncheck();
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('2026-09-08T02:02:02.222');
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe('2026-09-08T02:02:02.222');
   await expect(control.locator('.cee-temporal-offset')).toHaveCount(0);
   await expect(page.getByText('Enable Show timezone or remove the timezone from the default.')).toHaveCount(0);
   await expect(control.getByRole('textbox', { name: 'Hour', exact: true })).toHaveValue('02');
@@ -941,7 +953,7 @@ test('reducing date precision trims the default and updates the editor without a
     defaultValue: { kind: 'temporal', value: '2021-11' },
   });
   await page.getByLabel('Granularity', { exact: true }).selectOption('year');
-  await expect.poll(async () => (await constraints(page))['defaultValue']).toBe('2021');
+  await expect.poll(async () => (await constraints(page))['defaultValue'], FAST_POLL).toBe('2021');
   await expect(control.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('The default must match the selected precision.')).toHaveCount(0);
 });

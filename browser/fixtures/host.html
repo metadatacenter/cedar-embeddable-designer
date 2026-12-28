@@ -196,12 +196,25 @@
     <script>
       customElements.whenDefined('cedar-embeddable-designer').then(() => {
         const params = new URLSearchParams(location.search);
+        const el = document.getElementById('designer');
         if (params.get('terminology') !== 'none') {
           // The page's own origin, so the services sit on whatever port the test server was given.
-          document.getElementById('designer').config = {
+          el.config = {
             terminologyBaseUrl: new URL('/fake-terminology/', location.href).href,
             bridgeBaseUrl: new URL('/fake-bridge/', location.href).href,
           };
+        }
+        const preset = params.get('preset');
+        if (preset && preset !== 'modular') {
+          const current = el.preferences;
+          const definition = current?.presets?.[preset];
+          if (definition) {
+            el.preferences = {
+              ...definition,
+              fieldSelectionStyle: current.fieldSelectionStyle,
+              presets: current.presets,
+            };
+          }
         }
         window.__ready = true;
       });
