@@ -34,7 +34,7 @@ input[type='radio'] {
   every other box in the tabs.
 */
 :is(app-annotations-editor, app-alternate-questions) table,
-:is(app-preset-definitions-modal, app-insertion-actions) {
+app-insertion-actions {
   @include authoring.density;
 }
 :is(app-annotations-editor, app-alternate-questions) .add-row {

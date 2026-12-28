@@ -55,6 +55,40 @@ test('Enter in an option makes the next one, and each box is judged once it is l
   await expect.poll(() => canSave(page)).toBe(true);
 });
 
+test('a letter typed right after Enter goes into the new option', async ({ page }) => {
+  const card = await add(page, 'Multiple Choice', 'Sea State');
+  await openSettings(card, 'Constraint');
+  const option = (number: number) => card.getByRole('textbox', { name: `Option ${number}`, exact: true });
+  await option(1).fill('Calm');
+  // Both keys come before the next frame is drawn, as from a quick typist or a scanner.
+  const typedInto = await option(1).evaluate((box) => {
+    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }));
+    const active = (box.getRootNode() as ShadowRoot).activeElement;
+    document.execCommand('insertText', false, 'S');
+    return active?.getAttribute('aria-label');
+  });
+  expect(typedInto).toBe('Option 2');
+  await page.keyboard.type('light');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Rough');
+  await expect.poll(() => options(page, 'Sea State')).toEqual(['Calm', 'Slight', 'Rough']);
+  // The box below the new option had text typed into it that was not drawn yet, and it is not kept there.
+  await option(3).evaluate((box) => {
+    const root = box.getRootNode() as ShadowRoot;
+    (box as HTMLInputElement).focus();
+    document.execCommand('insertText', false, 'er');
+    const first = root.querySelector<HTMLInputElement>('[aria-label="Option 2"]')!;
+    first.focus();
+    first.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true, cancelable: true }),
+    );
+  });
+  await expect(option(3)).toBeFocused();
+  await expect(option(3)).toHaveValue('');
+  await page.keyboard.type('Choppy');
+  await expect.poll(() => options(page, 'Sea State')).toEqual(['Calm', 'Slight', 'Choppy', 'Rougher']);
+});
+
 test('a list pasted into an option becomes one option for each line', async ({ page }) => {
   const card = await add(page, 'List', 'Beach');
   await openSettings(card, 'Constraint');

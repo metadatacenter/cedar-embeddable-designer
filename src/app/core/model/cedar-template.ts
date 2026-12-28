@@ -9,7 +9,12 @@ export {
   choiceDefaultConflict,
 } from './cedar-model/field-writer';
 export type { DesignerTemplate, ContainerMetadata } from './cedar-model/types';
-export { newElementIdentifier, newFieldIdentity, newTemplateIdentifier } from './cedar-model/metadata';
+export {
+  isChosenProperty,
+  newElementIdentifier,
+  newFieldIdentity,
+  newTemplateIdentifier,
+} from './cedar-model/metadata';
 export type { FieldParameter } from './cedar-model/capabilities';
 export {
   PARAMETER_SETTERS,

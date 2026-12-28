@@ -28,8 +28,6 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
         [cdkDragDisabled]="locked(node)"
         (cdkDragStarted)="drag.start($event)"
         (cdkDragMoved)="drag.move($event)"
-        (cdkDragEnded)="drag.end()"
-        (cdkDragReleased)="drag.end()"
         data-drop-item
         [class.drop-before]="drag.marksGap(container().id, gaps().get(node.id))"
       >

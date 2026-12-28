@@ -168,7 +168,8 @@ test('a 375px host runs from the toolbar through the header to each card, with t
   expect(await tabUntil(page, '(page)')).toEqual([
     'button "User Menu"',
     'button "Open Preview"',
-    ...OVERVIEW_AND_HEADER,
+    // Over the canvas its width is fixed, so it has no handle to resize it.
+    ...OVERVIEW_AND_HEADER.filter((stop) => stop !== 'separator "Resize Overview"'),
     ...CARDS,
     '(page)',
   ]);

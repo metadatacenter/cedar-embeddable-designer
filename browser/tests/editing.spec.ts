@@ -340,6 +340,11 @@ for (const width of [1440, 1024, 640]) {
     await designer.getByRole('radio', { name: /Library Sidebar/ }).check();
     await designer.getByRole('button', { name: 'Done', exact: true }).click();
     await checkWidths();
+    if (width < 1024) {
+      // A narrow host starts with the library collapsed.
+      await designer.getByTitle('Expand sidebar', { exact: true }).click();
+      await checkWidths();
+    }
     await designer.getByTitle('Collapse sidebar', { exact: true }).click();
     await checkWidths();
   });

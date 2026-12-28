@@ -89,6 +89,11 @@ export function newFieldIdentity(type?: string) {
   };
 }
 
+/** Whether an author chose this property, rather than a new field coming with it. */
+export function isChosenProperty(propertyIri: string | undefined): boolean {
+  return !!propertyIri?.trim() && !propertyIri.startsWith(PROPERTY_IRI_PREFIX);
+}
+
 /** A template identifier for a template that does not have one yet. */
 export function newTemplateIdentifier(): string {
   return `${TEMPLATE_IRI_PREFIX}${crypto.randomUUID()}`;

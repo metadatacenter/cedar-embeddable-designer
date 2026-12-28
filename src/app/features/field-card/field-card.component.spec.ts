@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FieldCardComponent } from './field-card.component';
-import { TemplateService } from '../../core/services/template.service';
+import { FIELD_TYPES, TemplateService } from '../../core/services/template.service';
 
 /** A card for a new field of `type`, with its settings open, where the options are edited. */
 function cardFor(type: string): { fixture: ComponentFixture<FieldCardComponent>; service: TemplateService } {
@@ -92,6 +92,27 @@ it('defers mounting controlled-term configuration until settings are expanded', 
   fixture.nativeElement.querySelector('.settings-toggle').click();
   fixture.detectChanges();
   expect(fixture.nativeElement.querySelector('app-controlled-term-config')).not.toBeNull();
+});
+
+it.each(Object.keys(FIELD_TYPES))('deletes a new %s field without a question', (type) => {
+  const { fixture, service } = cardFor(type);
+  const id = service.fields()[0].id;
+  const dialog = document.createElement('dialog');
+  dialog.showModal = vi.fn();
+  fixture.componentInstance.requestDelete(dialog);
+  expect(dialog.showModal).not.toHaveBeenCalled();
+  expect(service.fields().some((f) => f.id === id)).toBe(false);
+});
+
+it('asks for confirmation before deleting an unnamed field whose property was chosen', () => {
+  const { fixture, service } = cardFor('text');
+  service.updateFieldSettings(service.fields()[0].id, { propertyIri: 'http://purl.org/dc/terms/title' });
+  fixture.componentRef.setInput('field', service.fields()[0]);
+  fixture.detectChanges();
+  const dialog = document.createElement('dialog');
+  dialog.showModal = vi.fn();
+  fixture.componentInstance.requestDelete(dialog);
+  expect(dialog.showModal).toHaveBeenCalledOnce();
 });
 
 it('asks for confirmation before deleting an unnamed field that has configured constraints', () => {

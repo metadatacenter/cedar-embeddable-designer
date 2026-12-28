@@ -8,6 +8,7 @@ import { HeaderToggleDirective } from '../../shared/header-toggle.directive';
 import { FieldSettingsComponent } from '../field-settings/field-settings.component';
 import {
   afterNextRender,
+  ApplicationRef,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
@@ -31,6 +32,7 @@ import {
   allowsOptions,
   allowsStatus,
   contentKindOf,
+  isChosenProperty,
 } from '../../core/model/cedar-template';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -53,7 +55,7 @@ function untouchedField(field: Field): boolean {
     isBlank(field.helpText ?? '') &&
     isBlank(field.content ?? '') &&
     isBlank(field.deploymentName ?? '') &&
-    isBlank(field.propertyIri ?? '') &&
+    !isChosenProperty(field.propertyIri) &&
     isBlank(field.schemaIdentifier ?? '') &&
     isBlank(field.language ?? '') &&
     field.status !== 'required' &&
@@ -114,6 +116,7 @@ export class FieldCardComponent {
 
   readonly service = inject(TemplateService);
   private readonly i18n = inject(CedLanguageService);
+  private readonly application = inject(ApplicationRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -155,7 +158,7 @@ export class FieldCardComponent {
 
   addOption(): void {
     this.service.selectedField.set(this.field.id);
-    this.focusOption(this.service.addOption(this.field.id));
+    this.changeOptions(() => this.service.addOption(this.field.id));
   }
 
   deleteOption(index: number): void {
@@ -178,7 +181,7 @@ export class FieldCardComponent {
     const options = this.service.optionsOf(this.field.id);
     if (isBlank(options[index])) return;
     const next = options[index + 1];
-    this.focusOption(
+    this.changeOptions(() =>
       next !== undefined && isBlank(next) ? index + 1 : this.service.addOption(this.field.id, index + 1),
     );
   }
@@ -196,17 +199,26 @@ export class FieldCardComponent {
     const after = input.value.slice(input.selectionEnd ?? input.value.length);
     lines[0] = before + lines[0];
     lines[lines.length - 1] += after;
-    if (!this.service.splitOption(this.field.id, index, lines)) return;
-    this.service.announce(this.i18n.t(countKey('announce.optionsAdded', lines.length), { count: lines.length }));
-    this.focusOption(index + lines.length - 1);
+    this.changeOptions(() => {
+      if (!this.service.splitOption(this.field.id, index, lines)) return null;
+      this.service.announce(this.i18n.t(countKey('announce.optionsAdded', lines.length), { count: lines.length }));
+      return index + lines.length - 1;
+    });
   }
 
-  private focusOption(index: number | null): void {
+  /**
+   * Change the options, then give the keyboard to the one that `change` returns.
+   *
+   * The card is drawn at once rather than at the next frame, because a quick next key would still go to the
+   * old box. It is drawn before the change too: a box is reused for the option that takes its place, and it is
+   * rewritten only where that option differs from the one last drawn, not from the text typed since.
+   */
+  private changeOptions(change: () => number | null): void {
+    this.application.tick();
+    const index = change();
     if (index === null) return;
-    afterNextRender(
-      () => this.host.nativeElement.querySelectorAll<HTMLElement>('.choice-option-input')[index]?.focus(),
-      { injector: this.injector },
-    );
+    this.application.tick();
+    this.host.nativeElement.querySelectorAll<HTMLElement>('.choice-option-input')[index]?.focus();
   }
 
   /** Deletes the field, then gives focus to the next card, else the previous one, else Add field. */

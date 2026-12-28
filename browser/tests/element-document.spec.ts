@@ -606,7 +606,7 @@ test('a published element keeps its content while its parent names, configures a
   const saved = await currentTemplate(page);
   expect((saved._ui as any).propertyLabels.Element).toBe('Shown element');
   expect((saved.properties as any).Element).toMatchObject({ type: 'array', items: { 'schema:name': 'Element' } });
-  await header.getByRole('button', { name: 'Delete element Element', exact: true }).click();
+  await header.getByRole('button', { name: 'Delete element Shown element', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect
     .poll(async () => Object.keys((await currentTemplate(page)).properties as object))
