@@ -41,8 +41,11 @@ export class ArtifactNameDirective {
           const card = this.element.nativeElement.closest<HTMLElement>('app-field-card, .template-header-card');
           card?.setAttribute('tabindex', '-1');
           card?.focus();
+          if (this.service.fieldDocumentMode()) card?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         } else {
           this.focusWithoutScrolling();
+          if (this.service.fieldDocumentMode())
+            this.element.nativeElement.scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
       }
     });

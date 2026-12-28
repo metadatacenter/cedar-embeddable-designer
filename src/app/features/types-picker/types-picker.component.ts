@@ -262,6 +262,19 @@ export class TypesPickerComponent {
         focusPickerDialog(dialog);
       }
     });
+    let previousOwnerId: number | null = null;
+    effect(() => {
+      const ownerId = this.container().id;
+      if (previousOwnerId !== null && previousOwnerId !== ownerId) {
+        const dialog = this.dialog()?.nativeElement;
+        if (dialog?.open) dialog.close();
+        this.discarding.set(false);
+        this.opened.set(false);
+        this.manualOpened.set(false);
+        this.error.set(null);
+      }
+      previousOwnerId = ownerId;
+    });
     effect(() => {
       if (this.locked()) {
         const dialog = this.dialog()?.nativeElement;

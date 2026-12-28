@@ -359,10 +359,17 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         });
       },
       () => {
+        const fieldId = this.service.scrollRequest();
+        if (fieldId === null) return;
+        this.service.scrollRequest.set(null);
+      },
+      () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
-        // Valid read-only or published fields still publish their snapshot, matching CED.
+        // Valid read-only or published fields, and fields with only non-blocking semantic warnings,
+        // still publish their snapshot, matching CED.
         const field = this.field();
-        if (field && this.service.validationReport().valid) {
+        const report = this.service.validationReport();
+        if (field && !report.pendingValidation && !report.issues.some((issue) => issue.severity === 'error')) {
           let artifact: object;
           try {
             artifact = fieldToJson(field);

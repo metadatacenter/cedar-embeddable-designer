@@ -54,7 +54,7 @@ function displayName(node: ChildNode): string {
 }
 
 /** What the lookup says about the newest version, as the sentences that report it. */
-function lookupNotes(state: VersionState, lookup: OriginLookup): Note[] {
+function lookupNotes(state: VersionState, lookup: OriginLookup, kind: ContainerDraft['kind']): Note[] {
   switch (lookup.status) {
     case 'unavailable':
       return [];
@@ -91,7 +91,10 @@ function lookupNotes(state: VersionState, lookup: OriginLookup): Note[] {
         ? [
             newest,
             {
-              key: countKey('version.note.blocked', lookup.verdict.invalidatedInstances),
+              key: countKey(
+                kind === 'element' ? 'version.note.blockedElement' : 'version.note.blocked',
+                lookup.verdict.invalidatedInstances,
+              ),
               params: { count: lookup.verdict.invalidatedInstances },
             },
           ]
@@ -228,7 +231,7 @@ export class VersionPanelComponent {
         break;
       case 'linked':
         notes.push({ key: 'version.note.linked', params: { name: displayName(node), version: this.version() ?? '' } });
-        notes.push(...lookupNotes(state, lookup));
+        notes.push(...lookupNotes(state, lookup, this.document().kind));
         break;
       case 'forked': {
         const origin = this.origin();
@@ -237,7 +240,7 @@ export class VersionPanelComponent {
             ? { key: 'version.note.forked', params: { name: origin.name, version: origin.version ?? '' } }
             : { key: 'version.note.forkedUnlisted', params: { origin: state.origin } },
         );
-        notes.push(...lookupNotes(state, lookup));
+        notes.push(...lookupNotes(state, lookup, this.document().kind));
         break;
       }
     }

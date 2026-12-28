@@ -833,7 +833,7 @@ export class TemplateService {
     if (!field) return null;
     // A field designed on its own has no parent, so its header names the field itself.
     if (this.fieldDocumentMode()) {
-      this.updateFieldName(id, value);
+      this.renameField(field, value);
       return null;
     }
     if (!this.fieldNamesLinked(field)) {

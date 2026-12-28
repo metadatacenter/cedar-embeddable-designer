@@ -109,6 +109,8 @@
     "editableNotice": "Try filling in the form. Entries reset when the preview mode changes.",
     "missing": {
       "before": "Preview renders the template with",
+      "beforeElement": "Preview renders the element with",
+      "beforeField": "Preview renders the field with",
       "after": ", which the page embedding this designer has not loaded. The two are sibling web components: load CEE's script alongside this one."
     }
   },
@@ -683,12 +685,14 @@
       "heading": "Feature visibility",
       "elements": {
         "label": "Enable Elements",
-        "help": "Enable elements functionality in the template builder"
+        "help": "Enable elements functionality in the template builder",
+        "helpElement": "Enable nested elements functionality in the element builder"
       }
     },
     "selection": {
       "heading": "Field selection style",
       "help": "Choose how you want to add fields to your template",
+      "helpElement": "Choose how you want to add fields to your element",
       "inline": {
         "label": "Inline field picker",
         "help": "Show field types where you are adding a field (default)"
@@ -869,6 +873,10 @@
       "blocked": {
         "one": "Upgrading would invalidate {{count}} instance of this template. Create a new version of the template to upgrade.",
         "other": "Upgrading would invalidate {{count}} instances of this template. Create a new version of the template to upgrade."
+      },
+      "blockedElement": {
+        "one": "Upgrading would invalidate {{count}} instance of this element. Create a new version of the element to upgrade.",
+        "other": "Upgrading would invalidate {{count}} instances of this element. Create a new version of the element to upgrade."
       },
       "publishedDocument": "Create a new version to upgrade.",
       "alsoUsed": "Also used as {{names}}.",

@@ -275,7 +275,9 @@ export class FieldSettingsComponent implements OnChanges {
       if (!issue || issue.setting === 'name' || issue === focused || issue.nodeId !== this.field?.id) return;
       focused = issue;
       if (this.service.access.readOnly()) {
-        this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+        const tab = this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        tab?.focus();
+        if (this.service.fieldDocumentMode()) tab?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
       const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
@@ -289,6 +291,7 @@ export class FieldSettingsComponent implements OnChanges {
         const input =
           group?.querySelector<HTMLElement>('input[aria-invalid=true]') ?? group?.querySelector<HTMLElement>('input');
         input?.focus({ preventScroll: true });
+        if (this.service.fieldDocumentMode()) input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
       const control =
@@ -307,6 +310,7 @@ export class FieldSettingsComponent implements OnChanges {
               ? group
               : group?.querySelector<HTMLElement>('input, select, textarea, button');
       control?.focus({ preventScroll: true });
+      if (this.service.fieldDocumentMode()) control?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     effect(() => {
       const issue = this.service.validationTarget();

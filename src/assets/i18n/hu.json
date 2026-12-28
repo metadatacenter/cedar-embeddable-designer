@@ -109,6 +109,8 @@
     "editableNotice": "Próbálja ki az űrlap kitöltését. A bejegyzések törlődnek, ha az előnézeti mód megváltozik.",
     "missing": {
       "before": "Az előnézet ezzel a komponenssel jeleníti meg a sablont:",
+      "beforeElement": "Az előnézet ezzel a komponenssel jeleníti meg az elemet:",
+      "beforeField": "Az előnézet ezzel a komponenssel jeleníti meg a mezőt:",
       "after": ". A tervezőt beágyazó oldal ezt nem töltötte be. A kettő egymás mellett működő webkomponens: töltse be a CEE szkriptjét is a tervezőé mellett."
     }
   },
@@ -683,12 +685,14 @@
       "heading": "Funkciók láthatósága",
       "elements": {
         "label": "Elemek engedélyezése",
-        "help": "Az elemek funkció engedélyezése a sablonszerkesztőben"
+        "help": "Az elemek funkció engedélyezése a sablonszerkesztőben",
+        "helpElement": "Beágyazott elemek funkció engedélyezése az elemszerkesztőben"
       }
     },
     "selection": {
       "heading": "Mezőválasztás módja",
       "help": "Válassza ki, hogyan szeretne mezőket adni a sablonhoz",
+      "helpElement": "Válassza ki, hogyan szeretne mezőket adni az elemhez",
       "inline": {
         "label": "Beágyazott mezőválasztó",
         "help": "A mezőtípusok megjelenítése ott, ahol a mezőt hozzáadja (alapértelmezett)"
@@ -869,6 +873,10 @@
       "blocked": {
         "one": "A frissítés a sablon {{count}} példányát érvénytelenítené. A frissítéshez hozzon létre a sablonból új verziót.",
         "other": "A frissítés a sablon {{count}} példányát érvénytelenítené. A frissítéshez hozzon létre a sablonból új verziót."
+      },
+      "blockedElement": {
+        "one": "A frissítés az elem {{count}} példányát érvénytelenítené. A frissítéshez hozzon létre az elemből új verziót.",
+        "other": "A frissítés az elem {{count}} példányát érvénytelenítené. A frissítéshez hozzon létre az elemből új verziót."
       },
       "publishedDocument": "A frissítéshez hozzon létre új verziót.",
       "alsoUsed": "Máshol is szerepel: {{names}}.",

@@ -33,8 +33,15 @@
     ></div>
   } @else {
     <p class="cee-preview__missing">
-      {{ 'ceePreview.missing.before' | translate }} <code>&lt;cedar-embeddable-editor&gt;</code
-      >{{ 'ceePreview.missing.after' | translate }}
+      {{
+        (service.fieldDocumentMode()
+          ? 'ceePreview.missing.beforeField'
+          : service.session.document().kind === 'element'
+            ? 'ceePreview.missing.beforeElement'
+            : 'ceePreview.missing.before'
+        ) | translate
+      }}
+      <code>&lt;cedar-embeddable-editor&gt;</code>{{ 'ceePreview.missing.after' | translate }}
     </p>
   }
 </div>

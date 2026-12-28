@@ -42,9 +42,9 @@
             (focus)="service.selectedField.set(field.id)"
             [placeholder]="'fieldCard.namePlaceholder' | translate"
             [attr.aria-label]="'fieldCard.namePlaceholder' | translate"
-            [attr.aria-description]="'settings.shownName' | translate"
+            [attr.aria-description]="standalone ? null : ('settings.shownName' | translate)"
           ></textarea>
-          @if (field.status === 'required' && allowsStatus(field.type)) {
+          @if (!standalone && field.status === 'required' && allowsStatus(field.type)) {
             <sup class="required-mark" role="img" [attr.aria-label]="'common.required' | translate">*</sup>
           }
           @if (occurrenceRange; as range) {

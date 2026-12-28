@@ -95,7 +95,14 @@
               />
               <div class="preferences-option-text">
                 <span class="preferences-label">{{ 'preferences.features.elements.label' | translate }}</span>
-                <p class="preferences-help">{{ 'preferences.features.elements.help' | translate }}</p>
+                <p class="preferences-help">
+                  {{
+                    (service.session.document().kind === 'element'
+                      ? 'preferences.features.elements.helpElement'
+                      : 'preferences.features.elements.help'
+                    ) | translate
+                  }}
+                </p>
               </div>
             </label>
           </div>
@@ -106,7 +113,12 @@
           </h3>
           <div class="settings-dialog-group">
             <p id="preferences-selection-help" class="preferences-help preferences-spaced">
-              {{ 'preferences.selection.help' | translate }}
+              {{
+                (service.session.document().kind === 'element'
+                  ? 'preferences.selection.helpElement'
+                  : 'preferences.selection.help'
+                ) | translate
+              }}
             </p>
             <!-- A role rather than a fieldset, so the heading above stays where it is drawn. -->
             <div
