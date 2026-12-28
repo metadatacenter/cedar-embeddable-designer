@@ -26,7 +26,14 @@ import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { DiscardQuestionComponent } from '../../shared/components/discard-question/discard-question.component';
-import { cachedIdentity } from '../value-constraint-binding/value-constraint-identity';
+import {
+  cachedFailure,
+  cachedIdentity,
+  failureOf,
+  identityOf,
+  rememberFailure,
+  rememberIdentity,
+} from '../value-constraint-binding/value-constraint-identity';
 
 @Component({
   selector: 'app-controlled-term-config',
@@ -49,6 +56,8 @@ export class ControlledTermConfigComponent implements OnChanges {
   readonly pickerOpen = signal(false);
   private readonly fieldSignal = signal<Field | undefined>(undefined);
   readonly composedRules = computed(() => this.fieldSignal()?.controlledTermConstraints?.composed ?? null);
+  /** Bumped as nested referenced value-constraint identities finish loading, so `describeComposed` re-reads cache. */
+  private readonly referenceIdentitiesRevision = signal(0);
   readonly hasConstraints = computed(() =>
     Boolean(this.fieldSignal()?.controlledTermConstraints?.constraints?.length || this.composedRules()?.values?.length),
   );
@@ -128,6 +137,49 @@ export class ControlledTermConfigComponent implements OnChanges {
         this.pending = null;
         this.discarding.set(false);
         this.pickerOpen.set(false);
+      }
+    });
+    // Resolve names of nested referenced value constraints in composed rules once per (id, version).
+    effect((onCleanup) => {
+      const composed = this.composedRules();
+      const source = this.service.valueConstraintSource();
+      if (!composed || !source) return;
+      const missing: Array<{ id: string; version: string }> = [];
+      const seen = new Set<string>();
+      const walk = (entries: readonly Record<string, unknown>[] | undefined) => {
+        if (!entries) return;
+        for (const entry of entries) {
+          if (entry['type'] === 'intersection' && Array.isArray(entry['of'])) {
+            walk(entry['of'] as Record<string, unknown>[]);
+          } else if (entry['type'] === 'reference') {
+            const id = typeof entry['id'] === 'string' ? entry['id'].trim() : '';
+            const version = typeof entry['version'] === 'string' ? entry['version'].trim() : '';
+            const k = `${id}\n${version}`;
+            if (id && version && !seen.has(k) && !cachedIdentity(id, version) && !cachedFailure(source, id, version)) {
+              seen.add(k);
+              missing.push({ id, version });
+            }
+          }
+        }
+      };
+      walk(composed.values);
+      walk(composed.exclude);
+      if (!missing.length) return;
+      const controller = new AbortController();
+      onCleanup(() => controller.abort());
+      for (const ref of missing) {
+        source.load(ref.id, { version: ref.version, signal: controller.signal }).then(
+          (artifact) => {
+            if (controller.signal.aborted) return;
+            rememberIdentity(ref.id, ref.version, identityOf(artifact, ref.version));
+            this.referenceIdentitiesRevision.update((v) => v + 1);
+            this.changeDetector.markForCheck();
+          },
+          (error: unknown) => {
+            if (controller.signal.aborted) return;
+            rememberFailure(source, ref.id, ref.version, failureOf(error));
+          },
+        );
       }
     });
     destroyRef.onDestroy(() => this.pending?.cancel());
@@ -239,6 +291,8 @@ export class ControlledTermConfigComponent implements OnChanges {
       return (entry['of'] as Record<string, unknown>[]).map((part) => this.describeComposed(part)).join(' ∩ ');
     }
     if (type === 'reference') {
+      // Touch the signal so Angular refreshes this label when nested identities arrive.
+      this.referenceIdentitiesRevision();
       const id = str('id');
       const version = str('version');
       const name =
@@ -263,7 +317,16 @@ export class ControlledTermConfigComponent implements OnChanges {
     }
     if (type === 'branch') {
       const name = str('termBaseLabel') || str('termBaseIri');
-      const operator = str('operator');
+      const rawOperator = str('operator');
+      const operatorKey =
+        rawOperator === 'is-a'
+          ? 'controlledTerms.composed.operators.isA'
+          : rawOperator === 'descendant-of'
+            ? 'controlledTerms.composed.operators.descendantOf'
+            : rawOperator === 'descendant-leaf'
+              ? 'controlledTerms.composed.operators.descendantLeaf'
+              : null;
+      const operator = operatorKey ? this.i18n.t(operatorKey) : rawOperator;
       const depth =
         typeof entry['termMaxDepth'] === 'number' && entry['termMaxDepth'] > 0 ? entry['termMaxDepth'] : null;
       const parts = [

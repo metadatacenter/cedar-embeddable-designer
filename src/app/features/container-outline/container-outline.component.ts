@@ -220,7 +220,11 @@ export class ContainerOutlineComponent {
     const moved = this.siblings(node);
     if (moved[next]?.id !== node.id) return false;
     this.service.announce(
-      this.i18n.t('announce.moved', { name: this.displayName(node), position: next + 1, count: moved.length }),
+      this.i18n.t('announce.moved', {
+        name: this.displayName(node).trim() || this.i18n.t(`validation.unnamed.${node.kind}`),
+        position: next + 1,
+        count: moved.length,
+      }),
     );
     return true;
   }

@@ -40,14 +40,6 @@ import { ControlledTermConfigComponent } from '../controlled-term-config/control
 
 /** Whether a field still holds only what it was added with, so deleting it loses nothing. */
 function untouchedField(field: Field): boolean {
-  const hasTemporalChange =
-    !!field.temporal &&
-    !(
-      field.temporal.type === 'xsd:dateTime' &&
-      field.temporal.granularity === 'minute' &&
-      !field.temporal.timezoneEnabled &&
-      !field.temporal.inputTimeFormat
-    );
   return (
     isBlank(field.name) &&
     isBlank(field.displayLabel ?? '') &&
@@ -59,6 +51,8 @@ function untouchedField(field: Field): boolean {
     isBlank(field.schemaIdentifier ?? '') &&
     isBlank(field.language ?? '') &&
     field.status !== 'required' &&
+    field.status !== 'recommended' &&
+    !field.hidden &&
     !field.allowMultiple &&
     field.minItems == null &&
     field.maxItems == null &&
@@ -70,7 +64,7 @@ function untouchedField(field: Field): boolean {
     !field.textConstraints &&
     !field.numeric &&
     !field.duration &&
-    !hasTemporalChange &&
+    !field.temporal &&
     !(
       field.controlledTermConstraints?.constraints?.length || field.controlledTermConstraints?.composed?.values?.length
     ) &&

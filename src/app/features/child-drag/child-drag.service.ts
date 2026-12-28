@@ -93,8 +93,9 @@ export class ChildDrag {
     const position = target?.children.findIndex((child) => child.id === id) ?? -1;
     if (!target || position < 0) return false;
     this.service.showChildren(containerId);
+    const moved = target.children[position];
     const params = {
-      name: nameOf(target.children[position]),
+      name: nameOf(moved).trim() || this.i18n.t(`validation.unnamed.${moved.kind}`),
       position: position + 1,
       count: target.children.length,
       container: target.name.trim() || this.i18n.t(`validation.unnamed.${target.kind}`),

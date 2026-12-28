@@ -42,7 +42,7 @@
         <div class="vc-identity-actions-row">
           @if (!locked()) {
             @if (source()?.versions) {
-              <button type="button" class="vc-action-btn" (click)="openVersions()">
+              <button #versionsTrigger type="button" class="vc-action-btn" (click)="openVersions()">
                 {{ 'valueConstraintBinding.changeVersion' | translate }}
               </button>
             }
@@ -186,14 +186,10 @@
       #versionsDialog
       class="vc-binding-dialog vc-version-picker-dialog"
       [attr.aria-label]="'valueConstraintBinding.versionsTitle' | translate"
-      (cancel)="closeVersions()"
+      (cancel)="$event.preventDefault(); closeVersions()"
     >
-      <header class="vc-dialog-header">
-        <h2>{{ 'valueConstraintBinding.versionsTitle' | translate }}</h2>
-        <button type="button" class="vc-action-btn" (click)="closeVersions()">
-          {{ 'valueConstraintBinding.close' | translate }}
-        </button>
-      </header>
+      <app-dialog-header [heading]="'valueConstraintBinding.versionsTitle' | translate" (closed)="closeVersions()" />
+      <div class="vc-dialog-body">
       @if (versionError(); as err) {
         <p class="vc-binding-error" role="alert">{{ err }}</p>
       }
@@ -239,6 +235,7 @@
             <p class="vc-muted">{{ 'valueConstraintBinding.noVersions' | translate }}</p>
           }
         }
+      </div>
       </div>
     </dialog>
   }

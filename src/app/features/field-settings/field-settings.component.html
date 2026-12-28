@@ -99,7 +99,7 @@
                 }
               </div>
               @if (offersAllowMultiple || offersBounds) {
-                <fieldset [attr.aria-invalid]="!!boundsError" class="configuration-occurrences">
+                <fieldset class="configuration-occurrences">
                   @if (offersAllowMultiple) {
                     <label class="check configuration-multiple"
                       ><input
@@ -121,6 +121,7 @@
                           type="number"
                           name="min"
                           data-setting="minItems"
+                          [attr.aria-invalid]="!!boundsError"
                           [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"
@@ -137,6 +138,7 @@
                           type="number"
                           name="max"
                           data-setting="maxItems"
+                          [attr.aria-invalid]="!!boundsError"
                           [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"

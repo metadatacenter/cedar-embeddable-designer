@@ -241,7 +241,12 @@
       "branch": "Branch: {{label}}",
       "term": "Term: {{label}}",
       "reference": "{{name}} (v{{version}})",
-      "depth": "depth {{depth}}"
+      "depth": "depth {{depth}}",
+      "operators": {
+        "isA": "is a",
+        "descendantOf": "descendant of",
+        "descendantLeaf": "leaf descendant"
+      }
     },
     "discard": "The constraints you changed for {{field}} have not been applied."
   },

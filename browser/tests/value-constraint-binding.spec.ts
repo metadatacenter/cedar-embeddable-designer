@@ -241,7 +241,7 @@ test('a controlled-term field binds a composed value constraint, displays its ru
 
   await expect(panel.locator('.vc-identity-name')).toHaveText('Vascular subset');
   const composed = panel.locator('.composed-rules');
-  await expect(composed).toContainText('Branch: Capillary malformation (ISSVA, descendant-of, depth 1)');
+  await expect(composed).toContainText('Branch: Capillary malformation (ISSVA, descendant of, depth 1)');
   await expect(composed).toContainText('Term: Nevus simplex (ISSVA)');
   await expect(composed).toContainText('Includes inactive terms');
 

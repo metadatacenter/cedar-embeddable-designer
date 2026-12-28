@@ -156,9 +156,13 @@ export class ElementCardComponent {
       }
       const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
       const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(issue.setting)}"]`) ?? panel;
-      const control = group?.matches('input, select, textarea, button')
+      const control = group?.matches(
+        'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+      )
         ? group
-        : group?.querySelector<HTMLElement>('input, select, textarea, button');
+        : (group?.querySelector<HTMLElement>(
+            'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+          ) ?? group?.querySelector<HTMLElement>('input, select, textarea, button'));
       control?.focus({ preventScroll: true });
     });
     effect(() => {

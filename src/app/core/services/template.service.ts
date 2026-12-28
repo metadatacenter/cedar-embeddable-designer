@@ -1560,7 +1560,12 @@ export class TemplateService {
         f.id !== fieldId
           ? f
           : f.controlledTermConstraints?.composed
-            ? { ...f, valueConstraintBinding: undefined, controlledTermConstraints: { constraints: [], actions: [] } }
+            ? {
+                ...f,
+                valueConstraintBinding: undefined,
+                controlledTermConstraints: { constraints: [], actions: [] },
+                defaultValue: { kind: 'none' },
+              }
             : { ...f, valueConstraintBinding: undefined },
       ),
     );

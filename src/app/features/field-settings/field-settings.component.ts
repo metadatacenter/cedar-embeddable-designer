@@ -306,9 +306,13 @@ export class FieldSettingsComponent implements OnChanges {
             ? panel?.querySelector<HTMLElement>(
                 `input[aria-label="${CSS.escape(this.i18n.t('fieldCard.option', { number: Number(issue.setting.slice(7)) + 1 }))}"]`,
               )
-            : group?.matches('input, select, textarea, button')
+            : group?.matches(
+                  'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+                )
               ? group
-              : group?.querySelector<HTMLElement>('input, select, textarea, button');
+              : (group?.querySelector<HTMLElement>(
+                  'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+                ) ?? group?.querySelector<HTMLElement>('input, select, textarea, button'));
       control?.focus({ preventScroll: true });
       if (this.service.fieldDocumentMode()) control?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });

@@ -140,6 +140,7 @@ export class ValueConstraintBindingComponent {
   private readonly pickerDialog = viewChild<ElementRef<HTMLDialogElement>>('pickerDialog');
   private readonly pickerTrigger = viewChild<ElementRef<HTMLButtonElement>>('pickerTrigger');
   private readonly versionsDialog = viewChild<ElementRef<HTMLDialogElement>>('versionsDialog');
+  private readonly versionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('versionsTrigger');
   private activeAbort: AbortController | null = null;
   /** The query whose results are shown, which Load more continues. */
   private shownQuery = '';
@@ -348,7 +349,9 @@ export class ValueConstraintBindingComponent {
 
   closeVersions(): void {
     this.activeAbort?.abort();
+    this.versionsDialog()?.nativeElement.close();
     this.versionsOpen.set(false);
+    this.versionsTrigger()?.nativeElement.focus();
     this.pendingDefaultClear.set(null);
     this.versionError.set(null);
   }

@@ -19,6 +19,8 @@
 .preferences-field-type {
   color: var(--cedar-text-primary);
   font-size: var(--cedar-font-size);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .preferences-secondary {
   background: var(--cedar-surface-subtle);
@@ -44,9 +46,17 @@
 }
 .preferences-field-option {
   cursor: pointer;
+  min-width: 0;
+  input {
+    flex-shrink: 0;
+  }
 }
 .preferences-field-icon {
   color: var(--cedar-text-muted);
+  min-width: 0;
+  app-icon {
+    flex-shrink: 0;
+  }
 }
 .preferences-section-header {
   display: flex;

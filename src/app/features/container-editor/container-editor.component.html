@@ -89,7 +89,7 @@
                   <p [id]="'delete-description-' + container().id">
                     {{
                       'containerEditor.deleteDescription'
-                        | translate: { name: container().name || ('containerEditor.thisElement' | translate) }
+                        | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
                     }}
                   </p>
                   <form method="dialog">
@@ -252,7 +252,10 @@
           (focus)="activate(); service.selectedField.set(node.id)"
           tabindex="0"
           role="group"
-          [attr.aria-label]="node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node)"
+          [attr.aria-label]="
+            (node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node)).trim() ||
+            ('validation.unnamed.' + node.kind | translate)
+          "
           aria-keyshortcuts="ArrowUp ArrowDown"
           class="field-drag-container"
           [class.selected]="service.selectedField() === node.id"

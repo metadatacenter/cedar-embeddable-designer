@@ -248,7 +248,7 @@ describe('displaying composed controlled-term constraints', () => {
     expect(el.querySelector('.empty-constraint')).toBeNull();
     const text = el.querySelector('.composed-rules')?.textContent ?? '';
     expect(text).toContain('Included');
-    expect(text).toContain('Branch: Capillary malformation (ISSVA, descendant-of, depth 1)');
+    expect(text).toContain('Branch: Capillary malformation (ISSVA, descendant of, depth 1)');
     expect(text).toContain('Ontology: ISSVA ∩ Value constraint (v1.0.0)');
     expect(text).toContain('Excluded');
     expect(text).toContain('Term: Nevus simplex (ISSVA)');
