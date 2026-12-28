@@ -102,6 +102,8 @@
                           [(ngModel)]="draft().minItems"
                           name="minItems"
                           data-setting="minItems"
+                          [attr.aria-invalid]="!!boundsError()"
+                          [attr.aria-describedby]="boundsError() ? 'element-bounds-error-' + node().id : null"
                           (ngModelChange)="applyPlacement('minItems')"
                       /></label>
                       <label
@@ -117,10 +119,21 @@
                           [(ngModel)]="draft().maxItems"
                           name="maxItems"
                           data-setting="maxItems"
+                          [attr.aria-invalid]="!!boundsError()"
+                          [attr.aria-describedby]="boundsError() ? 'element-bounds-error-' + node().id : null"
                           (ngModelChange)="applyPlacement('maxItems')"
                       /></label>
                     </div>
                   </div>
+                  @if (boundsError()) {
+                    <p
+                      role="alert"
+                      class="ced-field-error configuration-bounds-error"
+                      [id]="'element-bounds-error-' + node().id"
+                    >
+                      {{ boundsError() }}
+                    </p>
+                  }
                 </div>
                 <div class="configuration-property" data-setting="propertyIri">
                   <span class="default-label">{{ 'settings.propertyIri' | translate }}</span>

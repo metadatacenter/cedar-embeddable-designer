@@ -66,11 +66,18 @@ export class ElementCardComponent {
             issue.tab === this.activeTab &&
             issue.setting !== 'name' &&
             issue.setting !== 'key' &&
+            issue.setting !== 'placement' &&
             issue.setting !== 'annotations' &&
             issue.setting !== 'language',
         )?.message ?? null
     );
   }
+  /** Why the bounds are refused, said under the two boxes that hold them. */
+  readonly boundsError = computed(
+    () =>
+      this.service.displayedIssues().find((issue) => issue.nodeId === this.node().id && issue.setting === 'placement')
+        ?.message ?? null,
+  );
   /** Why the element cannot be saved, said on its card while the settings that would say it are closed. */
   reasons(): string[] {
     return this.expanded

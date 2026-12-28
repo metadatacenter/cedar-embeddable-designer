@@ -99,7 +99,7 @@
                 }
               </div>
               @if (offersAllowMultiple || offersBounds) {
-                <fieldset [attr.aria-invalid]="boundsInvalid" class="configuration-occurrences">
+                <fieldset [attr.aria-invalid]="!!boundsError" class="configuration-occurrences">
                   @if (offersAllowMultiple) {
                     <label class="check configuration-multiple"
                       ><input
@@ -121,6 +121,7 @@
                           type="number"
                           name="min"
                           data-setting="minItems"
+                          [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"
                           [disabled]="!multiple || minimumHeld"
@@ -136,6 +137,7 @@
                           type="number"
                           name="max"
                           data-setting="maxItems"
+                          [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"
                           [disabled]="!multiple"
@@ -146,6 +148,15 @@
                     </div>
                   }
                 </fieldset>
+                @if (boundsError) {
+                  <p
+                    role="alert"
+                    class="ced-field-error configuration-bounds-error"
+                    [id]="'field-bounds-error-' + field.id"
+                  >
+                    {{ boundsError }}
+                  </p>
+                }
               }
             </div>
             @if (dynamic) {

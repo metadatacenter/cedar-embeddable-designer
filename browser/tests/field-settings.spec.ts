@@ -27,6 +27,49 @@ test('authors occurrence limits and rejects an inverted range', async ({ page })
   await expect.poll(async () => ((await currentTemplate(page)).properties as any).Title.minItems).toBe(8);
 });
 
+test('a refused minimum says so under the bounds, for a field and for an element', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  const designer = await openDesigner(page);
+  await applyPreset(page, 'modular');
+  await addElementFixture(page, designer);
+  const field = await openSettings(page.locator('#field-card-1'), 'Configuration');
+  const card = designer.locator('app-element-card').first();
+  await card.getByRole('button', { name: 'Expand element settings', exact: true }).click();
+  const element = card.getByRole('tabpanel', { name: 'Configuration', exact: true });
+  for (const panel of [field, element]) {
+    const minimum = panel.getByLabel('Minimum', { exact: true });
+    const key = panel.getByLabel('Key', { exact: true });
+    const allow = panel.getByRole('checkbox', { name: 'Allow multiple', exact: true });
+    if (!(await allow.isChecked())) await allow.check();
+    await panel.getByLabel('Maximum', { exact: true }).fill('5');
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+    await expect(minimum).not.toHaveAttribute('aria-describedby');
+    await minimum.fill('8');
+    const message = panel.getByRole('alert');
+    await expect(message).toHaveCount(1);
+    await expect(message).toContainText('the minimum cannot be greater than the maximum');
+    await expect(minimum).toHaveAccessibleDescription(/the minimum cannot be greater than the maximum/);
+    const box = async (item: typeof message) => (await item.boundingBox())!;
+    const [said, bounds, property] = [
+      await box(message),
+      await box(minimum),
+      await box(panel.getByText('Property IRI', { exact: true })),
+    ];
+    // It starts where the boxes do, close under them, and the key keeps its place beside them.
+    const inset = await message.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return parseFloat(style.borderInlineStartWidth) + parseFloat(style.paddingInlineStart);
+    });
+    expect(Math.abs(said.x + inset - bounds.x)).toBeLessThanOrEqual(1);
+    expect(said.y).toBeGreaterThanOrEqual(bounds.y + bounds.height);
+    expect(said.y - (bounds.y + bounds.height)).toBeLessThanOrEqual(12);
+    expect(said.y + said.height).toBeLessThanOrEqual(property.y);
+    expect((await box(key)).y).toBeCloseTo(bounds.y, 0);
+    await panel.getByLabel('Maximum', { exact: true }).fill('10');
+    await expect(panel.getByRole('alert')).toHaveCount(0);
+  }
+});
+
 test('Configuration sets the display name and a wider description, the requirement beside Hidden, the key beside the bounds below Allow multiple, and the property IRI last', async ({
   page,
 }) => {

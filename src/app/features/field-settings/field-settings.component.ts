@@ -172,11 +172,12 @@ export class FieldSettingsComponent implements OnChanges {
   get shownDescription(): string {
     return fieldDisplayDescription(this.field);
   }
-  /** Whether the bounds are refused, which marks the row that holds them. */
-  get boundsInvalid(): boolean {
-    return this.service
-      .visibleIssues()
-      .some((issue) => issue.nodeId === this.field.id && issue.setting === 'occurrences');
+  /** Why the bounds are refused, said under the two boxes that hold them. */
+  get boundsError(): string | null {
+    if (!this.offersBounds) return null;
+    return this.messageOf(
+      this.service.visibleIssues().filter((issue) => issue.nodeId === this.field.id && issue.setting === 'occurrences'),
+    );
   }
   get dynamic(): boolean {
     return descriptorOf(this.field.type).deployment !== 'static';
@@ -337,24 +338,27 @@ export class FieldSettingsComponent implements OnChanges {
         ];
   }
   get error(): string | null {
-    const message =
-      this.service
-        .visibleIssues()
-        .filter(
-          (issue) =>
-            issue.nodeId === this.field.id &&
-            issue.setting !== 'name' &&
-            issue.setting !== 'key' &&
-            !issue.setting.startsWith('duration.') &&
-            issue.setting !== 'defaultValue' &&
-            issue.setting !== 'language' &&
-            issue.setting !== 'controlledTerms' &&
-            issue.setting !== 'content' &&
-            !issue.setting.startsWith('option-') &&
-            issue.tab === this.selectedTab,
-        )
-        .map((issue) => issue.message)
-        .join(' ') || null;
+    return this.messageOf(
+      this.service.visibleIssues().filter(
+        (issue) =>
+          issue.nodeId === this.field.id &&
+          issue.setting !== 'name' &&
+          issue.setting !== 'key' &&
+          // The bounds say what is wrong beside their own boxes, where the panel offers those.
+          !(issue.setting === 'occurrences' && this.offersBounds) &&
+          !issue.setting.startsWith('duration.') &&
+          issue.setting !== 'defaultValue' &&
+          issue.setting !== 'language' &&
+          issue.setting !== 'controlledTerms' &&
+          issue.setting !== 'content' &&
+          !issue.setting.startsWith('option-') &&
+          issue.tab === this.selectedTab,
+      ),
+    );
+  }
+  /** The issues as one message, without the field's name, since the message stands on that field's own card. */
+  private messageOf(issues: readonly { message: string }[]): string | null {
+    const message = issues.map((issue) => issue.message).join(' ') || null;
     const prefix = this.i18n.t('errors.namedField', {
       name: isBlank(this.field.name) ? this.i18n.t('common.anUnnamedField') : this.field.name,
       message: '',
