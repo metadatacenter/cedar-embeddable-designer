@@ -81,9 +81,14 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2026-12-27, the message about a field's or element's bounds stands under their two boxes. The standalone
 // bundle goes from 2,194,196 to 2,195,264 raw bytes (542,795 gzip-9) and the host-font bundle to 2,072,624
 // (450,414 gzip-9). Both raw ceilings and Angular's budgets rise by 4,000 bytes.
+// 2026-12-28: UI/a11y fixes across 21ed1a0 and bef7cd9 (scroll reveal, host finding mapping,
+// prefLabel sync, element mode copy, VC detach default, composed labels, focus and preferences wrap)
+// take the standalone bundle to 2,199,991 raw bytes (543,826 gzip-9), host-fonts to 2,077,351
+// (451,510 gzip-9), and the standalone application to 2,204,025 (25 bytes over 2,204,000). Both raw
+// ceilings and Angular's budgets rise by 8,000 bytes, preserving ~7 KB of raw headroom.
 const LIMITS = {
-  [OUT]: { raw: 2_199_000, gzip: 547_000 },
-  [HOST_FONTS_OUT]: { raw: 2_077_000, gzip: 454_000 },
+  [OUT]: { raw: 2_207_000, gzip: 547_000 },
+  [HOST_FONTS_OUT]: { raw: 2_085_000, gzip: 454_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;
