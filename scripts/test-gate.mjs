@@ -15,8 +15,12 @@ if (!Number.isInteger(budget) || budget < 1 || budget > 16) {
   throw new Error('CEDAR_TEST_WORKERS must be an integer between 1 and 16');
 }
 const mode = process.argv[2] ?? 'full';
-if (!['full', 'prepare'].includes(mode)) throw new Error(`Unknown gate: ${mode}`);
+if (!['full', 'prepare', 'prebuilt', 'prepare:prebuilt'].includes(mode)) throw new Error(`Unknown gate: ${mode}`);
 const visualWeight = budget >= 6 ? 2 : 1;
+const buildWeight = Math.min(2, budget);
+const checkNames = ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'];
+const prebuilt = mode === 'prebuilt' || mode === 'prepare:prebuilt';
+const prepareOnly = mode === 'prepare' || mode === 'prepare:prebuilt';
 const stages = [
   // Unit tests run with coverage, and angular.json holds the floor they must clear.
   { name: 'unit', script: 'test:unit:ci', weight: Math.max(1, budget - 3) },
@@ -26,20 +30,24 @@ const stages = [
   { name: 'boundaries', script: 'test:boundaries' },
   { name: 'packaging', script: 'test:packaging' },
   { name: 'conformance', script: 'test:conformance' },
-  {
-    name: 'dist',
-    script: 'dist',
-    weight: budget,
-    after: ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'],
-  },
+  ...(prebuilt
+    ? []
+    : [
+        {
+          name: 'dist',
+          script: 'dist',
+          weight: buildWeight,
+          after: checkNames,
+        },
+      ]),
   // The standalone application holds its own size budget, which no other stage builds against.
-  { name: 'app', script: 'build:app', weight: budget, after: ['dist'] },
-  { name: 'visual', script: 'test:visual', weight: visualWeight, after: ['dist', 'app'] },
+  { name: 'app', script: 'build:app', weight: buildWeight, after: prebuilt ? checkNames : ['dist'] },
+  { name: 'visual', script: 'test:visual', weight: visualWeight, after: prebuilt ? ['app'] : ['dist', 'app'] },
   {
     name: 'browser',
     script: 'test:browser:prebuilt',
     weight: budget,
-    after: ['dist', 'app', 'visual'],
+    after: prebuilt ? ['app', 'visual'] : ['dist', 'app', 'visual'],
   },
 ];
 const cache = process.env.CEDAR_STAGE_CACHE_MODULE
@@ -47,7 +55,7 @@ const cache = process.env.CEDAR_STAGE_CACHE_MODULE
   : { reuse: () => false, save: () => {} };
 // Train preparation retains every non-browser check; browser and visual jobs consume
 // these built bytes separately and must all pass before the train publishes them.
-const pending = stages.filter((stage) => mode === 'full' || !['browser', 'visual'].includes(stage.name));
+const pending = stages.filter((stage) => !prepareOnly || !['browser', 'visual'].includes(stage.name));
 const eligible = new Map();
 const running = new Map();
 const passed = new Set();

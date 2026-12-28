@@ -315,3 +315,27 @@ test('a reused pixel result still releases the browser stage with the full budge
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('prebuilt mode skips dist and still verifies checks, app, visual and browser in order', () => {
+  const { result, events } = gate(8, '', {}, 1, 'prebuilt');
+  assert.equal(result.status, 0, result.stderr);
+  const finished = events.filter((e) => e.event === 'end').map((e) => e.script);
+  assert.ok(!finished.includes('dist'));
+  assert.equal(finished.length, 10);
+  const startOf = (script) => events.findIndex((e) => e.event === 'start' && e.script === script);
+  const endOf = (script) => events.findIndex((e) => e.event === 'end' && e.script === script);
+  assert.ok(endOf('test:unit:ci') < startOf('build:app'));
+  assert.ok(endOf('build:app') < startOf('test:visual'));
+  assert.ok(endOf('test:visual') < startOf('test:browser:prebuilt'));
+});
+
+test('prepare:prebuilt skips dist, browser, and visual while keeping checks and app', () => {
+  const { result, events } = gate(8, '', {}, 1, 'prepare:prebuilt');
+  assert.equal(result.status, 0, result.stderr);
+  const finished = events.filter((e) => e.event === 'end').map((e) => e.script);
+  assert.ok(!finished.includes('dist'));
+  assert.ok(!finished.includes('test:visual'));
+  assert.ok(!finished.includes('test:browser:prebuilt'));
+  assert.ok(finished.includes('build:app'));
+  assert.equal(finished.length, 8);
+});
