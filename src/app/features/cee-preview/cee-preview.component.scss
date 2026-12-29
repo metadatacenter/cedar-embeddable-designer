@@ -94,3 +94,11 @@
     font-size: var(--cedar-font-size);
   }
 }
+
+@media (max-height: 360px) {
+  .cee-preview,
+  .cee-preview__mount {
+    height: auto;
+    overflow: visible;
+  }
+}

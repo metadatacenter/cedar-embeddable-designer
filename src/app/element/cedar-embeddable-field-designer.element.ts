@@ -156,7 +156,7 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
               class="panel-toggle"
               (click)="service.showPreview.set(!service.showPreview())"
               [attr.aria-expanded]="service.showPreview()"
-              aria-controls="ced-field-preview"
+              [attr.aria-controls]="service.showPreview() ? 'ced-field-preview' : null"
               [attr.aria-label]="(service.showPreview() ? 'app.preview.close' : 'app.preview.open') | translate"
               [title]="(service.showPreview() ? 'app.preview.closeTitle' : 'app.preview.openTitle') | translate"
             >

@@ -277,3 +277,19 @@ it('matches CED contract: non-throwing artifact setter and artifactChange on rea
   expect(received).toHaveLength(1);
   expect(received[0]).toEqual(published);
 });
+
+it('sets aria-controls on the standalone field preview toggle only while preview is mounted', () => {
+  const { fixture, service } = create('text');
+  const root = (fixture.nativeElement as HTMLElement).shadowRoot ?? (fixture.nativeElement as HTMLElement);
+  const toggle = root.querySelector<HTMLButtonElement>('.panel-toggle')!;
+
+  service.showPreview.set(false);
+  fixture.detectChanges();
+  expect(toggle.getAttribute('aria-controls')).toBeNull();
+  expect(root.querySelector('#ced-field-preview')).toBeNull();
+
+  service.showPreview.set(true);
+  fixture.detectChanges();
+  expect(toggle.getAttribute('aria-controls')).toBe('ced-field-preview');
+  expect(root.querySelector('#ced-field-preview')).not.toBeNull();
+});

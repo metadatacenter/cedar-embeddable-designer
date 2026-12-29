@@ -586,3 +586,16 @@
 .overview-panel__resize:focus-visible {
   @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }
+
+@media (max-height: 360px) {
+  .app-header {
+    position: static;
+  }
+  .preview-only .designer-scroll {
+    height: 0;
+    overflow: hidden;
+  }
+  .preview-only .preview-panel {
+    position: static;
+  }
+}

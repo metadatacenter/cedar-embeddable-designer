@@ -477,5 +477,31 @@ describe('CedarEmbeddableDesignerElementComponent', () => {
       expect(first.componentInstance.service.libraries().map((lib) => lib.name)).toEqual(['First Only']);
       expect(second.componentInstance.service.libraries()).toEqual([]);
     });
+
+    it('sets aria-controls on overview and preview toggles only while their panels are mounted', () => {
+      const fixture = create();
+      const root = (fixture.nativeElement as HTMLElement).shadowRoot ?? (fixture.nativeElement as HTMLElement);
+      const overviewBtn = root.querySelector<HTMLButtonElement>('.overview-toggle')!;
+      const previewBtn = root.querySelector<HTMLButtonElement>('.preview-toggle')!;
+
+      service.showPreview.set(false);
+      fixture.detectChanges();
+      if (overviewBtn.getAttribute('aria-expanded') === 'true') {
+        overviewBtn.click();
+        fixture.detectChanges();
+      }
+
+      expect(overviewBtn.getAttribute('aria-controls')).toBeNull();
+      expect(previewBtn.getAttribute('aria-controls')).toBeNull();
+
+      overviewBtn.click();
+      previewBtn.click();
+      fixture.detectChanges();
+
+      expect(overviewBtn.getAttribute('aria-controls')).toBe('ced-overview');
+      expect(root.querySelector('#ced-overview')).not.toBeNull();
+      expect(previewBtn.getAttribute('aria-controls')).toBe('ced-preview');
+      expect(root.querySelector('#ced-preview')).not.toBeNull();
+    });
   });
 });
