@@ -15,6 +15,9 @@ import { ModalSurfaceDirective } from '../../../shared/modal-surface.directive';
   templateUrl: './preferences.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./preferences.component.scss'],
+  host: {
+    '(click)': 'onHostClick($event)',
+  },
 })
 export class PreferencesModalComponent {
   readonly service = inject(TemplateService);
@@ -35,6 +38,12 @@ export class PreferencesModalComponent {
 
   /** Said when the dialog closes, so the user menu's button, which opened it, can take focus back. */
   readonly closed = output<void>();
+
+  onHostClick(event: MouseEvent) {
+    if (event.target instanceof Element && event.target.classList.contains('cedar-modal-backdrop')) {
+      this.close();
+    }
+  }
 
   close() {
     this.service.showPreferencesModal.set(false);

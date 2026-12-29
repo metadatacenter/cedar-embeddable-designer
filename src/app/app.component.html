@@ -54,8 +54,7 @@
       </div>
 
       <div class="app-header__actions">
-        <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape and focus leaving from the menu buttons inside it -->
-        <div class="user-menu-container" (keydown)="onUserMenuKeydown($event)" (focusout)="onUserMenuFocusout($event)">
+        <div class="user-menu-container" (focusout)="onUserMenuFocusout($event)">
           <button
             #userMenuTrigger
             type="button"

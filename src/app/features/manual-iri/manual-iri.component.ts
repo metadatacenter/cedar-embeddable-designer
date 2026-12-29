@@ -10,9 +10,11 @@ let nextManualIriId = 0;
 @Component({
   selector: 'app-manual-iri',
   imports: [FormsModule, TranslatePipe],
+  host: {
+    '(keydown.escape)': 'cancelled.emit(); $event.stopPropagation()',
+  },
   template: `
-    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape from the input inside it -->
-    <div class="entry" (keydown.escape)="cancelled.emit(); $event.stopPropagation()">
+    <div class="entry">
       <label
         >{{ 'manualIri.label' | translate }}
         <input

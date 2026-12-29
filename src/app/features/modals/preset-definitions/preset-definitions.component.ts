@@ -15,6 +15,9 @@ import { ModalSurfaceDirective } from '../../../shared/modal-surface.directive';
   templateUrl: './preset-definitions.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./preset-definitions.component.scss'],
+  host: {
+    '(click)': 'onHostClick($event)',
+  },
 })
 export class PresetDefinitionsModalComponent {
   readonly service = inject(TemplateService);
@@ -53,6 +56,12 @@ export class PresetDefinitionsModalComponent {
 
   /** Said when the dialog closes, so the user menu's button, which opened it, can take focus back. */
   readonly closed = output<void>();
+
+  onHostClick(event: MouseEvent) {
+    if (event.target instanceof Element && event.target.classList.contains('cedar-modal-backdrop')) {
+      this.close();
+    }
+  }
 
   close() {
     this.service.showPresetDefinitionsModal.set(false);

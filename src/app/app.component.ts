@@ -214,6 +214,7 @@ export class AppComponent {
   }
 
   /** Escape closes the user menu and gives focus back to the button that opened it. */
+  @HostListener('keydown', ['$event'])
   onUserMenuKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || event.defaultPrevented || !this.service.showUserMenu()) return;
     event.preventDefault();
