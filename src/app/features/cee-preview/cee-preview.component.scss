@@ -1,3 +1,4 @@
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 /*
   `overflow: hidden` keeps the panel a panel: the form inside is as tall as the
@@ -95,7 +96,7 @@
   }
 }
 
-@media (max-height: 360px) {
+@media (max-height: #{patterns.$short-viewport-height}) {
   .cee-preview,
   .cee-preview__mount {
     height: auto;

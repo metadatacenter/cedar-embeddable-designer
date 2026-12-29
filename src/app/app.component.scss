@@ -587,7 +587,7 @@
   @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
 }
 
-@media (max-height: 360px) {
+@media (max-height: #{patterns.$short-viewport-height}) {
   .app-header {
     position: static;
   }
