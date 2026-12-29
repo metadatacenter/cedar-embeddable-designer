@@ -88,7 +88,7 @@
                       />
                       {{ 'settings.allowMultiple' | translate }}</label
                     >
-                    <div class="configuration-bounds">
+                    <div class="configuration-bounds" data-setting="placement">
                       <label
                         >{{ 'fieldSettings.occurrences.min' | translate }}
                         <input
@@ -102,6 +102,8 @@
                           [(ngModel)]="draft().minItems"
                           name="minItems"
                           data-setting="minItems"
+                          [attr.aria-invalid]="!!boundsError()"
+                          [attr.aria-describedby]="boundsError() ? 'element-bounds-error-' + node().id : null"
                           (ngModelChange)="applyPlacement('minItems')"
                       /></label>
                       <label
@@ -117,10 +119,21 @@
                           [(ngModel)]="draft().maxItems"
                           name="maxItems"
                           data-setting="maxItems"
+                          [attr.aria-invalid]="!!boundsError()"
+                          [attr.aria-describedby]="boundsError() ? 'element-bounds-error-' + node().id : null"
                           (ngModelChange)="applyPlacement('maxItems')"
                       /></label>
                     </div>
                   </div>
+                  @if (boundsError()) {
+                    <p
+                      role="alert"
+                      class="ced-field-error configuration-bounds-error"
+                      [id]="'element-bounds-error-' + node().id"
+                    >
+                      {{ boundsError() }}
+                    </p>
+                  }
                 </div>
                 <div class="configuration-property" data-setting="propertyIri">
                   <span class="default-label">{{ 'settings.propertyIri' | translate }}</span>
@@ -159,6 +172,7 @@
                       autocomplete="off"
                       [id]="'element-identifier-' + node().id"
                       name="schemaIdentifier"
+                      data-setting="identifier"
                       [ngModel]="node().definition.schemaIdentifier"
                       (ngModelChange)="
                         service.updateContainerDefinition(node().definition.id, { schemaIdentifier: $event })
@@ -210,11 +224,14 @@
           }
         </div>
       }
-      @if (error() && activeTab !== 'Element metadata') {
+      @if (error()) {
         <p role="alert">{{ error() }}</p>
       }
     }
   </div>
+  @for (reason of reasons(); track reason) {
+    <p class="settings-reason">{{ reason }}</p>
+  }
   <button
     type="button"
     class="settings-toggle"

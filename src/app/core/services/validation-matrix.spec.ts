@@ -150,7 +150,7 @@ describe('interacting imported defects', () => {
       {
         ...field('text'),
         textConstraints: { minLength: 3, maxLength: 1, regex: null },
-        annotations: [{ name: 'source', kind: 'iri', value: 'relative' }],
+        annotations: [{ name: 'urn:source', kind: 'iri', value: 'relative' }],
       },
     ]);
     expect(
@@ -176,7 +176,7 @@ describe('interacting imported defects', () => {
       {
         ...field('link'),
         defaultValue: { kind: 'iri', iri: 'relative', label: null },
-        annotations: [{ name: 'source', kind: 'iri', value: 'relative' }],
+        annotations: [{ name: 'urn:source', kind: 'iri', value: 'relative' }],
       },
     ]);
     expect(
@@ -386,7 +386,7 @@ describe('deep container and field defects stay independent', () => {
                 header: null,
                 footer: null,
                 instanceType: null,
-                annotations: [{ name: 'source', kind: 'iri', value: 'https://' }],
+                annotations: [{ name: 'urn:source', kind: 'iri', value: 'https://' }],
               },
             });
           }

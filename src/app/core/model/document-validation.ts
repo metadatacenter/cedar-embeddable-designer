@@ -26,6 +26,17 @@ function issueLabel(node: ChildNode): string {
   return node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node);
 }
 
+/**
+ * Why a key two children share is refused. A new child takes its key from its name, so when the two
+ * also share a name the name is what the author sees and can change.
+ */
+export function repeatedKeyMessage(parent: ContainerDraft, node: ChildNode, key: string, t: Translate): string {
+  const named = (child: ChildNode) => issueLabel(child).trim() === key;
+  return named(node) && parent.children.some((child) => child.id !== node.id && named(child))
+    ? t('validation.key.duplicateName', { name: key })
+    : t('validation.key.duplicate');
+}
+
 /** Names are required independently of the generated property key used by a draft. */
 export function artifactNameError(
   name: string,
@@ -33,6 +44,17 @@ export function artifactNameError(
   t: Translate = english,
 ): string | null {
   return isBlank(name) ? t(`validation.nameRequired.${kind}`) : null;
+}
+
+/**
+ * What is wrong with one option: it is blank, or it repeats an earlier one. An answer stores the
+ * option's text, so two options of the same text could not be told apart, and CEDAR stores neither.
+ */
+export function optionIssue(options: readonly string[], index: number, t: Translate): string | null {
+  const option = options[index];
+  if (option === undefined) return null;
+  if (isBlank(option)) return t('validation.optionName', { number: index + 1 });
+  return options.indexOf(option) < index ? t('validation.optionRepeated', { option }) : null;
 }
 
 /**
@@ -259,7 +281,7 @@ function inspectDocumentDual(
       const key = keys[index];
       const keyError =
         childKeyError(key, node.kind === 'field' && fieldView(node).type === 'attributeValue', t, container.kind) ??
-        ((keyCounts.get(key) ?? 0) > 1 ? t('validation.key.duplicate') : null);
+        ((keyCounts.get(key) ?? 0) > 1 ? repeatedKeyMessage(container, node, key, t) : null);
       if (keyError)
         add(
           node.id,
@@ -321,18 +343,10 @@ function inspectDocumentDual(
       if (nameError) add(node.id, t('validation.unnamed.field'), nodePath, 'name', nameError, 'Display', 'model');
       pending(node.id, issueLabel(node), nodePath, field.name);
       if (allowsOptions(field.type)) {
-        field.options.forEach((option, index) => {
-          if (isBlank(option))
-            add(
-              node.id,
-              issueLabel(node),
-              nodePath,
-              `option-${index}`,
-              t('validation.optionName', { number: index + 1 }),
-              'Constraints',
-              'model',
-              field.name,
-            );
+        field.options.forEach((_, index) => {
+          const message = optionIssue(field.options, index, t);
+          if (message)
+            add(node.id, issueLabel(node), nodePath, `option-${index}`, message, 'Constraints', 'model', field.name);
         });
       }
       for (const issue of fieldValidationIssues(field, t, node.definition))

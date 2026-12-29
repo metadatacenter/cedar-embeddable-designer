@@ -10,7 +10,9 @@ for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 1000 });
     const designer = await openDesigner(page);
     const root = designer.locator('app-container-editor').first();
-    const rootSettings = root.locator(':scope > .template-header-card > app-container-settings');
+    const rootSettings = root.locator(
+      ':scope > .template-header-card > .template-header-card__content > app-container-settings',
+    );
     await rootSettings.getByRole('button', { name: 'Expand template settings' }).click();
     const language = rootSettings.getByRole('combobox', { name: 'Language', exact: true });
     await expect(language).toHaveValue('');

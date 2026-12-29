@@ -55,6 +55,7 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
+import { holdYamlRules, restoreYamlRules, takeRefusedRules, withHeldRules } from './refused-rules';
 
 /**
  * Whether a YAML document is the compact form, which is the form to refuse.
@@ -95,7 +96,9 @@ export function readTemplate(source: string | object): Template {
     throw new LocalizedError(message('errors.yaml.compactTemplate'));
   }
 
-  const template = YamlTemplateReader.getStrict().readFromString(trimmed).template;
+  const document = YamlSourcePolicy.parse(trimmed);
+  const held = holdYamlRules(document);
+  const template = restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held);
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -300,6 +303,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
         : {}),
       atId: field.at_id?.getValue() ?? undefined,
       propertyIri: dynamic.iri ?? undefined,
+      ...(paletteTypeOf(field) === 'attributeValue' && dynamic.iri ? { legacyGroupMapping: true } : {}),
       controlledTermConstraints: controlledTermConstraintsOf(field),
       ...bindingOf(field),
     });
@@ -371,9 +375,14 @@ export function readField(source: string): Field {
     throw new LocalizedError(message('errors.yaml.compactField'));
   }
   const reader = YamlTemplateFieldReader.getStrict();
-  const parsed = reader.readFromString(text);
+  const document = YamlSourcePolicy.parse(text);
+  const held = holdYamlRules(document);
+  const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field;
+  const field = restoreYamlRules(
+    reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field,
+    held,
+  );
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
   const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build().withChild(field, deployment);
   return toDesignerTemplate(container).fields[0];
@@ -446,18 +455,20 @@ export function readContainer(source: string | object): ContainerDraft {
   const document = YamlSourcePolicy.parse(text);
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
-  const model =
+  const held = holdYamlRules(document);
+  const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
+  const model = restoreYamlRules<Template | TemplateElement>(read, held);
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
 
 /**
- * Numeric, temporal and duration readers validate defaults against their constraints while
- * reading, and every reader refuses a default IRI it cannot hold. Authoring must
+ * Numeric, temporal, duration and choice readers validate defaults against their constraints
+ * while reading, and every reader refuses a default IRI it cannot hold. Authoring must
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
  * never change the caller's object or its rules.
@@ -481,6 +492,8 @@ const IRI_INPUT_TYPES = new Set([
 function deferredDefault(source: JsonNode): DeferredDefault | undefined {
   const type = (source['_ui'] as JsonNode | undefined)?.['inputType'];
   const value = (source['_valueConstraints'] as JsonNode | undefined)?.['defaultValue'];
+  // `takeRefusedRules` answers for a choice, and its reader refuses a default that is no text.
+  if (type === 'radio' || type === 'checkbox' || type === 'list') return undefined;
   if (typeof value === 'string' && (type === 'temporal' || (type === 'duration' && value !== ''))) return value;
   if (type === 'numeric' && (typeof value === 'number' || typeof value === 'string' || ExactDecimal.isExact(value))) {
     try {
@@ -533,6 +546,7 @@ function isControlledTermField(field: TemplateField): field is ControlledTermFie
 function withoutCheckedDefaults(source: JsonNode): JsonNode {
   const copy = JsonSourcePolicy.clone(source);
   const visit = (node: JsonNode) => {
+    takeRefusedRules(node);
     if (deferredDefault(node) !== undefined) delete (node['_valueConstraints'] as JsonNode)['defaultValue'];
     const properties = node['properties'] as JsonNode | undefined;
     for (const value of Object.values(properties ?? {}))
@@ -563,6 +577,11 @@ function restoreDeclaredDefaults(
       }
     }
   } else {
+    const constraints = definition['_valueConstraints'] as JsonNode | undefined;
+    model = withHeldRules(
+      model,
+      takeRefusedRules({ ...definition, ...(constraints && { _valueConstraints: { ...constraints } }) }),
+    );
     const value = deferredDefault(definition);
     if (model.cedarFieldType === CedarFieldType.NUMERIC && (typeof value === 'number' || typeof value === 'string')) {
       const field = model as NumericField;

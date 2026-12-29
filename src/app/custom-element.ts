@@ -16,7 +16,7 @@ type CustomElementRegistryLike = Pick<CustomElementRegistry, 'define' | 'get'>;
 /**
  * Resolve the page's CSP nonce for `<style>` tags installed by standalone bundles.
  *
- * Matches CEE and CETP: checks `ngCspNonce` on `<body>` or any descendant, then
+ * Matches CEE and CEVCD: checks `ngCspNonce` on `<body>` or any descendant, then
  * `<meta name="csp-nonce">`, then the `<script>` element that loaded the bundle.
  */
 export function resolveCspNonce(
@@ -120,6 +120,7 @@ export function createDesignerCustomElement<T>(base: NgElementConstructor<T>): C
     {
       loadArtifact: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CED_CUSTOM_ELEMENT_NAME, 'newArtifact'),
+      focusName: () => undefined,
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,
@@ -140,6 +141,7 @@ export function createFieldDesignerCustomElement<T>(base: NgElementConstructor<T
     {
       loadArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'loadArtifact'),
       newArtifact: () => requireConnected(CEFD_CUSTOM_ELEMENT_NAME, 'newArtifact'),
+      focusName: () => undefined,
       revealValidationFinding: () => false,
       validate: emptyValidationReport,
       validateArtifact: staticValidateArtifact,

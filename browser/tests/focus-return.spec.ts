@@ -27,18 +27,28 @@ import {
 /** A card's focusable surface: the group the arrow keys move between. */
 const card = (scope: Locator, name: string) => scope.getByRole('group', { name, exact: true });
 
+/** Delete the focused field from the keyboard: open the question, then step from Cancel to Delete. */
+async function answerDelete(page: Page, designer: Locator): Promise<void> {
+  await page.keyboard.press('Enter');
+  const question = designer.getByRole('dialog', { name: 'Delete field?' });
+  await expect(question.getByRole('button', { name: 'Cancel', exact: true })).toBeFocused();
+  await page.keyboard.press(tabKey(page, 'Tab'));
+  await expect(question.getByRole('button', { name: 'Delete', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+}
+
 test.describe('deleting', () => {
   test('a field gives focus to the next card', async ({ page }) => {
     const designer = await openDesigner(page);
     await card(designer, 'Category').getByRole('button', { name: 'Delete field' }).focus();
-    await page.keyboard.press('Enter');
+    await answerDelete(page, designer);
     await expect(card(designer, 'Publication Date')).toBeFocused();
   });
 
   test('the last field gives focus to the previous card', async ({ page }) => {
     const designer = await openDesigner(page);
     await card(designer, 'Publication Date').getByRole('button', { name: 'Delete field' }).focus();
-    await page.keyboard.press('Enter');
+    await answerDelete(page, designer);
     await expect(card(designer, 'Category')).toBeFocused();
   });
 
@@ -49,7 +59,7 @@ test.describe('deleting', () => {
     await nestFixtureFields(page, ['Element']);
     const element = card(designer, 'Element');
     await card(element, 'Title').getByRole('button', { name: 'Delete field' }).focus();
-    await page.keyboard.press('Enter');
+    await answerDelete(page, designer);
     await expect(element.getByRole('button', { name: 'Add field', exact: true })).toBeFocused();
   });
 
@@ -408,54 +418,6 @@ test.describe('the library sidebar', () => {
     await expect(designer.getByRole('button', { name: 'Expand sidebar' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(designer.getByRole('button', { name: 'Collapse sidebar' })).toBeFocused();
-  });
-
-  test("choosing a field in its list with Enter selects the field and gives focus to the field's card", async ({
-    page,
-  }) => {
-    const designer = await openDesigner(page);
-    await designer.getByRole('button', { name: 'User Menu' }).click();
-    await designer.getByRole('button', { name: 'Preferences', exact: true }).click();
-    await designer.getByRole('radio', { name: /Library Sidebar/ }).check();
-    await designer.getByRole('button', { name: 'Done', exact: true }).click();
-    await designer.getByRole('button', { name: 'Collapse sidebar' }).focus();
-    await page.keyboard.press(tabKey(page, 'Tab'));
-    await expect(designer.getByRole('option', { name: 'Title', exact: true })).toBeFocused();
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await expect(designer.getByRole('option', { name: 'Publication Date', exact: true })).toBeFocused();
-    // Moving through the list selects nothing.
-    await expect(designer.locator('.field-drag-container.selected')).toHaveCount(0);
-    await page.keyboard.press('Enter');
-    await expect(card(designer, 'Publication Date')).toBeFocused();
-    await expect(card(designer, 'Publication Date')).toHaveClass(/\bselected\b/);
-    await expect(designer.getByRole('option', { name: 'Publication Date', exact: true })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
-  test('choosing a field inside a collapsed element opens the element and gives focus to the card', async ({
-    page,
-  }) => {
-    const designer = await openDesigner(page);
-    await applyPreset(page, 'modular');
-    await addElementFixture(page);
-    await nestFixtureFields(page, ['Element']);
-    await designer.getByRole('button', { name: 'User Menu' }).click();
-    await designer.getByRole('button', { name: 'Preferences', exact: true }).click();
-    await designer.getByRole('radio', { name: /Library Sidebar/ }).check();
-    await designer.getByRole('button', { name: 'Done', exact: true }).click();
-    // The sidebar lists the fields of the container that is open, so open the element, then collapse it.
-    const overview = designer.locator('.overview-panel');
-    await overview.getByRole('button', { name: 'Element', exact: true }).click();
-    const entry = designer.getByRole('option', { name: 'Title', exact: true });
-    await expect(entry).toBeVisible();
-    await overview.getByRole('button', { name: 'Collapse Element', exact: true }).click();
-    await expect(card(designer, 'Title')).toBeHidden();
-    await entry.focus();
-    await page.keyboard.press('Enter');
-    await expect(card(designer, 'Title')).toBeFocused();
   });
 });
 

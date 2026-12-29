@@ -55,7 +55,7 @@ describe('container mutations', () => {
     expect(findContainer(moveChild(root, leaf.id, b.id, 0), b.id)?.children).toHaveLength(2);
     leaf.placement.deploymentName = 'value';
     b.children[0].placement = { ...b.children[0].placement, deploymentName: 'value' };
-    expect(() => moveChild(root, leaf.id, b.id, 0)).toThrow(/property name/);
+    expect(() => moveChild(root, leaf.id, b.id, 0)).toThrow(/already has a field or element with the key “value”/);
     expect(a.children[0]).toBe(leaf);
   });
   it('refuses a move that would leave an attribute-value key reserved in its new container', () => {
@@ -70,7 +70,7 @@ describe('container mutations', () => {
     value.placement = { ...value.placement, deploymentName: 'annotations' };
     a.children.push(value);
     // An element may hold an attribute-value field keyed annotations; a template reserves the name.
-    expect(() => moveChild(root, value.id, root.id, 0)).toThrow(/reserves that property name/);
+    expect(() => moveChild(root, value.id, root.id, 0)).toThrow(/“annotations” is reserved in the destination/);
     expect(findContainer(moveChild(root, value.id, a.id, 0), a.id)?.children[0].id).toBe(value.id);
   });
   it('rejects page breaks inside elements', () => {

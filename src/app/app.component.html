@@ -55,11 +55,7 @@
 
       <div class="app-header__actions">
         <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape and focus leaving from the menu buttons inside it -->
-        <div
-          class="relative user-menu-container"
-          (keydown)="onUserMenuKeydown($event)"
-          (focusout)="onUserMenuFocusout($event)"
-        >
+        <div class="user-menu-container" (keydown)="onUserMenuKeydown($event)" (focusout)="onUserMenuFocusout($event)">
           <button
             #userMenuTrigger
             type="button"
@@ -123,34 +119,41 @@
     <div class="designer-scroll" [ngClass]="getDesignerClasses()" [attr.inert]="phonePreview() ? '' : null">
       <div class="designer-grid" [style.--designer-columns]="getGridTemplateColumns()">
         @if (overviewShown()) {
-          <div class="overview-panel" id="ced-overview" [class.overview-panel--overlay]="narrow()">
-            <div
-              class="overview-panel__resize"
-              role="separator"
-              tabindex="0"
-              [attr.aria-label]="'app.overview.resize' | translate"
-              aria-orientation="vertical"
-              aria-controls="ced-overview"
-              [attr.aria-valuemin]="overviewMinWidth"
-              [attr.aria-valuemax]="overviewMaxWidth()"
-              [attr.aria-valuenow]="overviewWidth()"
-              [attr.aria-valuetext]="'app.overview.widthValue' | translate: { width: overviewWidth() }"
-              [title]="'app.overview.resizeHint' | translate"
-              (pointerdown)="startOverviewResize($event)"
-              (pointermove)="resizeOverview($event)"
-              (pointerup)="endOverviewResize()"
-              (pointercancel)="cancelOverviewResize()"
-              (lostpointercapture)="endOverviewResize()"
-              (keydown)="resizeOverviewWithKeyboard($event)"
-              (click)="stepOverviewWidth($event)"
-            ></div>
+          <div
+            class="overview-panel"
+            id="ced-overview"
+            data-drop-end="outline"
+            [class.overview-panel--overlay]="narrow()"
+          >
+            @if (!narrow() && overviewMaxWidth() > overviewMinWidth) {
+              <div
+                class="overview-panel__resize"
+                role="separator"
+                tabindex="0"
+                [attr.aria-label]="'app.overview.resize' | translate"
+                aria-orientation="vertical"
+                aria-controls="ced-overview"
+                [attr.aria-valuemin]="overviewMinWidth"
+                [attr.aria-valuemax]="overviewMaxWidth()"
+                [attr.aria-valuenow]="overviewWidth()"
+                [attr.aria-valuetext]="'app.overview.widthValue' | translate: { width: overviewWidth() }"
+                [title]="'app.overview.resizeHint' | translate"
+                (pointerdown)="startOverviewResize($event)"
+                (pointermove)="resizeOverview($event)"
+                (pointerup)="endOverviewResize()"
+                (pointercancel)="cancelOverviewResize()"
+                (lostpointercapture)="endOverviewResize()"
+                (keydown)="resizeOverviewWithKeyboard($event)"
+                (click)="stepOverviewWidth($event)"
+              ></div>
+            }
             <div class="overview-panel__card">
               <div class="overview-panel__header">
                 <div class="overview-panel__header-left">
                   <app-icon key="list" size="small"></app-icon>
-                  <h3 class="overview-panel__title">
+                  <h2 class="overview-panel__title">
                     {{ 'app.overview.heading' | translate: { count: service.session.document().children.length } }}
-                  </h3>
+                  </h2>
                 </div>
                 @if (service.hasElements()) {
                   <div class="overview-panel__actions">

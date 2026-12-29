@@ -66,10 +66,35 @@ export class ElementCardComponent {
             issue.tab === this.activeTab &&
             issue.setting !== 'name' &&
             issue.setting !== 'key' &&
+            issue.setting !== 'placement' &&
             issue.setting !== 'annotations' &&
             issue.setting !== 'language',
         )?.message ?? null
     );
+  }
+  /** Why the bounds are refused, said under the two boxes that hold them. */
+  readonly boundsError = computed(
+    () =>
+      this.service.displayedIssues().find((issue) => issue.nodeId === this.node().id && issue.setting === 'placement')
+        ?.message ?? null,
+  );
+  /** Why the element cannot be saved, said on its card while the settings that would say it are closed. */
+  reasons(): string[] {
+    return this.expanded
+      ? []
+      : [
+          ...new Set(
+            this.service
+              .visibleIssues()
+              .filter(
+                (issue) =>
+                  issue.nodeId === this.node().id &&
+                  issue.setting !== 'name' &&
+                  (issue.setting !== 'key' || !this.service.namingUnderway(this.node().id)),
+              )
+              .map((issue) => issue.message),
+          ),
+        ];
   }
   readonly keyDraft = signal<string | null>(null);
   readonly keyError = computed(
@@ -131,9 +156,13 @@ export class ElementCardComponent {
       }
       const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
       const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(issue.setting)}"]`) ?? panel;
-      const control = group?.matches('input, select, textarea, button')
+      const control = group?.matches(
+        'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+      )
         ? group
-        : group?.querySelector<HTMLElement>('input, select, textarea, button');
+        : (group?.querySelector<HTMLElement>(
+            'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+          ) ?? group?.querySelector<HTMLElement>('input, select, textarea, button'));
       control?.focus({ preventScroll: true });
     });
     effect(() => {

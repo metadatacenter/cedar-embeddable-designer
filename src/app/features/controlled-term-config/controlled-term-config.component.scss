@@ -2,7 +2,7 @@
 @use '../../shared/field-error';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 
-// CETP renders the read-only constraint table; CED adds only the editing affordance when editable.
+// The term picker renders the read-only constraint table; CED adds only the editing affordance when editable.
 .constraint-summary {
   display: flex;
   flex-direction: column;
@@ -57,6 +57,11 @@
   min-width: 0;
   @include authoring.compact-control;
   color: var(--cedar-text-muted);
+  text-align: start;
+}
+
+button.empty-constraint {
+  cursor: pointer;
 }
 
 .picker-unavailable {
@@ -67,6 +72,9 @@
 }
 .picker-backdrop {
   @include patterns.dialog-overlay;
+  // The title's size follows the nearest container. Without one here that is the field's card, which
+  // narrows when the preview opens.
+  container-type: inline-size;
 }
 // One height whatever the picker holds, so the dialog does not shrink and grow with each answer.
 // The picker's results take the room the rest leaves. The dialog scrolls only on a screen too short
@@ -75,8 +83,10 @@
   @include patterns.dialog-surface($padding: 0);
   display: flex;
   flex-direction: column;
+  width: 100%;
+  max-width: 896px;
   height: 90vh;
-  max-height: min(64rem, 100%);
+  max-height: min(1024px, 100%);
   overflow: auto;
 }
 .picker-dialog > cedar-embeddable-term-picker {

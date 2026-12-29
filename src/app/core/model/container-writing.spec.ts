@@ -3,11 +3,14 @@
  * metadata, its preview and the view of an element its placement controls read.
  */
 import { describe, expect, it } from 'vitest';
-import { Template, TemplateElement } from 'cedar-model-typescript-library';
+import { IdentifierPolicy, Template, TemplateElement } from 'cedar-model-typescript-library';
 import { LocalizedError } from '../../i18n/messages';
 import { Field } from '../models/types';
+import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import {
   ContainerMetadata,
+  PREVIEW_ELEMENT_KEY,
+  PREVIEW_ELEMENT_PROPERTY_IRI,
   buildContainer,
   containerArtifactMetadata,
   containerPreview,
@@ -89,14 +92,17 @@ describe('container provenance and metadata', () => {
     expect(buildContainer(draft).instanceTypeSpecifications).toEqual(['https://example.org/Study']);
   });
 
-  it('refuses imported annotations that break the annotation rules', () => {
-    const draft = withMetadata(newContainer('template', 'Study'), {
-      annotations: [{ name: ' ', kind: 'literal', value: 'x' }],
-    });
-    expect(() => buildContainer(draft)).toThrow(LocalizedError);
-    expect(() => buildContainer(draft)).toThrow(
-      expect.objectContaining({ text: expect.objectContaining({ key: 'annotations.nameRequired' }) }),
-    );
+  it.each([
+    [' ', 'annotations.nameRequired'],
+    ['note', 'annotations.nameIri'],
+  ])('refuses imported annotations that break the annotation rules, as the name %j does', (name, key) => {
+    for (const kind of ['template', 'element'] as const) {
+      const draft = withMetadata(newContainer(kind, 'Study'), {
+        annotations: [{ name, kind: 'literal', value: 'x' }],
+      });
+      expect(() => buildContainer(draft)).toThrow(LocalizedError);
+      expect(() => buildContainer(draft)).toThrow(expect.objectContaining({ text: expect.objectContaining({ key }) }));
+    }
   });
 
   it("writes an element's labels on the element and not on a template", () => {
@@ -115,6 +121,26 @@ describe('the preview of an element', () => {
     const preview = containerPreview(element);
     expect(preview).toBeInstanceOf(Template);
     expect(preview.at_id?.getValue()).toBe(`${element.identifier}/preview`);
+  });
+
+  it('is a valid template that maps the element to an absolute property IRI and requires the mapping', () => {
+    const element: ContainerDraft = { ...newContainer('element', 'Part'), children: [fieldNode(field())] };
+    const written = templateToJson(containerPreview(element));
+    expect(SchemaArtifactValidator.validate(written, 'template')).toMatchObject({ canSave: true, findings: [] });
+    expect(IdentifierPolicy.isValid(PREVIEW_ELEMENT_PROPERTY_IRI)).toBe(true);
+    const context = (written['properties'] as Record<string, Record<string, unknown>>)['@context'];
+    expect((context['properties'] as Record<string, unknown>)[PREVIEW_ELEMENT_KEY]).toEqual({
+      enum: [PREVIEW_ELEMENT_PROPERTY_IRI],
+    });
+    expect(context['required']).toContain(PREVIEW_ELEMENT_KEY);
+  });
+
+  it('keeps one property IRI for the element through a rename and an edit', () => {
+    const element: ContainerDraft = { ...newContainer('element', 'Part'), children: [fieldNode(field())] };
+    for (const draft of [element, { ...element, name: 'Renamed' }, { ...element, children: [] }])
+      expect(containerPreview(draft).getChildrenInfo().get(PREVIEW_ELEMENT_KEY)).toMatchObject({
+        iri: PREVIEW_ELEMENT_PROPERTY_IRI,
+      });
   });
 });
 

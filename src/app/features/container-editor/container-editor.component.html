@@ -6,184 +6,193 @@
   @if (placementNode() && service.visibleIssuesFor(container().id).length; as count) {
     <span class="validation-badge">{{ 'common.errorBadge' | countKey: count | translate: { count: count } }}</span>
   }
-  <span class="container-type-label" appHeaderToggle (headerToggle)="toggleSettings()">{{
-    (container().kind === 'element' ? 'containerEditor.elementLabel' : 'containerEditor.templateLabel') | translate
-  }}</span>
-  <div class="template-header-card__body" appHeaderToggle (headerToggle)="toggleSettings()">
-    <div class="template-header-card__icon">
-      <app-icon
-        [key]="container().kind === 'element' ? 'artifact-element' : 'artifact-template'"
-        size="large"
-        [style.color]="'var(--cedar-color-primary)'"
-      />
-    </div>
-    <div class="template-header-card__inputs">
-      <div class="template-header-row">
-        <div class="template-field-group flex-1">
-          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
-          <label class="template-field-label">{{ 'containerEditor.name' | translate }}</label>
-          <textarea
-            appWrappingName
-            rows="1"
-            spellcheck="false"
-            autocomplete="off"
-            [appArtifactName]="container().id"
-            [attr.aria-label]="
-              (placementNode()
-                ? 'containerEditor.elementDisplayName'
-                : container().kind === 'element'
-                  ? 'containerEditor.elementName'
-                  : 'containerEditor.templateName'
-              ) | translate
-            "
-            aria-required="true"
-            [attr.aria-invalid]="!!service.nameError(container().id, container().name, container().kind)"
-            [attr.aria-describedby]="
-              service.nameError(container().id, container().name, container().kind)
-                ? 'name-error-' + container().id
-                : null
-            "
-            [ngModel]="shownName()"
-            (ngModelChange)="rename($event)"
-            [disabled]="placementLocked()"
-            class="template-input template-input--name"
-            [placeholder]="
-              (container().kind === 'element'
-                ? 'containerEditor.elementNamePlaceholder'
-                : 'containerEditor.templateName'
-              ) | translate
-            "
-          ></textarea>
-          @if (service.nameError(container().id, container().name, container().kind); as error) {
-            <p class="ced-field-error" [id]="'name-error-' + container().id" role="alert">{{ error }}</p>
-          }
-        </div>
-
-        <div class="template-field-group version-group w-24">
-          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
-          <label class="template-field-label">{{ 'containerEditor.version' | translate }}</label>
-          <div class="version-value-row">
-            <input
+  <!-- The type label and the actions are placed from the top of this box, so they stand below the notices. -->
+  <div class="template-header-card__content">
+    <span class="container-type-label" appHeaderToggle (headerToggle)="toggleSettings()">{{
+      (container().kind === 'element' ? 'containerEditor.elementLabel' : 'containerEditor.templateLabel') | translate
+    }}</span>
+    <div class="template-header-card__body" appHeaderToggle (headerToggle)="toggleSettings()">
+      <div class="template-header-card__icon">
+        <app-icon
+          [key]="container().kind === 'element' ? 'artifact-element' : 'artifact-template'"
+          size="large"
+          [style.color]="'var(--cedar-color-primary)'"
+        />
+      </div>
+      <div class="template-header-card__inputs">
+        <div class="template-header-row">
+          <div class="template-field-group name-group">
+            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
+            <label class="template-field-label">{{ 'containerEditor.name' | translate }}</label>
+            <textarea
+              appWrappingName
+              rows="1"
               spellcheck="false"
               autocomplete="off"
-              type="text"
-              [value]="container().version"
-              readonly
-              class="template-input template-input--fact"
-              [attr.aria-label]="'containerEditor.version' | translate"
-            />
-            @if (placementNode() && !placementLocked()) {
-              <dialog
-                #deleteDialog
-                class="delete-dialog"
-                [attr.aria-labelledby]="'delete-title-' + container().id"
-                [attr.aria-describedby]="'delete-description-' + container().id"
-              >
-                <h2 [id]="'delete-title-' + container().id">
-                  <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
-                    'containerEditor.deleteTitle' | translate
-                  }}
-                </h2>
-                <p [id]="'delete-description-' + container().id">
-                  {{
-                    'containerEditor.deleteDescription'
-                      | translate: { name: container().name || ('containerEditor.thisElement' | translate) }
-                  }}
-                </p>
-                <form method="dialog">
-                  <button autofocus>{{ 'common.cancel' | translate }}</button>
-                  <button type="button" class="primary" (click)="deleteDialog.close(); deleteElement()">
-                    {{ 'common.delete' | translate }}
-                  </button>
-                </form>
-              </dialog>
-              <button
-                type="button"
-                class="element-delete"
-                [disabled]="placementLocked()"
-                [attr.aria-label]="'containerEditor.deleteNamed' | translate: { name: container().name }"
-                [title]="'containerEditor.delete' | translate"
-                (click)="container().children.length ? deleteDialog.showModal() : deleteElement()"
-              >
-                <app-icon key="trash" />
-              </button>
+              [appArtifactName]="container().id"
+              [attr.aria-label]="
+                (placementNode()
+                  ? 'containerEditor.elementDisplayName'
+                  : container().kind === 'element'
+                    ? 'containerEditor.elementName'
+                    : 'containerEditor.templateName'
+                ) | translate
+              "
+              aria-required="true"
+              [attr.aria-invalid]="!!service.nameError(container().id, container().name, container().kind)"
+              [attr.aria-describedby]="
+                service.nameError(container().id, container().name, container().kind)
+                  ? 'name-error-' + container().id
+                  : null
+              "
+              [ngModel]="shownName()"
+              (ngModelChange)="rename($event)"
+              [disabled]="placementLocked()"
+              class="template-input template-input--name"
+              [placeholder]="
+                (container().kind === 'element'
+                  ? 'containerEditor.elementNamePlaceholder'
+                  : 'containerEditor.templateName'
+                ) | translate
+              "
+            ></textarea>
+            @if (service.nameError(container().id, container().name, container().kind); as error) {
+              <p class="ced-field-error" [id]="'name-error-' + container().id" role="alert">{{ error }}</p>
             }
           </div>
-          @if (
-            publicationStatusLabel(
-              container().metadata ? container().metadata?.artifact?.publicationStatus : 'bibo:draft'
-            );
-            as status
-          ) {
-            <span class="publication-status" role="group" [attr.aria-label]="'common.publicationStatus' | translate">{{
-              status | translate
-            }}</span>
+
+          <div class="template-field-group version-group">
+            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
+            <label class="template-field-label">{{ 'containerEditor.version' | translate }}</label>
+            <div class="version-value-row">
+              <input
+                spellcheck="false"
+                autocomplete="off"
+                type="text"
+                [value]="container().version"
+                readonly
+                class="template-input template-input--fact"
+                [attr.aria-label]="'containerEditor.version' | translate"
+              />
+              @if (placementNode() && !placementLocked()) {
+                <dialog
+                  #deleteDialog
+                  class="delete-dialog"
+                  [attr.aria-labelledby]="'delete-title-' + container().id"
+                  [attr.aria-describedby]="'delete-description-' + container().id"
+                >
+                  <h2 [id]="'delete-title-' + container().id">
+                    <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
+                      'containerEditor.deleteTitle' | translate
+                    }}
+                  </h2>
+                  <p [id]="'delete-description-' + container().id">
+                    {{
+                      'containerEditor.deleteDescription'
+                        | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
+                    }}
+                  </p>
+                  <form method="dialog">
+                    <button autofocus>{{ 'common.cancel' | translate }}</button>
+                    <button type="button" class="primary" (click)="deleteDialog.close(); deleteElement()">
+                      {{ 'common.delete' | translate }}
+                    </button>
+                  </form>
+                </dialog>
+                <button
+                  type="button"
+                  class="element-delete"
+                  [disabled]="placementLocked()"
+                  [attr.aria-label]="
+                    'containerEditor.deleteNamed'
+                      | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
+                  "
+                  [title]="'containerEditor.delete' | translate"
+                  (click)="container().children.length ? deleteDialog.showModal() : deleteElement()"
+                >
+                  <app-icon key="trash" />
+                </button>
+              }
+            </div>
+            @if (
+              publicationStatusLabel(
+                container().metadata ? container().metadata?.artifact?.publicationStatus : 'bibo:draft'
+              );
+              as status
+            ) {
+              <span
+                class="publication-status"
+                role="group"
+                [attr.aria-label]="'common.publicationStatus' | translate"
+                >{{ status | translate }}</span
+              >
+            }
+          </div>
+        </div>
+
+        <div class="template-field-group template-description">
+          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- names the box through aria-labelledby; a click on it toggles the header settings -->
+          <label class="template-field-label" [id]="'description-label-' + container().id">{{
+            'containerEditor.description' | translate
+          }}</label>
+          <textarea
+            [attr.aria-labelledby]="'description-label-' + container().id"
+            [appArtifactName]="container().id"
+            artifactSetting="description"
+            [attr.aria-invalid]="!!service.settingError(container().id, 'description')"
+            [attr.aria-describedby]="
+              service.settingError(container().id, 'description') ? 'description-error-' + container().id : null
+            "
+            spellcheck="false"
+            autocomplete="off"
+            rows="1"
+            [ngModel]="shownDescription()"
+            (ngModelChange)="describe($event)"
+            (blur)="service.touchDescription(container().id)"
+            [disabled]="placementLocked()"
+            class="template-input template-input--description"
+            [placeholder]="placementLocked() ? '' : ('containerEditor.descriptionPlaceholder' | translate)"
+          ></textarea>
+          @if (service.settingError(container().id, 'description'); as error) {
+            <p class="ced-field-error" [id]="'description-error-' + container().id" role="alert">{{ error }}</p>
           }
         </div>
       </div>
-
-      <div class="template-field-group template-description">
-        <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- names the box through aria-labelledby; a click on it toggles the header settings -->
-        <label class="template-field-label" [id]="'description-label-' + container().id">{{
-          'containerEditor.description' | translate
-        }}</label>
-        <textarea
-          [attr.aria-labelledby]="'description-label-' + container().id"
-          [appArtifactName]="container().id"
-          artifactSetting="description"
-          [attr.aria-invalid]="!!service.settingError(container().id, 'description')"
-          [attr.aria-describedby]="
-            service.settingError(container().id, 'description') ? 'description-error-' + container().id : null
-          "
-          spellcheck="false"
-          autocomplete="off"
-          rows="1"
-          [ngModel]="shownDescription()"
-          (ngModelChange)="describe($event)"
-          (blur)="service.touchDescription(container().id)"
-          [disabled]="placementLocked()"
-          class="template-input template-input--description"
-          [placeholder]="placementLocked() ? '' : ('containerEditor.descriptionPlaceholder' | translate)"
-        ></textarea>
-        @if (service.settingError(container().id, 'description'); as error) {
-          <p class="ced-field-error" [id]="'description-error-' + container().id" role="alert">{{ error }}</p>
-        }
-      </div>
-    </div>
-    @if (container().children.length) {
-      <button
-        type="button"
-        class="element-toggle"
-        [attr.aria-expanded]="!collapsed()"
-        [title]="(collapsed() ? 'containerEditor.expandChildren' : 'containerEditor.collapseChildren') | translate"
-        [attr.aria-label]="toggleLabel().key | translate: toggleLabel().params"
-        [attr.aria-controls]="'element-content-' + container().id"
-        (click)="$event.stopPropagation(); service.toggleElement(container().id)"
-      >
-        <app-icon [key]="collapsed() ? 'expand-all' : 'collapse-all'" size="small" />
-      </button>
-    }
-    @if (placementNode()) {
-      <!--
+      @if (container().children.length) {
+        <button
+          type="button"
+          class="element-toggle"
+          [attr.aria-expanded]="!collapsed()"
+          [title]="(collapsed() ? 'containerEditor.expandChildren' : 'containerEditor.collapseChildren') | translate"
+          [attr.aria-label]="toggleLabel().key | translate: toggleLabel().params"
+          [attr.aria-controls]="'element-content-' + container().id"
+          (click)="service.toggleElement(container().id)"
+        >
+          <app-icon [key]="collapsed() ? 'expand-all' : 'collapse-all'" size="small" />
+        </button>
+      }
+      @if (placementNode()) {
+        <!--
         Pointer-only, so hidden from assistive technology. The Overview's handles reorder from the keyboard.
         It takes the corner under the delete button.
       -->
-      <span
-        cdkDragHandle
-        [class.locked]="placementLocked()"
-        class="element-drag-handle"
-        aria-hidden="true"
-        [title]="'containerEditor.dragElement' | translate"
-      >
-        <app-icon key="drag" size="small" />
-      </span>
+        <span
+          cdkDragHandle
+          [class.locked]="placementLocked()"
+          class="element-drag-handle"
+          aria-hidden="true"
+          [title]="'containerEditor.dragElement' | translate"
+        >
+          <app-icon key="drag" size="small" />
+        </span>
+      }
+    </div>
+    @if (placementNode(); as element) {
+      <app-element-card [node]="element" />
+    } @else {
+      <app-container-settings [container]="container()" />
     }
   </div>
-  @if (placementNode(); as element) {
-    <app-element-card [node]="element" />
-  } @else {
-    <app-container-settings [container]="container()" />
-  }
 </div>
 
 <div
@@ -191,15 +200,23 @@
   [class.nested-content]="!!placementNode()"
   [hidden]="collapsed()"
   [id]="'element-content-' + container().id"
+  [attr.data-drop-container]="container().id"
+  data-drop-scope="cards"
 >
   <div
     cdkDropList
     [cdkDropListDisabled]="definitionLocked()"
-    (cdkDropListDropped)="onDrop($event)"
+    [cdkDropListSortPredicate]="drag.sortable"
+    (cdkDropListDropped)="drag.drop($event, container().id)"
     class="fields-drop-list"
+    [class.drop-last]="drag.marksGap(container().id, gaps().get(null))"
   >
     @for (node of container().children; track node.id; let idx = $index) {
-      <div class="field-drop-item" [id]="'field-card-' + node.id">
+      <div
+        class="field-drop-item"
+        [id]="'field-card-' + node.id"
+        [class.drop-before]="drag.marksGap(container().id, gaps().get(node.id))"
+      >
         @if (service.preferences().fieldSelectionStyle === 'modal' && !definitionLocked()) {
           <div
             class="insert-zone"
@@ -225,11 +242,20 @@
           cdkDrag
           [cdkDragData]="node.id"
           [cdkDragDisabled]="service.placementLocked(node.id)"
+          (cdkDragStarted)="drag.start($event)"
+          (cdkDragMoved)="drag.move($event)"
+          data-drop-item
+          [attr.data-drop-into]="node.kind === 'element' ? node.id : null"
+          [attr.data-drop-open]="node.kind === 'element' && !service.collapsedElements().has(node.id)"
+          [class.drop-into]="node.kind === 'element' && drag.marksInto(node.id)"
           (click)="selectCard($event, node.id)"
           (focus)="activate(); service.selectedField.set(node.id)"
           tabindex="0"
           role="group"
-          [attr.aria-label]="node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node)"
+          [attr.aria-label]="
+            (node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node)).trim() ||
+            ('validation.unnamed.' + node.kind | translate)
+          "
           aria-keyshortcuts="ArrowUp ArrowDown"
           class="field-drag-container"
           [class.selected]="service.selectedField() === node.id"
@@ -250,7 +276,7 @@
 
   @if ((service.preferences().fieldSelectionStyle === 'modal' || !container().children.length) && !definitionLocked()) {
     <div class="add-field-section" #bottomZone>
-      <div class="bottom-insert-zone" [class.empty-container]="!container().children.length">
+      <div class="bottom-insert-zone" [class.shown]="addShown()">
         <app-insertion-actions [targetId]="container().id" [position]="container().children.length" />
       </div>
       @if (pickerAt(container().children.length)) {

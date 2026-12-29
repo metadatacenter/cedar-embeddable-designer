@@ -168,7 +168,8 @@ test('a 375px host runs from the toolbar through the header to each card, with t
   expect(await tabUntil(page, '(page)')).toEqual([
     'button "User Menu"',
     'button "Open Preview"',
-    ...OVERVIEW_AND_HEADER,
+    // Over the canvas its width is fixed, so it has no handle to resize it.
+    ...OVERVIEW_AND_HEADER.filter((stop) => stop !== 'separator "Resize Overview"'),
     ...CARDS,
     '(page)',
   ]);
@@ -196,9 +197,6 @@ test('sidebar mode runs from the toolbar through the library to the Overview and
     'button "Open Preview"',
     'button "Add field"',
     'button "Collapse sidebar"',
-    // The field list is one stop: its first entry, while no field is selected.
-    'option "Title"',
-    'separator "Resize field list"',
     'button "Built-in Fields"',
     ...BASIC_TYPES.map((type) => `button "${type}"`),
     ...OVERVIEW_AND_HEADER,
@@ -231,7 +229,6 @@ const SETTINGS: Record<string, string[]> = {
     'textbox "Display description"',
     'combobox "Requirement"',
     'checkbox "Hidden"',
-    'checkbox "Continue previous line"',
     'textbox "Key"',
     'checkbox "Allow multiple"',
     'button "Enter IRI manually"',
@@ -250,7 +247,7 @@ const SETTINGS: Record<string, string[]> = {
     'textbox "Default value"',
   ],
   Annotations: [
-    'textbox "New annotation name"',
+    'textbox "New annotation property IRI"',
     'combobox "New annotation value type"',
     'textbox "New annotation value"',
     'button "Add annotation"',
@@ -396,7 +393,7 @@ test('Preferences opens on itself and keeps Tab inside it', async ({ page }) => 
     'button "basic"',
     'button "semantic"',
     'button "modular"',
-    'checkbox "Show \\"Required\\" checkbox Display required/optional toggle for fields"',
+    'checkbox "Show \\"Requirement\\" list Display the list that makes a field optional, recommended or required"',
   ]);
   // The rest of the panel, then Done, then back round to Close without leaving the dialog.
   const expectedTail = [
@@ -418,9 +415,9 @@ test('Define Presets names every checkbox by its row and its preset', async ({ p
   const stops = (await tabUntil(page, 'button "Close"', 150)).filter((stop) => stop !== '(scroll area)');
   expect(stops[0]).toBe('button "Close"');
   expect(stops.slice(1, 4)).toEqual([
-    'checkbox "Show \\"Required\\" checkbox in the basic preset"',
-    'checkbox "Show \\"Required\\" checkbox in the semantic preset"',
-    'checkbox "Show \\"Required\\" checkbox in the modular preset"',
+    'checkbox "Show \\"Requirement\\" list in the basic preset"',
+    'checkbox "Show \\"Requirement\\" list in the semantic preset"',
+    'checkbox "Show \\"Requirement\\" list in the modular preset"',
   ]);
   const checkboxes = stops.filter((stop) => stop.startsWith('checkbox'));
   expect(checkboxes.length).toBeGreaterThan(80);
@@ -473,9 +470,10 @@ test('the constraint and default-term dialogs open on themselves and keep Tab in
   await card.getByRole('button', { name: 'Select default term' }).focus();
   await page.keyboard.press('Enter');
   await expect.poll(() => focusedControl(page)).toBe('dialog "Choose default term"');
-  expect(await tabSequence(page, 3)).toEqual([
+  expect(await tabSequence(page, 4)).toEqual([
     'button "Cancel default selection"',
     'button "pick a term"',
+    'button "Cancel"',
     'button "Cancel default selection"',
   ]);
 });

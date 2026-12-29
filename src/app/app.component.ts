@@ -63,6 +63,8 @@ export class AppComponent {
    * instead, closed until asked for, as the container query in the stylesheet lays it out.
    */
   readonly narrow = computed(() => this.availableWidth() < 768);
+  /** Below 1024px the field library starts collapsed to its rail and overlays rather than crushing the canvas. */
+  readonly narrowSidebar = computed(() => this.availableWidth() < 1024);
   /** Phone-sized hosts show one full-width editing or Preview pane at a time. */
   readonly phone = computed(() => this.availableWidth() < 600);
   readonly phonePreview = computed(() => this.phone() && this.service.showPreview());
@@ -76,7 +78,7 @@ export class AppComponent {
   readonly overviewMaxWidth = computed(() => {
     const library =
       this.service.preferences().fieldSelectionStyle === 'sidebar' && !this.service.access.readOnly()
-        ? this.service.sidebarCollapsed()
+        ? this.service.sidebarCollapsed() || this.narrowSidebar()
           ? 48
           : 288
         : 0;
@@ -254,6 +256,12 @@ export class AppComponent {
       this.narrow();
       untracked(() => this.overviewOverlayOpen.set(false));
     });
+    // Below 1024px collapse the library sidebar to its rail so narrow canvases and split previews stay usable.
+    effect(() => {
+      if (this.narrowSidebar()) {
+        untracked(() => this.service.sidebarCollapsed.set(true));
+      }
+    });
     effect(() => {
       if (!this.phonePreview()) return;
       // Resizing an embed can hide a focused authoring control. Keep focus on a visible way back.
@@ -328,6 +336,9 @@ export class AppComponent {
         return;
       }
       this.service.revealRequest.set(null);
+      if (this.narrow() && this.overviewOverlayOpen()) {
+        untracked(() => this.overviewOverlayOpen.set(false));
+      }
       if (revealFrame !== undefined) cancelAnimationFrame(revealFrame);
       revealFrame = requestAnimationFrame(() => {
         revealFrame = undefined;
@@ -384,18 +395,12 @@ export class AppComponent {
 
   getDesignerClasses(): Record<string, boolean> {
     const preview = this.service.showPreview();
-    const selectionStyle = this.service.preferences().fieldSelectionStyle;
+    const beside = this.service.preferences().fieldSelectionStyle === 'sidebar' && !this.service.access.readOnly();
     const collapsed = this.service.sidebarCollapsed();
     return {
-      'transition-all': true,
-      'duration-300': true,
-      'overflow-y-auto': true,
-      relative: true,
-      'flex-1': !preview,
-      'w-full': !preview,
       'designer-scroll--split': preview,
-      'pl-72': selectionStyle === 'sidebar' && !this.service.access.readOnly() && !collapsed,
-      'pl-12': selectionStyle === 'sidebar' && !this.service.access.readOnly() && collapsed,
+      'designer-scroll--beside-library': beside && !collapsed,
+      'designer-scroll--beside-rail': beside && collapsed,
     };
   }
 
@@ -452,6 +457,14 @@ export class AppComponent {
 
     if (this.service.showUserMenu() && !within('.user-menu-container')) {
       this.service.showUserMenu.set(false);
+    }
+    if (
+      this.narrow() &&
+      this.overviewOverlayOpen() &&
+      !within('.overview-panel--overlay') &&
+      !within('.overview-toggle')
+    ) {
+      this.overviewOverlayOpen.set(false);
     }
   }
 }

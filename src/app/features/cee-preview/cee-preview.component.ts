@@ -130,7 +130,7 @@ export class CeePreviewComponent {
       this.editorEndpointsKey !== endpointsKey
     ) {
       // CEE accepts configuration once; changing mode, language or endpoints requires a fresh instance.
-      this.editor = createCeePreview(document, readOnly, language, endpoints);
+      this.editor = createCeePreview(document, readOnly, language, endpoints, this.service.fieldDocumentMode());
       this.editorReadOnly = readOnly;
       this.editorLanguage = language;
       this.editorEndpointsKey = endpointsKey;

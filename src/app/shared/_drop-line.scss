@@ -1,0 +1,11 @@
+// The line that marks the gap a dragged card or Overview row would take in another container.
+@mixin line {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: var(--cedar-focus-ring-width);
+  border-radius: var(--cedar-radius-pill);
+  background: var(--cedar-color-primary);
+  pointer-events: none;
+  z-index: var(--cedar-layer-sticky);
+}

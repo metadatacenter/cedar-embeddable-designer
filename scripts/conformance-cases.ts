@@ -99,6 +99,9 @@ export async function cases(): Promise<Case[]> {
       validation = new ValidationCoordinator(session, english);
     session.access.fieldDocument.set(standalone);
     try {
+      // What is only unfinished, such as a list without options, blocks no save of a stored artifact, and
+      // Java has to accept every document the designer can write.
+      validation.inherit();
       await validation.settled();
       const report = validation.report();
       assert.equal(report.canSave, true, `${name}: ${JSON.stringify(report.issues)}`);

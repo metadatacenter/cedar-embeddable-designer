@@ -223,6 +223,75 @@ describe('stored shapes the projection supersedes', () => {
     }
 });
 
+describe('missing annotation nesting in retained branches', () => {
+  it.each(PLACEMENTS)('reports only the missing context terms on $name', (placement) => {
+    const { source, pointer } = stored(text(), placement);
+    const owners = [
+      '',
+      ...(placement.depth ? ['/properties/Level 1' + (placement.repeatedElement ? '/items' : '')] : []),
+      pointer,
+    ];
+    const expected = owners.map((path) => {
+      const node = at(source, path) as Json;
+      node['_annotations'] = { 'urn:note': { '@value': 'kept' } };
+      return { location: path + '/@context/_annotations', code: 'annotationNest' as const, value: '@nest' };
+    });
+    const before = structuredClone(source);
+    const service = TestBed.inject(TemplateService);
+    service.loadTemplate(source);
+    expect(service.isDirty()).toBe(false);
+    expect(source).toEqual(before);
+    const report = service.validationReport();
+    expect(report.canSave, JSON.stringify(report.issues)).toBe(true);
+    expect(report.superseded).toEqual(expected);
+    const merged = applied(source, report.superseded);
+    for (const { location } of expected) {
+      expect(at(service.templateJson(), location)).toBe('@nest');
+      expect(at(merged, location)).toBe('@nest');
+    }
+    expect(
+      applied(
+        merged,
+        expected.map(({ location, code }) => ({ location, code })),
+      ),
+    ).toEqual(before);
+    service.loadTemplate(merged);
+    expect(service.validationReport().superseded).toBeUndefined();
+    expect(service.isDirty()).toBe(false);
+  });
+
+  it('requires both a missing term and a projected repair at the exact escaped path', () => {
+    const { source } = stored(section(), PLACEMENTS[0]);
+    const properties = source['properties'] as Json;
+    const child = properties['Value'] as Json;
+    properties['a/b~c'] = child;
+    delete properties['Value'];
+    child['_annotations'] = { 'urn:note': { '@id': 'urn:value' } };
+    const shape = {
+      location: '/properties/a~1b~0c/@context/_annotations',
+      code: 'annotationNest' as const,
+      value: '@nest',
+    };
+    const projected = applied(source, [shape]);
+    expect(supersededShapes(source, source)).toEqual([]);
+    expect(supersededShapes(source, projected)).toEqual([shape]);
+    const context = child['@context'] as Json;
+    context['_annotations'] = '@id';
+    expect(supersededShapes(source, projected)).toEqual([]);
+    delete context['_annotations'];
+    child['_annotations'] = {};
+    expect(supersededShapes(source, projected)).toEqual([]);
+  });
+
+  it('refuses a compact predicate on load instead of reporting a context fix', () => {
+    const { source } = stored(text(), PLACEMENTS[0]);
+    source['_annotations'] = { 'rdfs:comment': { '@value': 'text' } };
+    const service = TestBed.inject(TemplateService);
+    expect(() => service.loadTemplate(source)).toThrow(/absolute IRI/);
+    expect(service.loadError()).toBeTruthy();
+  });
+});
+
 describe('stored shapes the projection carries through', () => {
   const loaded = (source: Json) => {
     const service = TestBed.inject(TemplateService);
@@ -303,6 +372,12 @@ describe('a standalone field document', () => {
   const standalone = (value: Field) => structuredClone(fieldToJson(value)) as unknown as Json;
 
   it.each([
+    [
+      'a missing nesting term',
+      section,
+      (d: Json) => (d['_annotations'] = { 'urn:note': { '@value': 'text' } }),
+      [{ location: '/@context/_annotations', code: 'annotationNest', value: '@nest' }] as CedSupersededShape[],
+    ],
     ['a numeric field with no datatype', numeric, (d: Json) => delete constraints(d)['numberType'], numberType('')],
     [
       'an order on a field',

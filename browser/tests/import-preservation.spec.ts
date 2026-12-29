@@ -31,7 +31,29 @@ test('opens an element-containing template without dropping nested content', asy
   // definition of every field inside it, are what an import can lose.
   const nested = (document: Record<string, unknown>) =>
     (document['properties'] as Record<string, unknown>)['Read & Understood Catalog'];
-  expect(comparable(nested(saved))).toEqual(comparable(nested(nestedTemplate)));
+  // This legacy element predates annotations on occurrences. Require the two generated
+  // declarations and compare every existing part of the nested definition as before.
+  const expected = structuredClone(nested(nestedTemplate)) as {
+    properties: Record<string, unknown> & { '@context': { properties: Record<string, unknown> } };
+  };
+  expected.properties['@context'].properties['_annotations'] = { type: 'string', enum: ['@nest'] };
+  expected.properties['_annotations'] = {
+    type: 'object',
+    additionalProperties: false,
+    patternProperties: {
+      '^.+$': {
+        oneOf: [
+          { type: 'object', additionalProperties: false, properties: { '@id': { type: 'string', format: 'uri' } } },
+          {
+            type: 'object',
+            additionalProperties: false,
+            properties: { '@value': { type: ['string', 'number', 'boolean', 'null'] } },
+          },
+        ],
+      },
+    },
+  };
+  expect(comparable(nested(saved))).toEqual(comparable(expected));
   const element = page.locator('app-container-editor').nth(1);
   const toggle = element.locator(':scope > .template-header-card .element-toggle');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');

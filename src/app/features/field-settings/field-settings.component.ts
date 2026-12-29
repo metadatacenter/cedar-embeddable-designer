@@ -37,6 +37,7 @@ import {
   accepts,
   allowsDefault,
   allowsMultiple,
+  allowsOptions,
   allowsStatus,
   compatibleDatatypesForFieldType,
   descriptorOf,
@@ -171,11 +172,12 @@ export class FieldSettingsComponent implements OnChanges {
   get shownDescription(): string {
     return fieldDisplayDescription(this.field);
   }
-  /** Whether the bounds are refused, which marks the row that holds them. */
-  get boundsInvalid(): boolean {
-    return this.service
-      .visibleIssues()
-      .some((issue) => issue.nodeId === this.field.id && issue.setting === 'occurrences');
+  /** Why the bounds are refused, said under the two boxes that hold them. */
+  get boundsError(): string | null {
+    if (!this.offersBounds) return null;
+    return this.messageOf(
+      this.service.visibleIssues().filter((issue) => issue.nodeId === this.field.id && issue.setting === 'occurrences'),
+    );
   }
   get dynamic(): boolean {
     return descriptorOf(this.field.type).deployment !== 'static';
@@ -254,8 +256,11 @@ export class FieldSettingsComponent implements OnChanges {
   }
   changeTemporalType(type: NonNullable<Field['temporal']>['type']): void {
     this.temporal.type = type;
-    if (!this.granularities.includes(this.temporal.granularity))
-      this.temporal.granularity = type === 'xsd:time' ? 'minute' : 'day';
+    const { granularity } = this.temporal;
+    // A date with a time asks for the time, which a granularity of a day or longer leaves out.
+    if (type !== 'xsd:date' && !temporalGranularities('xsd:time').includes(granularity))
+      this.temporal.granularity = 'minute';
+    else if (!this.granularities.includes(granularity)) this.temporal.granularity = 'day';
   }
   width: number | null = null;
   height: number | null = null;
@@ -270,7 +275,9 @@ export class FieldSettingsComponent implements OnChanges {
       if (!issue || issue.setting === 'name' || issue === focused || issue.nodeId !== this.field?.id) return;
       focused = issue;
       if (this.service.access.readOnly()) {
-        this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+        const tab = this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+        tab?.focus();
+        if (this.service.fieldDocumentMode()) tab?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
       const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
@@ -284,21 +291,30 @@ export class FieldSettingsComponent implements OnChanges {
         const input =
           group?.querySelector<HTMLElement>('input[aria-invalid=true]') ?? group?.querySelector<HTMLElement>('input');
         input?.focus({ preventScroll: true });
+        if (this.service.fieldDocumentMode()) input?.scrollIntoView({ block: 'center', behavior: 'smooth' });
         return;
       }
       const control =
         issue.setting === 'defaultValue'
-          ? panel?.querySelector<HTMLElement>(
-              'app-field-default-value input, app-field-default-value textarea, app-field-default-value button',
-            )
+          ? (panel?.querySelector<HTMLElement>(
+              'select[data-setting="defaultValue"], app-field-default-value input, app-field-default-value select, app-field-default-value textarea, app-field-default-value button',
+            ) ??
+            panel
+              ?.querySelector<HTMLElement>('app-field-default-value cedar-embeddable-field')
+              ?.shadowRoot?.querySelector<HTMLElement>('input, select, textarea, button'))
           : /^option-\d+$/.test(issue.setting)
             ? panel?.querySelector<HTMLElement>(
                 `input[aria-label="${CSS.escape(this.i18n.t('fieldCard.option', { number: Number(issue.setting.slice(7)) + 1 }))}"]`,
               )
-            : group?.matches('input, select, textarea, button')
+            : group?.matches(
+                  'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+                )
               ? group
-              : group?.querySelector<HTMLElement>('input, select, textarea, button');
+              : (group?.querySelector<HTMLElement>(
+                  'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+                ) ?? group?.querySelector<HTMLElement>('input, select, textarea, button'));
       control?.focus({ preventScroll: true });
+      if (this.service.fieldDocumentMode()) control?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
     effect(() => {
       const issue = this.service.validationTarget();
@@ -309,24 +325,48 @@ export class FieldSettingsComponent implements OnChanges {
       }
     });
   }
+  /** Why the field cannot be saved, said on the card while the settings that would say it are closed. */
+  get reasons(): string[] {
+    return this.expanded
+      ? []
+      : [
+          ...new Set(
+            this.service
+              .visibleIssues()
+              .filter(
+                (issue) =>
+                  issue.nodeId === this.field.id &&
+                  issue.setting !== 'name' &&
+                  (issue.setting !== 'key' || !this.service.namingUnderway(this.field.id)) &&
+                  // The card itself explains a default its options no longer hold, and offers to clear it.
+                  !(issue.setting === 'defaultValue' && allowsOptions(this.field.type)),
+              )
+              .map((issue) => issue.message),
+          ),
+        ];
+  }
   get error(): string | null {
-    const message =
-      this.service
-        .visibleIssues()
-        .filter(
-          (issue) =>
-            issue.nodeId === this.field.id &&
-            issue.setting !== 'name' &&
-            issue.setting !== 'key' &&
-            !issue.setting.startsWith('duration.') &&
-            issue.setting !== 'defaultValue' &&
-            issue.setting !== 'language' &&
-            issue.setting !== 'controlledTerms' &&
-            !issue.setting.startsWith('option-') &&
-            issue.tab === this.selectedTab,
-        )
-        .map((issue) => issue.message)
-        .join(' ') || null;
+    return this.messageOf(
+      this.service.visibleIssues().filter(
+        (issue) =>
+          issue.nodeId === this.field.id &&
+          issue.setting !== 'name' &&
+          issue.setting !== 'key' &&
+          // The bounds say what is wrong beside their own boxes, where the panel offers those.
+          !(issue.setting === 'occurrences' && this.offersBounds) &&
+          !issue.setting.startsWith('duration.') &&
+          issue.setting !== 'defaultValue' &&
+          issue.setting !== 'language' &&
+          issue.setting !== 'controlledTerms' &&
+          issue.setting !== 'content' &&
+          !issue.setting.startsWith('option-') &&
+          issue.tab === this.selectedTab,
+      ),
+    );
+  }
+  /** The issues as one message, without the field's name, since the message stands on that field's own card. */
+  private messageOf(issues: readonly { message: string }[]): string | null {
+    const message = issues.map((issue) => issue.message).join(' ') || null;
     const prefix = this.i18n.t('errors.namedField', {
       name: isBlank(this.field.name) ? this.i18n.t('common.anUnnamedField') : this.field.name,
       message: '',

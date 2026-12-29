@@ -1,23 +1,16 @@
-<div
-  #sidebar
-  class="sidebar-container"
-  [style.width]="service.sidebarCollapsed() ? '48px' : '288px'"
-  style="top: 0; height: 100%; max-height: 100%"
->
+<div class="sidebar-container" [class.collapsed]="service.sidebarCollapsed()">
   @if (!service.sidebarCollapsed()) {
-    <app-insertion-actions [targetId]="service.session.active().id" [position]="service.children().length" />
-    @if (service.showPicker() !== null) {
-      <app-field-type-picker [containerId]="service.session.active().id" [insertPosition]="service.showPicker()!" />
+    @if (!service.definitionLocked(service.session.active().id)) {
+      <app-insertion-actions [targetId]="service.session.active().id" [position]="service.children().length" />
+      @if (service.showPicker() !== null && service.children().length > 0) {
+        <app-field-type-picker [containerId]="service.session.active().id" [insertPosition]="service.showPicker()!" />
+      }
     }
 
-    <div class="sidebar-section" id="ced-sidebar-fields" [style.height.%]="fieldListHeight()">
+    <!-- The document's own fields are in the Overview beside this, so the sidebar holds only what can be added. -->
+    <div class="sidebar-section">
       <div class="sidebar-header">
-        <div class="sidebar-header-left">
-          <app-icon key="list" size="small"></app-icon>
-          <h3 class="sidebar-title" id="ced-sidebar-fields-title">
-            {{ 'sidebar.fields' | translate: { count: service.children().length } }}
-          </h3>
-        </div>
+        <h2 class="sidebar-title">{{ 'sidebar.librariesAndFields' | translate }}</h2>
         <button
           type="button"
           (click)="setCollapsed(true)"
@@ -28,77 +21,6 @@
           <app-icon key="chevron-left" size="small" />
         </button>
       </div>
-      <!--
-        Field List - Drag & Drop Scrollable. With fields in it the list is a listbox and one Tab stop: the
-        arrow keys, Home and End move among its entries, and Enter chooses one. An empty list has no role,
-        because a listbox must hold options.
-      -->
-      <div
-        class="sidebar-scrollable custom-scrollbar"
-        cdkDropList
-        (cdkDropListDropped)="onFieldDrop($event)"
-        [attr.role]="service.fields().length ? 'listbox' : null"
-        [attr.aria-labelledby]="service.fields().length ? 'ced-sidebar-fields-title' : null"
-        (focusout)="onFieldListFocusout($event)"
-      >
-        @if (service.children().length === 0) {
-          <div class="field-empty-state">{{ 'sidebar.noFields' | translate }}</div>
-        }
-        @for (field of service.fields(); track field.id; let idx = $index) {
-          <div
-            cdkDrag
-            role="option"
-            [attr.aria-selected]="service.selectedField() === field.id"
-            [attr.tabindex]="fieldListTabStop() === field.id ? 0 : -1"
-            (click)="select(field.id)"
-            (focus)="focusedEntry.set(field.id)"
-            (keydown)="onEntryKeydown($event, field.id)"
-            class="draggable-field-item"
-            [class.active]="service.selectedField() === field.id"
-            [class.invalid]="service.visibleIssuesFor(field.id).length > 0"
-          >
-            <span class="draggable-icon">
-              <app-icon [key]="getFieldIconKey(field)" size="default"></app-icon>
-            </span>
-            <div class="draggable-name-container">
-              <div class="draggable-name">{{ displayName(field) || ('validation.unnamed.field' | translate) }}</div>
-              @if (service.visibleIssuesFor(field.id).length; as count) {
-                <span class="validation-badge">{{
-                  'common.errorCount' | countKey: count | translate: { count: count }
-                }}</span>
-              }
-            </div>
-            <div class="draggable-indicator"></div>
-            <div class="draggable-handle" cdkDragHandle>
-              <app-icon key="drag" size="small"></app-icon>
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-    <div
-      class="resizable-divider"
-      role="separator"
-      tabindex="0"
-      [attr.aria-label]="'sidebar.resize' | translate"
-      aria-orientation="horizontal"
-      aria-controls="ced-sidebar-fields"
-      [attr.aria-valuemin]="fieldListMinHeight"
-      [attr.aria-valuemax]="fieldListMaxHeight"
-      [attr.aria-valuenow]="fieldListHeightValue()"
-      [attr.aria-valuetext]="'sidebar.heightValue' | translate: { percent: fieldListHeightValue() }"
-      [class.resizing]="isResizing()"
-      (mousedown)="onResizeStart($event)"
-      (click)="stepFieldListHeight($event)"
-      (keydown)="resizeWithKeyboard($event)"
-    >
-      <div class="divider-handle"></div>
-    </div>
-    <!-- Add Fields Section: the space left under the insertion actions, the field list and the divider. -->
-    <div class="sidebar-section sidebar-section--rest">
-      <div class="add-fields-header">
-        <h3 class="add-fields-title">{{ 'sidebar.librariesAndFields' | translate }}</h3>
-      </div>
       <div class="sidebar-scrollable custom-scrollbar">
         <div class="library-group">
           <button
@@ -108,13 +30,19 @@
             [attr.aria-expanded]="expandedBuiltIn()"
           >
             <span class="library-toggle-text">{{ 'sidebar.builtIn' | translate }}</span>
-            <span class="library-toggle-icon" [class.rotated]="!expandedBuiltIn()" aria-hidden="true">▼</span>
+            <app-icon
+              class="library-toggle-icon"
+              [class.rotated]="!expandedBuiltIn()"
+              key="chevron-down"
+              size="small"
+            />
           </button>
           @if (expandedBuiltIn()) {
             <div class="library-content animate-fade-in">
               @for (item of visibleFieldTypesList(); track item.key) {
                 <button
                   type="button"
+                  [disabled]="service.definitionLocked(service.session.active().id)"
                   (click)="service.addField(item.key, service.children().length)"
                   class="btn-add-item"
                 >
@@ -137,12 +65,12 @@
               [attr.aria-expanded]="expandedLibraries().has(library.id)"
             >
               <span class="library-toggle-text">{{ library.name }}</span>
-              <span
+              <app-icon
                 class="library-toggle-icon"
                 [class.rotated]="!expandedLibraries().has(library.id)"
-                aria-hidden="true"
-                >▼</span
-              >
+                key="chevron-down"
+                size="small"
+              />
             </button>
             @if (expandedLibraries().has(library.id)) {
               <div class="library-content animate-fade-in">
@@ -152,6 +80,7 @@
                 @for (field of getFieldsForLibrary(library.id); track field) {
                   <button
                     type="button"
+                    [disabled]="service.definitionLocked(service.session.active().id)"
                     (click)="service.addCustomFieldToTemplate(field, service.children().length)"
                     class="btn-add-item"
                   >
@@ -187,16 +116,6 @@
         </button>
       </div>
       <div class="collapsed-icons-list custom-scrollbar">
-        <div class="collapsed-indicator">
-          <div class="relative">
-            <app-icon key="list" size="default"></app-icon>
-            @if (service.children().length > 0) {
-              <div class="badge-count-indicator" [style.backgroundColor]="'var(--cedar-color-primary)'">
-                {{ service.children().length }}
-              </div>
-            }
-          </div>
-        </div>
         <div class="collapsed-indicator">
           <span class="plus-indicator"><app-icon key="add" size="small" /></span>
         </div>

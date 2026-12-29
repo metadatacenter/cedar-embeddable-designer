@@ -5,8 +5,21 @@
  * is not an action anyone can take back.
  */
 import { strict as assert } from 'node:assert';
+import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import { assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
+import { assertHostFontsBundle, assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
+
+test('the packaged model exposes the same annotation policy to Node and the shared browser runtime', async () => {
+  const require = createRequire(import.meta.url);
+  const name = 'cedar-model-typescript-library';
+  const browser = await import(`${name}/${require(`${name}/package.json`).module}`);
+  for (const { IdentifierPolicy } of [require(name), browser]) {
+    assert.equal(typeof IdentifierPolicy.isValidAnnotationKey, 'function');
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('https://example.org/note'), true);
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('urn:note'), true);
+    assert.equal(IdentifierPolicy.isValidAnnotationKey('rdfs:comment'), false);
+  }
+});
 
 test('a development snapshot goes to Nexus, under the CEDAR scope', () => {
   const metadata = packageMetadata({ version: '0.1.0-dev.20260829.abc1234', description: 'd' });
@@ -68,6 +81,28 @@ test('both bundles ship, each beside the manifest that verifies it', () => {
   ]) {
     assert.ok(files.includes(name), name);
   }
+});
+
+// A stand-in for the default bundle: the element, and one embedded face as the registrar writes it.
+const FACE = '@font-face{font-family:"CEDAR Roboto";font-weight:400;src:url(data:font/woff2;base64,d09GMgAB)}';
+const ELEMENT = 'customElements.define("cedar-embeddable-designer",class extends HTMLElement{});';
+const standalone = Buffer.from(`${ELEMENT}var s=${JSON.stringify(FACE)};`);
+
+test('a host-fonts bundle that embeds no font and is the smaller one is accepted', () => {
+  assert.doesNotThrow(() => assertHostFontsBundle(standalone, Buffer.from(`${ELEMENT}var s="";`)));
+});
+
+test('a host-fonts bundle that declares a face or carries font data is refused', () => {
+  assert.throws(() => assertHostFontsBundle(standalone, Buffer.from('@font-face{}')), /embeds a font \(@font-face\)/);
+  assert.throws(
+    () => assertHostFontsBundle(standalone, Buffer.from('url(data:font/woff2;base64,d09)')),
+    /embeds a font \(font\/woff2\)/,
+  );
+});
+
+test('a host-fonts bundle no smaller than the default one is refused', () => {
+  const larger = Buffer.from(ELEMENT.repeat(4));
+  assert.throws(() => assertHostFontsBundle(standalone, larger), /no smaller than the default one/);
 });
 
 test('a bundle that embeds only the version string is accepted', () => {

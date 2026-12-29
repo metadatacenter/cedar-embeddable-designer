@@ -1,5 +1,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
+@use '../../shared/drop-line';
 :host {
   display: block;
   min-width: 0;
@@ -140,6 +141,26 @@ button {
 }
 app-container-outline {
   margin-left: var(--cedar-space-3);
+}
+// Where a dragged row would land in another element: a line in the gap it would take, or the element's
+// own row when its children are not on show.
+ul,
+li {
+  position: relative;
+}
+li.drop-before::before,
+ul.drop-last::after {
+  @include drop-line.line;
+}
+li.drop-before::before {
+  top: 0;
+}
+ul.drop-last::after {
+  bottom: 0;
+}
+.outline-row.drop-into {
+  background: var(--cedar-surface-selected);
+  box-shadow: inset 0 0 0 var(--cedar-focus-ring-width) var(--cedar-color-primary);
 }
 .cdk-drag-placeholder {
   @include patterns.drag-placeholder;

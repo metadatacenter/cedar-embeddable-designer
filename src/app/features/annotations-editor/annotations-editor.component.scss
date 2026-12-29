@@ -73,7 +73,7 @@ button:disabled {
 }
 .add-row {
   display: grid;
-  grid-template-columns: minmax(100px, 1fr) spacing.$designer-annotation-type-column-width minmax(100px, 2fr) auto;
+  grid-template-columns: minmax(300px, 1.5fr) spacing.$designer-annotation-type-column-width minmax(100px, 2fr) auto;
   align-items: end;
 }
 .add-row label {
@@ -89,7 +89,7 @@ button:disabled {
 :host {
   container-type: inline-size;
 }
-@container (max-width: 500px) {
+@container (max-width: 680px) {
   .add-row {
     grid-template-columns: minmax(0, 1fr) spacing.$designer-annotation-type-column-width;
   }
@@ -99,6 +99,11 @@ button:disabled {
   .add-row button {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+}
+@container (max-width: 340px) {
+  .add-row {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .empty {

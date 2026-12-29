@@ -42,7 +42,7 @@
         <div class="vc-identity-actions-row">
           @if (!locked()) {
             @if (source()?.versions) {
-              <button type="button" class="vc-action-btn" (click)="openVersions()">
+              <button #versionsTrigger type="button" class="vc-action-btn" (click)="openVersions()">
                 {{ 'valueConstraintBinding.changeVersion' | translate }}
               </button>
             }
@@ -152,7 +152,9 @@
                         'valueConstraint.versionBadge' | translate: { version: item.version }
                       }}</span>
                     }
-                    @if (item.datatype) {
+                    @if (datatypeFamily(item.datatype); as fam) {
+                      <span class="vc-badge">{{ 'valueConstraintBinding.families.' + fam | translate }}</span>
+                    } @else if (item.datatype) {
                       <span class="vc-badge">{{ item.datatype }}</span>
                     }
                   </span>
@@ -166,6 +168,7 @@
               </div>
             } @empty {
               <p class="vc-muted">{{ 'valueConstraintBinding.noMatches' | translate }}</p>
+              <p class="vc-muted">{{ 'valueConstraintBinding.publishedOnlyHint' | translate }}</p>
             }
             @if (nextCursor()) {
               <button type="button" class="vc-action-btn vc-load-more" [disabled]="loadingMore()" (click)="loadMore()">
@@ -183,59 +186,56 @@
       #versionsDialog
       class="vc-binding-dialog vc-version-picker-dialog"
       [attr.aria-label]="'valueConstraintBinding.versionsTitle' | translate"
-      (cancel)="closeVersions()"
+      (cancel)="$event.preventDefault(); closeVersions()"
     >
-      <header class="vc-dialog-header">
-        <h3>{{ 'valueConstraintBinding.versionsTitle' | translate }}</h3>
-        <button type="button" class="vc-action-btn" (click)="closeVersions()">
-          {{ 'valueConstraintBinding.close' | translate }}
-        </button>
-      </header>
-      @if (versionError(); as err) {
-        <p class="vc-binding-error" role="alert">{{ err }}</p>
-      }
-      @if (pendingDefaultClear(); as pending) {
-        <div class="vc-default-warning" role="alert">
-          <p>
-            {{ 'valueConstraintBinding.incompatibleDefault' | translate: { name: pending.name } }}
-          </p>
-          <button
-            type="button"
-            class="vc-action-btn vc-action-primary"
-            (click)="confirmClearDefaultAndBind('versions')"
-          >
-            {{ 'valueConstraintBinding.clearDefaultAndBind' | translate }}
-          </button>
-        </div>
-      }
-      <div class="vc-candidate-list">
-        @if (versionsLoading()) {
-          <p class="vc-muted" role="status">
-            {{ busyKey() | translate }}
-          </p>
-        } @else {
-          @for (ver of versions(); track ver.id + ':' + (ver.version ?? '')) {
-            <div class="vc-candidate-row">
-              <div class="vc-candidate-meta">
-                <strong>{{ ver.name }}</strong>
-                <span class="vc-muted">{{
-                  'valueConstraint.versionBadge' | translate: { version: ver.version ?? '' }
-                }}</span>
-              </div>
-              @if (
-                ver.id === field.valueConstraintBinding?.id && ver.version === field.valueConstraintBinding?.version
-              ) {
-                <span class="vc-muted">{{ 'valueConstraintBinding.currentVersion' | translate }}</span>
-              } @else {
-                <button type="button" class="vc-action-btn vc-action-primary" (click)="selectVersion(ver)">
-                  {{ 'valueConstraintBinding.useVersion' | translate }}
-                </button>
-              }
-            </div>
-          } @empty {
-            <p class="vc-muted">{{ 'valueConstraintBinding.noVersions' | translate }}</p>
-          }
+      <app-dialog-header [heading]="'valueConstraintBinding.versionsTitle' | translate" (closed)="closeVersions()" />
+      <div class="vc-dialog-body">
+        @if (versionError(); as err) {
+          <p class="vc-binding-error" role="alert">{{ err }}</p>
         }
+        @if (pendingDefaultClear(); as pending) {
+          <div class="vc-default-warning" role="alert">
+            <p>
+              {{ 'valueConstraintBinding.incompatibleDefault' | translate: { name: pending.name } }}
+            </p>
+            <button
+              type="button"
+              class="vc-action-btn vc-action-primary"
+              (click)="confirmClearDefaultAndBind('versions')"
+            >
+              {{ 'valueConstraintBinding.clearDefaultAndBind' | translate }}
+            </button>
+          </div>
+        }
+        <div class="vc-candidate-list">
+          @if (versionsLoading()) {
+            <p class="vc-muted" role="status">
+              {{ busyKey() | translate }}
+            </p>
+          } @else {
+            @for (ver of versions(); track ver.id + ':' + (ver.version ?? '')) {
+              <div class="vc-candidate-row">
+                <div class="vc-candidate-meta">
+                  <strong>{{ ver.name }}</strong>
+                  <span class="vc-muted">{{
+                    'valueConstraint.versionBadge' | translate: { version: ver.version ?? '' }
+                  }}</span>
+                </div>
+                @if (
+                  ver.id === field.valueConstraintBinding?.id && ver.version === field.valueConstraintBinding?.version
+                ) {
+                  <span class="vc-muted">{{ 'valueConstraintBinding.currentVersion' | translate }}</span>
+                } @else {
+                  <button type="button" class="vc-action-btn vc-action-primary" (click)="selectVersion(ver)">
+                    {{ 'valueConstraintBinding.useVersion' | translate }}
+                  </button>
+                }
+              </div>
+            } @empty {
+              <p class="vc-muted">{{ 'valueConstraintBinding.noVersions' | translate }}</p>
+            }
+          }
+        </div>
       </div>
     </dialog>
   }

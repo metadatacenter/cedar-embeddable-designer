@@ -5,13 +5,10 @@ import {
   CedarArtifactId,
   CedarUser,
   IsoDate,
-  JsonNode,
   PavVersion,
-  SchemaExtensions,
   SchemaVersion,
 } from 'cedar-model-typescript-library';
 import { ArtifactMetadata } from '../../models/types';
-import { JsonSourcePolicy } from './value-policy';
 
 const TEMPLATE_IRI_PREFIX = 'https://repo.metadatacenter.org/templates/';
 
@@ -52,14 +49,6 @@ export function artifactMetadataOf(field: AbstractSchemaArtifact): ArtifactMetad
     modifiedBy: field.oslc_modifiedBy.getValue(),
     derivedFrom: field.pav_derivedFrom.getValue(),
     previousVersion: field.pav_previousVersion.getValue(),
-    ...(field.extensions && !field.extensions.isEmpty
-      ? {
-          extensions: {
-            prefixes: { ...field.extensions.prefixes },
-            properties: JsonSourcePolicy.clone(field.extensions.properties) as Record<string, unknown>,
-          },
-        }
-      : {}),
   };
 }
 
@@ -80,14 +69,6 @@ export function applyArtifactMetadata(
     oslc_modifiedBy: CedarUser.forValue(metadata.modifiedBy),
     pav_derivedFrom: CedarArtifactId.forValue(metadata.derivedFrom),
     pav_previousVersion: CedarArtifactId.forValue(metadata.previousVersion),
-    ...(metadata.extensions
-      ? {
-          extensions: new SchemaExtensions(
-            { ...metadata.extensions.prefixes },
-            JsonSourcePolicy.clone(metadata.extensions.properties) as JsonNode,
-          ),
-        }
-      : {}),
   });
 }
 
@@ -98,11 +79,19 @@ export function applyArtifactMetadata(
  * state so repeated exports keep stable identifiers and hosts do not see a
  * fresh artifact on every edit.
  */
-export function newFieldIdentity(): { atId: string; propertyIri: string } {
+export function newFieldIdentity(): { atId: string; propertyIri: string };
+export function newFieldIdentity(type: string): { atId: string; propertyIri: string | undefined };
+export function newFieldIdentity(type?: string) {
   return {
     atId: `${FIELD_IRI_PREFIX}${crypto.randomUUID()}`,
-    propertyIri: `${PROPERTY_IRI_PREFIX}${crypto.randomUUID()}`,
+    // A group lists attribute names. Only the individual attributes state properties.
+    propertyIri: type === 'attributeValue' ? undefined : `${PROPERTY_IRI_PREFIX}${crypto.randomUUID()}`,
   };
+}
+
+/** Whether an author chose this property, rather than a new field coming with it. */
+export function isChosenProperty(propertyIri: string | undefined): boolean {
+  return !!propertyIri?.trim() && !propertyIri.startsWith(PROPERTY_IRI_PREFIX);
 }
 
 /** A template identifier for a template that does not have one yet. */

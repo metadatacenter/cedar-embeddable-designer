@@ -34,6 +34,7 @@
   margin: 0;
   font-size: var(--cedar-font-size);
   font-weight: var(--cedar-font-weight-medium);
+  line-height: var(--cedar-control-line-height-default);
   color: var(--cedar-text-primary);
 }
 
@@ -54,7 +55,7 @@
   min-width: 140px;
   color: var(--cedar-text-primary);
   cursor: pointer;
-  transition: border-color var(--cedar-motion-duration-fast);
+  transition: border-color var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
 
   &:hover {
     border-color: var(--cedar-text-muted);
@@ -66,21 +67,15 @@
 }
 
 .dropdown-arrow {
-  font-size: var(--cedar-font-size);
-  color: var(--cedar-text-muted);
+  --cedar-icon-color: var(--cedar-text-muted);
 }
 
 .dropdown-panel {
-  @include patterns.menu-text;
+  @include patterns.menu-surface;
   position: absolute;
   top: 100%;
   left: 0;
   margin-top: var(--cedar-space-1);
-  background-color: var(--cedar-surface-raised);
-  border-radius: var(--cedar-radius);
-  border: 1px solid var(--cedar-control-border-default);
-  box-shadow: var(--cedar-shadow-overlay);
-  z-index: var(--cedar-layer-menu);
   min-width: 200px;
 }
 
@@ -124,7 +119,7 @@
 }
 
 .dropdown-options-list {
-  max-height: 15rem;
+  max-height: 240px;
   overflow-y: auto;
 }
 
@@ -137,7 +132,7 @@
   cursor: pointer;
   border: none;
   background: transparent;
-  transition: background-color var(--cedar-motion-duration-fast);
+  transition: background-color var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
 
   &:hover {
     background-color: var(--cedar-surface-subtle);
@@ -193,7 +188,7 @@
   border: 1px solid var(--cedar-border-rule);
   background-color: var(--cedar-surface-raised);
   cursor: pointer;
-  transition: all var(--cedar-motion-duration-fast);
+  transition: all var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
 
   &:hover {
     background-color: var(--cedar-surface-selected) !important;

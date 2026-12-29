@@ -51,9 +51,49 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2026-12-24: the Categories tab is removed. The standalone bundle falls from 2,144,666 to 2,131,064
 // raw bytes and the host-font bundle from 2,022,026 to 2,008,424. Both raw ceilings and Angular's
 // budgets fall by the 12,000 bytes the tab had added to them.
+// 2026-12-25: the model library's strict readers refuse a text or numeric field whose rules conflict or
+// whose default breaks them, as Java's do, and answer a pattern while reading where that is certain to
+// be quick. With it the standalone bundle goes from 2,134,384 to 2,139,703 raw bytes and the host-font
+// bundle from 2,011,744 to 2,017,063 (+5,319 each). Both raw ceilings and Angular's budgets rise by
+// 8,000 bytes.
+// 2026-12-26: the pinned model library moves to one with those strict readers and with its own pattern
+// matcher, the one the Java validator runs, in place of a browser worker. The standalone bundle goes from
+// 2,134,862 to 2,144,826 raw bytes (530,761 to 535,155 gzip-9) and the host-font bundle from 2,012,222 to
+// 2,022,186 (437,936 to 441,512 gzip-9). The standalone application, which Angular's budget also gates,
+// measures 2,148,850. Both raw ceilings and Angular's budgets rise by 8,000 bytes.
+// 2026-12-27: the pinned model library compiles the closed meta-schemas, which list every property they
+// allow. The standalone bundle measures 2,152,958 raw bytes (533,935 gzip-9) and the host-font bundle
+// 2,030,318 (440,561 gzip-9). The standalone application passed its budget by 2,000 bytes. Both raw
+// ceilings and Angular's budgets rise by 8,000 bytes.
+// 2026-12-27, later: a dialog asks before the term picker's edits are discarded, in three places and two
+// languages. The standalone bundle goes from 2,152,958 to 2,161,284 raw bytes (535,376 gzip-9) and the
+// host-font bundle from 2,030,318 to 2,038,644 (441,358 gzip-9). The standalone application passed its
+// budget by 2,320 bytes. Both raw ceilings and Angular's budgets rise by 8,000 bytes.
+// 2026-12-27, later still: fields can be dragged into and out of elements, unfinished fields are found
+// before a save, deleting and publishing ask first, and the Field Designer previews its field, with the
+// text for these in both languages. The standalone bundle goes from 2,161,284 to 2,184,217 raw bytes
+// (535,376 to 541,300 gzip-9) and the host-font bundle from 2,038,644 to 2,061,577 (441,358 to 448,900
+// gzip-9). Both raw ceilings and Angular's budgets rise by 20,000 bytes, and both gzip ceilings by 9,000.
+// 2026-12-27, last: a Cancel button below the results of the default-term dialog. The standalone bundle
+// goes from 2,185,573 to 2,187,194 raw bytes (542,104 gzip-9) and the host-font bundle from 2,062,933 to
+// 2,064,554 (447,998 gzip-9). The standalone application passed its budget by 228 bytes. Both raw
+// ceilings and Angular's budgets rise by 4,000 bytes.
+// 2026-12-27, the message about a field's or element's bounds stands under their two boxes. The standalone
+// bundle goes from 2,194,196 to 2,195,264 raw bytes (542,795 gzip-9) and the host-font bundle to 2,072,624
+// (450,414 gzip-9). Both raw ceilings and Angular's budgets rise by 4,000 bytes.
+// 2026-12-28: UI/a11y fixes across 21ed1a0 and bef7cd9 (scroll reveal, host finding mapping,
+// prefLabel sync, element mode copy, VC detach default, composed labels, focus and preferences wrap)
+// take the standalone bundle to 2,199,991 raw bytes (543,826 gzip-9), host-fonts to 2,077,351
+// (451,510 gzip-9), and the standalone application to 2,204,025 (25 bytes over 2,204,000). Both raw
+// ceilings and Angular's budgets rise by 8,000 bytes, preserving ~7 KB of raw headroom.
+// 2026-12-28: with the designer at 658cbb8, moving the model from 8763338 to 57a4c9d takes
+// standalone from 2,199,991 to 2,222,727 bytes (543,826 to 545,852 gzip-9) and host fonts from
+// 2,077,351 to 2,100,087 (451,510 to 453,276 gzip-9). The compiled schema validators account for
+// 19,388 of the extra 22,736 bytes. Both raw ceilings rise by 24,000 bytes and gzip by 3,000.
+// Both Angular budgets now match the standalone ceiling, including room for the standalone app.
 const LIMITS = {
-  [OUT]: { raw: 2_139_000, gzip: 538_000 },
-  [HOST_FONTS_OUT]: { raw: 2_017_000, gzip: 445_000 },
+  [OUT]: { raw: 2_231_000, gzip: 550_000 },
+  [HOST_FONTS_OUT]: { raw: 2_109_000, gzip: 457_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

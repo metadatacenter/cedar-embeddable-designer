@@ -9,7 +9,18 @@
   @include patterns.validation-summary;
 }
 .validation-summary summary:focus-visible {
-  @include controls.focus-ring(var(--cedar-color-primary));
+  @include controls.focus-ring(var(--cedar-control-focus, var(--cedar-color-primary)));
+}
+
+// Nothing here keeps the author from saving, so the strip has a warning's colours, not an error's.
+.validation-summary--advisory {
+  --cedar-icon-color: var(--cedar-status-warning-text);
+  --_cedar-validation-surface: var(--cedar-status-warning-surface);
+  color: var(--cedar-status-warning-text);
+  background: var(--cedar-status-warning-surface);
+}
+.validation-summary:not(.validation-summary--readonly) .validation-warning {
+  color: var(--cedar-status-warning-text);
 }
 
 .validation-summary--readonly {

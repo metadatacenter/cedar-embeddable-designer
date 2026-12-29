@@ -25,13 +25,20 @@ export class WrappingNameDirective {
       if (line > 0) element.rows = Math.max(1, Math.ceil((element.scrollHeight - padding) / line));
     };
     const input = () => {
-      // Input elements discard line breaks, including those pasted into a name.
-      const start = element.selectionStart;
-      const before = element.value.slice(0, start).replace(/[\r\n]/g, '');
-      const value = element.value.replace(/[\r\n]/g, '');
+      // A name is one line. A break between two pasted lines becomes a space, so their words stay
+      // apart, and one at either end of the text adds nothing.
+      if (!/[\r\n]/.test(element.value)) return resize();
+      const oneLine = (text: string) => text.replace(/^\s*[\r\n]\s*|\s*[\r\n]\s*$/g, '').replace(/\s*[\r\n]\s*/g, ' ');
+      const value = oneLine(element.value);
+      // The caret stays before the text that followed it.
+      const following = element.value
+        .slice(element.selectionStart)
+        .replace(/\s*[\r\n]\s*/g, ' ')
+        .replace(/\s+$/, '');
+      const caret = following && value.endsWith(following) ? value.length - following.length : value.length;
       if (value !== element.value) {
         element.value = value;
-        element.setSelectionRange(before.length, before.length);
+        element.setSelectionRange(caret, caret);
       }
       resize();
     };

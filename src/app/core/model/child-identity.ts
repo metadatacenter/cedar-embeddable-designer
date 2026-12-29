@@ -81,7 +81,14 @@ export function importedChild(node: ChildNode): ChildNode {
  */
 export function replacedChild(existing: ChildNode, replacement: ChildNode): ChildNode | null {
   if (existing.kind === 'field' && replacement.kind === 'field') {
-    return { ...replacement, id: existing.id, placement: existing.placement };
+    // A new group has no predicate. Keep an existing group's legacy mapping on like-for-like replacement.
+    const wasGroup = existing.definition.type === 'attributeValue';
+    const group = replacement.definition.type === 'attributeValue';
+    const placement =
+      wasGroup === group
+        ? existing.placement
+        : { ...existing.placement, propertyIri: replacement.placement.propertyIri, legacyGroupMapping: undefined };
+    return { ...replacement, id: existing.id, placement };
   }
   if (existing.kind === 'element' && replacement.kind === 'element') {
     return {

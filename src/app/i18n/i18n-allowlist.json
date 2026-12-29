@@ -1,5 +1,10 @@
 [
   {
+    "file": "src/app/features/annotations-editor/annotations-editor.component.html",
+    "text": "https://example.org/property",
+    "reason": "An example IRI, which is an identifier and is the same in every language."
+  },
+  {
     "file": "src/app/app.component.html",
     "text": "CEDAR",
     "reason": "The accessible name of the CEDAR logo is the product's name, which is not translated."

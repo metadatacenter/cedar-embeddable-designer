@@ -52,10 +52,12 @@ test.describe('style encapsulation', () => {
 
     const leaked = await page.evaluate(() =>
       [...document.head.querySelectorAll('style')].some(
-        (style) => style.textContent!.includes('.flex{') || style.textContent!.includes('-webkit-text-size-adjust'),
+        (style) =>
+          style.textContent!.includes('.cedar-modal-surface') ||
+          style.textContent!.includes('-webkit-text-size-adjust'),
       ),
     );
-    // Tailwind's utilities and its preflight reset stay inside the shadow root.
+    // The designer's classes and its element reset stay inside the shadow root.
     // Global styles would restyle the host page's own elements.
     expect(leaked).toBe(false);
   });

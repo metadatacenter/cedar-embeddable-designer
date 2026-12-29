@@ -61,7 +61,7 @@ test('field and element property choices update only their parent context and ca
   expect(await currentTemplate(page)).toEqual(saved);
 });
 
-test('real CETP selects a property for field metadata', { tag: NEEDS_PICKER }, async ({ page }) => {
+test('real term picker selects a property for field metadata', { tag: NEEDS_PICKER }, async ({ page }) => {
   const designer = await openDesigner(page);
   await page.addScriptTag({ path: process.env.PICKER_BUNDLE! });
   // Recreate the cards after the host registers the sibling.

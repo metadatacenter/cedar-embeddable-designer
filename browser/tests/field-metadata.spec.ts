@@ -12,8 +12,9 @@ test('removed details controls remain absent and imported metadata survives a re
       'skos:prefLabel': 'Heading',
       'skos:altLabel': ['Caption', 'Name'],
       'schema:identifier': 'title-field',
-      _annotations: { source: { '@id': 'https://example.org/source' } },
+      _annotations: { 'https://example.org/origin': { '@id': 'https://example.org/source' } },
     });
+    template.properties.Title['@context']._annotations = '@nest';
     designer.artifact = template;
   });
   await expect
@@ -35,7 +36,7 @@ test('removed details controls remain absent and imported metadata survives a re
     'skos:prefLabel': 'Heading',
     'skos:altLabel': ['Caption', 'Name'],
     'schema:identifier': 'title-field',
-    _annotations: { source: { '@id': 'https://example.org/source' } },
+    _annotations: { 'https://example.org/origin': { '@id': 'https://example.org/source' } },
   });
 });
 

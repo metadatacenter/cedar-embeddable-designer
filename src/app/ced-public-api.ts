@@ -176,6 +176,8 @@ export interface CedarEmbeddableDesignerElement extends HTMLElement {
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
   /** Start an empty template or element, without the demo's starter fields. */
   newArtifact(kind: 'template' | 'element'): void;
+  /** Move focus to the document's name box, where work on a new template or element starts. */
+  focusName(): void;
   /** Includes invalid, uncommitted setting edits. Reset by loading a saved document. */
   readonly isDirty: boolean;
   addEventListener(
@@ -304,13 +306,14 @@ export interface CedSupersededShape {
   /** JSON Pointer into the artifact as it was loaded. */
   location: string;
   /**
+   * - `annotationNest`: a missing `_annotations` term in an annotated artifact’s own `@context`.
    * - `numberType`: a numeric field whose datatype is missing or unsupported, which the designer reads as `value`.
    * - `termDefault`: a controlled-term field whose default is stored as text rather than as a term.
    * - `fieldOrder`: an order on a field, which has no children to order.
    * - `termTextConstraint`: a length limit or pattern on a controlled-term field, which the validator would
    *   apply to the IRI of any term chosen as its default.
    */
-  code: 'numberType' | 'termDefault' | 'fieldOrder' | 'termTextConstraint';
+  code: 'annotationNest' | 'numberType' | 'termDefault' | 'fieldOrder' | 'termTextConstraint';
   value?: CedJsonValue;
 }
 
@@ -539,6 +542,8 @@ export interface CedarEmbeddableFieldDesignerElement extends HTMLElement {
   loadArtifact(source: CedJsonObject | string, options?: CedLoadOptions): void;
   /** Omit the type to show the field-type chooser. Resets the dirty baseline. */
   newArtifact(type?: CedFieldType): void;
+  /** Move focus to the field's name box. Does nothing until the field has a type. */
+  focusName(): void;
   /** Null before choosing a type. May throw for an invalid draft; check canSave first. */
   readonly currentArtifact: CedJsonObject | null;
   readonly isDirty: boolean;

@@ -1,7 +1,7 @@
 <div class="picker-container animate-fade-in">
   <div class="picker-header">
     <div class="picker-header-left">
-      <h3 class="picker-title">{{ 'fieldTypePicker.title' | translate }}</h3>
+      <h2 class="picker-title">{{ 'fieldTypePicker.title' | translate }}</h2>
 
       @if (!standalone() && service.libraries().length > 0) {
         <div class="library-dropdown-container">
@@ -11,7 +11,7 @@
             [attr.aria-expanded]="showDropdown()"
           >
             <span class="dropdown-text">{{ selectedLibraryName ?? ('fieldTypePicker.standard' | translate) }}</span>
-            <span class="dropdown-arrow" aria-hidden="true">▼</span>
+            <app-icon class="dropdown-arrow" key="chevron-down" size="small" />
           </button>
           @if (showDropdown()) {
             <div class="dropdown-panel animate-fade-in">

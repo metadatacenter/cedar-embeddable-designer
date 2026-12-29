@@ -15,9 +15,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
+import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { trapTab } from '../../shared/focus-trap';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
+import { DiscardQuestionComponent } from '../../shared/components/discard-question/discard-question.component';
 import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 
@@ -25,7 +26,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
   selector: 'app-property-picker',
   changeDetection: ChangeDetectionStrategy.OnPush,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  imports: [DialogHeaderComponent, ManualIriComponent, TranslatePipe],
+  imports: [DialogHeaderComponent, DiscardQuestionComponent, ManualIriComponent, TranslatePipe],
   template: `
     <div class="property">
       <span class="iri" [class.placeholder]="!iri()">{{ iri() || ('propertyPicker.placeholder' | translate) }}</span>
@@ -59,29 +60,40 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       <p role="status" class="unavailable">{{ 'manualIri.searchUnavailable' | translate }}</p>
     }
     @if (opened()) {
-      <dialog
-        #dialog
-        [attr.aria-label]="'propertyPicker.chooseLabel' | translate"
-        tabindex="-1"
-        (cancel)="onCancel($event)"
-        (close)="onNativeClose($event)"
-        (keydown)="keydown($event)"
-        class="dialog"
-      >
-        <app-dialog-header [heading]="'propertyPicker.chooseLabel' | translate" (closed)="close()" />
-        @if (error()) {
-          <p role="alert">{{ error() }}</p>
-        }
-        <cedar-embeddable-term-picker
-          [termTypes]="['property']"
-          [maximumTerms]="1"
-          [selectionMode]="'constraints'"
-          [terminologyBaseUrl]="baseUrl()"
-          [language]="language()"
-          (constraintsSelected)="select($event)"
-          (cancelled)="close()"
-        ></cedar-embeddable-term-picker>
-      </dialog>
+      <div class="dialog-frame">
+        <dialog
+          #dialog
+          [attr.aria-label]="'propertyPicker.chooseLabel' | translate"
+          tabindex="-1"
+          (cancel)="onCancel($event)"
+          (close)="onNativeClose($event)"
+          (keydown)="keydown($event)"
+          class="dialog"
+        >
+          <app-dialog-header [heading]="'propertyPicker.chooseLabel' | translate" (closed)="requestClose()" />
+          @if (error()) {
+            <p role="alert">{{ error() }}</p>
+          }
+          <cedar-embeddable-term-picker
+            [termTypes]="['property']"
+            [maximumTerms]="1"
+            [selectionMode]="'constraints'"
+            [subject]="'properties'"
+            [terminologyBaseUrl]="baseUrl()"
+            [language]="language()"
+            (constraintsSelected)="select($event)"
+            (discardRequested)="requestClose()"
+            (cancelled)="close()"
+          ></cedar-embeddable-term-picker>
+          @if (discarding()) {
+            <app-discard-question
+              [message]="'propertyPicker.discard' | translate"
+              (kept)="discarding.set(false)"
+              (discarded)="close()"
+            />
+          }
+        </dialog>
+      </div>
     }
   `,
   styles: `
@@ -135,15 +147,31 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       opacity: var(--cedar-control-disabled-opacity);
       cursor: default;
     }
+    // The title's size follows the nearest container. Without one here that is the field's card, which
+    // narrows when the preview opens.
+    .dialog-frame {
+      position: fixed;
+      inset: 0;
+      container-type: inline-size;
+    }
     dialog.dialog {
       @include patterns.dialog-surface($padding: 0);
       @include patterns.dialog-placement;
       box-sizing: border-box;
-      width: min(64rem, calc(100vw - 2 * var(--cedar-space-4)));
+      width: min(1024px, calc(100vw - 2 * var(--cedar-space-4)));
       max-width: none;
       overflow: auto;
+      // The picker gives way in a short window, so its results scroll and its buttons stay in view.
+      &[open] {
+        display: flex;
+        flex-direction: column;
+      }
+      > cedar-embeddable-term-picker {
+        flex: 0 1 auto;
+        min-height: 0;
+      }
       @media (max-width: 600px) {
-        width: min(64rem, calc(100vw - 2 * var(--cedar-space-2)));
+        width: min(1024px, calc(100vw - 2 * var(--cedar-space-2)));
       }
     }
     [role='alert'] {
@@ -186,13 +214,14 @@ export class PropertyPickerComponent {
       const dialog = this.dialog()?.nativeElement;
       if (this.opened() && dialog) {
         if (!dialog.open) dialog.showModal();
-        dialog.focus();
+        focusPickerDialog(dialog);
       }
     });
     effect(() => {
       if (this.disabled()) {
         const dialog = this.dialog()?.nativeElement;
         if (dialog?.open) dialog.close();
+        this.discarding.set(false);
         this.opened.set(false);
         this.manualOpened.set(false);
       }
@@ -209,18 +238,28 @@ export class PropertyPickerComponent {
   close(): void {
     const dialog = this.dialog()?.nativeElement;
     if (dialog?.open) dialog.close();
+    this.discarding.set(false);
     this.opened.set(false);
     this.trigger()?.nativeElement.focus();
   }
-  /** The browser's own request to close, such as a Back gesture. Unapplied edits keep the dialog open. */
+  /** Whether the dialog is asking if unapplied edits may go. */
+  readonly discarding = signal(false);
+  /** The close button and Escape. Edits that have not been applied are asked about first. */
+  requestClose(): void {
+    if (hasPendingSelection(this.dialog()?.nativeElement)) this.discarding.set(true);
+    else this.close();
+  }
+  /** The browser's own request to close, such as a Back gesture. */
   onCancel(event: Event): void {
+    // The question's own dialog reports its cancel separately, and that one is not about this dialog.
+    if (event.target !== this.dialog()?.nativeElement) return;
     event.preventDefault();
-    if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
+    this.requestClose();
   }
   /**
    * A browser can close the dialog without letting `cancel` prevent it, when the author has not
-   * interacted since the last request. The dialog reopens around unapplied edits, and otherwise
-   * finishes closing.
+   * interacted since the last request. The dialog reopens around unapplied edits and asks about
+   * them, and otherwise finishes closing.
    */
   onNativeClose(event: Event): void {
     const dialog = this.dialog()?.nativeElement;
@@ -229,18 +268,19 @@ export class PropertyPickerComponent {
     if (hasPendingSelection(dialog)) {
       dialog.showModal();
       dialog.focus();
+      this.discarding.set(true);
     } else this.close();
   }
   /**
-   * Escape closes the dialog unless that would discard unapplied edits. An Escape an input method
-   * is using keeps its default action and does not reach the page behind.
+   * Escape asks to close the dialog. An Escape an input method is using keeps its default action and
+   * does not reach the page behind.
    */
   keydown(event: KeyboardEvent): void {
     if (event.key === 'Escape' && !event.defaultPrevented) {
       event.stopPropagation();
       if (event.isComposing) return;
       event.preventDefault();
-      if (!hasPendingSelection(this.dialog()?.nativeElement)) this.close();
+      this.requestClose();
     } else if (this.dialog()) trapTab(this.dialog()!.nativeElement, event);
   }
   select(event: Event): void {

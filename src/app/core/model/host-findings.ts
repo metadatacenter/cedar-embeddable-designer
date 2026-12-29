@@ -79,12 +79,13 @@ export function hostFindings(
       setting = node ? 'ownName' : 'name';
     } else if (key === 'schema:description') {
       setting = node?.kind === 'element' ? 'ownDescription' : 'description';
-    } else if (parts[0] === '_annotations') {
+    } else if (parts[0] === '_annotations' || key === '@context/_annotations') {
+      // The context term exists only to nest the annotations, so a finding about it is theirs.
       setting = 'annotations';
       tab = 'Annotations';
     } else if (key === '@context/@language') {
       setting = 'language';
-    } else if (['minItems', 'maxItems'].includes(key) && node) {
+    } else if (!fieldDocument && ['minItems', 'maxItems'].includes(key) && node) {
       setting = key;
       tab = 'Configuration';
     } else if (field && parts[0] === '_valueConstraints') {
@@ -107,7 +108,7 @@ export function hostFindings(
       else if (['ontologies', 'branches', 'classes', 'valueSets', 'actions'].includes(constraint))
         setting = 'controlledTerms';
       else if (constraint === 'literals' && /^\d+$/.test(parts[2] ?? '')) setting = 'option-' + parts[2];
-      else if (['requiredValue', 'recommendedValue'].includes(constraint)) {
+      else if (!fieldDocument && ['requiredValue', 'recommendedValue'].includes(constraint)) {
         setting = 'layout';
         tab = 'Configuration';
       }

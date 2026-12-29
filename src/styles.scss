@@ -1,0 +1,226 @@
+@use 'sass:math';
+@use '@org.metadatacenter/cedar-design-tokens/base';
+@use '@org.metadatacenter/cedar-design-tokens/controls';
+@use '@org.metadatacenter/cedar-design-tokens/custom-properties';
+@use '@org.metadatacenter/cedar-design-tokens/icon-contract';
+@use '@org.metadatacenter/cedar-design-tokens/motion';
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
+@use '@org.metadatacenter/cedar-design-tokens/tokens';
+
+/*
+  What both designer elements put at the root of their shadow trees. The embedding page's styles do
+  not reach inside, so each root carries the shared contracts itself.
+
+  Every shared token is available to the root's children with the value an ancestor of the element
+  sets for it, or the compiled value where none does. A rule on `:host` states its own fallback.
+*/
+@include custom-properties.inherit;
+@include base.document;
+@include icon-contract.styles;
+@include motion.reduced-motion;
+/* The shared focus ring for everything focusable that does not draw its own. */
+@include controls.focus-states;
+
+/*
+  The element reset the designer's component styles are written against. It clears the browser's own
+  margins, borders and control appearance, so a component states each one it draws. It sits in a
+  cascade layer, below every unlayered rule, so any component rule outranks it whatever its
+  specificity.
+*/
+@layer base {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+
+  * {
+    border-color: var(--cedar-border-rule);
+  }
+
+  :host {
+    /* The control text's line height as a ratio, so text of another size keeps the proportion. */
+    line-height: #{math.div(tokens.$control-line-height-default, tokens.$font-size)};
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+
+  ol,
+  ul {
+    list-style: none;
+  }
+
+  table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+  }
+
+  img,
+  svg {
+    display: block;
+    vertical-align: middle;
+  }
+
+  button,
+  input,
+  select,
+  optgroup,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+
+  button {
+    appearance: button;
+  }
+
+  ::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+
+  ::-webkit-inner-spin-button,
+  ::-webkit-outer-spin-button {
+    height: auto;
+  }
+
+  /* A control the browser finds invalid takes the designer's own error state, not Firefox's glow. */
+  :-moz-ui-invalid {
+    box-shadow: none;
+  }
+
+  [hidden]:where(:not([hidden='until-found'])) {
+    display: none !important;
+  }
+
+  h1,
+  h2 {
+    font-size: var(--cedar-font-size-large);
+    font-weight: var(--cedar-font-weight-medium);
+    line-height: var(--cedar-line-height-heading);
+  }
+
+  h3,
+  h4,
+  label,
+  button {
+    font-size: var(--cedar-font-size);
+    font-weight: var(--cedar-font-weight-medium);
+    line-height: var(--cedar-control-line-height-default);
+  }
+
+  input {
+    font-size: var(--cedar-font-size);
+    font-weight: var(--cedar-font-weight-regular);
+    line-height: var(--cedar-control-line-height-default);
+  }
+
+  /* Placeholders take the shared muted text role, as Workspace's do. */
+  ::placeholder {
+    color: var(--cedar-text-muted);
+    opacity: 1;
+  }
+}
+
+/* Text for assistive technology alone, such as the heading of a column of icons. */
+.sr-only {
+  @include patterns.visually-hidden;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in var(--cedar-motion-duration-normal) var(--cedar-motion-ease-standard);
+}
+
+@keyframes backdrop-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-backdrop-fade-in {
+  animation: backdrop-fade-in var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
+}
+
+@keyframes modal-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -2%) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.animate-modal-fade-in {
+  animation: modal-fade-in var(--cedar-motion-duration-normal) var(--cedar-motion-ease-standard);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: var(--cedar-control-error, var(--cedar-status-error-text));
+}
+input[readonly],
+textarea[readonly] {
+  background: var(--cedar-surface-subtle);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: var(--cedar-control-disabled-opacity);
+}
+
+.cedar-modal-backdrop {
+  background: var(--cedar-dialog-backdrop);
+}
+.cedar-modal-surface {
+  background: var(--cedar-surface-raised);
+  border: 1px solid var(--cedar-border-rule);
+  border-radius: var(--cedar-radius);
+  box-shadow: var(--cedar-shadow-overlay);
+}
+
+.cedar-modal-backdrop,
+.cedar-modal-surface {
+  z-index: var(--cedar-layer-modal);
+}
+
+/* Name editing wraps visually while retaining single-line input semantics. */
+textarea[appWrappingName] {
+  field-sizing: content;
+  height: auto;
+  box-sizing: border-box;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}

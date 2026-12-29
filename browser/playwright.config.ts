@@ -60,9 +60,10 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CEDAR_TEST_WORKERS ? Number(process.env.CEDAR_TEST_WORKERS) : undefined,
   forbidOnly: !!process.env.CI,
-  retries: 0,
   // A retry must not hide an unreliable case.
-  maxFailures: process.env.CI ? 1 : 0,
+  retries: 0,
+  // Every case runs, in CI too, so one run shows everything that is broken.
+  maxFailures: 0,
   reporter: [
     [process.env.CI ? 'line' : 'list'],
     ['json', { outputFile: `test-reports/cedar-playwright-${process.pid}.json` }],

@@ -22,7 +22,7 @@ import { Field, FieldDefaultValue } from '../../core/models/types';
 import { TerminologyEdit } from '../../core/services/terminology-edit-commands';
 import { TemplateService } from '../../core/services/template.service';
 import { TerminologyService } from '../../core/services/terminology.service';
-import { PickedConstraint } from '../../core/model/term-picker';
+import { focusPickerDialog, PickedConstraint } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
 import { valueLanguage } from '../../core/model/value-language';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -91,9 +91,7 @@ export class FieldDefaultValueComponent {
       this.field().controlledTermConstraints?.composed?.values?.length,
     ),
   );
-  readonly pickerFieldConstraints = computed(() =>
-    this.field().controlledTermConstraints?.composed ? undefined : this.field().controlledTermConstraints,
-  );
+  readonly pickerFieldConstraints = computed(() => this.field().controlledTermConstraints);
   /**
    * The ontologies the field's constraints name, for a host page that still loads a picker from
    * before `fieldConstraints`, or for composed bound rules where the picker searches by source.
@@ -190,9 +188,7 @@ export class FieldDefaultValueComponent {
   constructor() {
     const destroyRef = this.destroyRef;
     afterRenderEffect(() => {
-      const dialog = this.termDialog()?.nativeElement;
-      if (!dialog) return;
-      dialog.focus();
+      focusPickerDialog(this.termDialog()?.nativeElement);
     });
     effect(() => {
       if (this.locked()) {

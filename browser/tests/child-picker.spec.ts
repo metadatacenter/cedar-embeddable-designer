@@ -224,7 +224,9 @@ for (const width of [1280, 375])
       'Section',
       'Title_2',
     ]);
-    await expect(designer.locator('.validation-summary')).toContainText('already uses that key');
+    await expect(designer.locator('.validation-summary')).toContainText(
+      '“Title” is already the name of another field or element here.',
+    );
   });
 
 test('creates an editable element at the insertion position and adds a nested field', async ({ page }) => {
@@ -256,6 +258,7 @@ test('creates an editable element at the insertion position and adds a nested fi
   await nested.getByRole('button', { name: 'Text', exact: true }).click();
   const document = await currentTemplate(page);
   expect(fieldOrder((document['properties'] as CedJsonObject)['Element'] as CedJsonObject)).toHaveLength(1);
+  // Nothing has been entered in it, so it goes without a question.
   await nested.getByRole('button', { name: 'Delete field', exact: true }).click();
   await expect(nested.locator('.element-toggle')).toHaveCount(0);
   await nested.getByRole('button', { name: 'Add field', exact: true }).click();
@@ -270,19 +273,19 @@ test('creates an editable element at the insertion position and adds a nested fi
   await expect(designer.getByRole('button', { name: /^Delete element/ })).toHaveCount(0);
 });
 
-test('bottom insertion actions reveal on hover and keyboard focus without shifting content', async ({ page }) => {
+test('the bottom insertion actions are always shown, and pointing at them shifts nothing', async ({ page }) => {
   const designer = await openDesigner(page);
   const zone = designer.locator('.bottom-insert-zone').first();
   const actions = zone.locator('app-insertion-actions');
   await page.mouse.move(0, 0);
-  await expect(actions).toHaveCSS('opacity', '0');
+  await expect(actions).toHaveCSS('opacity', '1');
   await zone.scrollIntoViewIfNeeded();
   const before = await zone.boundingBox();
   await zone.hover();
   await expect(actions).toHaveCSS('opacity', '1');
   expect(await zone.boundingBox()).toEqual(before);
   await page.mouse.move(0, 0);
-  await expect(actions).toHaveCSS('opacity', '0');
+  await expect(actions).toHaveCSS('opacity', '1');
   await actions.getByRole('button', { name: 'Add field', exact: true }).focus();
   await expect(actions).toHaveCSS('opacity', '1');
   await actions.getByRole('button', { name: 'Add field', exact: true }).press('Enter');
@@ -569,14 +572,12 @@ function bottomActionBoxes(zone: Locator): Promise<DOMRect[]> {
 }
 
 /**
- * The bottom insertion actions also appear on hover and focus, but they are drawn in space kept for
- * them, so they cover no other content and the dismissal clause of WCAG 1.4.13 does not apply.
+ * The bottom insertion actions are always shown, in space kept for them, so they cover no other
+ * content and nothing about them changes on hover or focus.
  */
 for (const preset of ['basic', 'modular'] as const)
   for (const width of [1280, 375])
-    test(`in ${preset} at ${width}, the bottom insertion actions cover nothing when hover or focus shows them`, async ({
-      page,
-    }) => {
+    test(`in ${preset} at ${width}, the bottom insertion actions are shown and cover nothing`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const designer = await openDesigner(page);
       if (preset !== 'basic') await applyPreset(page, preset);
@@ -584,7 +585,7 @@ for (const preset of ['basic', 'modular'] as const)
       const actions = zone.locator(':scope > app-insertion-actions');
       await page.mouse.move(0, 0);
       await zone.scrollIntoViewIfNeeded();
-      await expect(actions).toHaveCSS('opacity', '0');
+      await expect(actions).toHaveCSS('opacity', '1');
       const hidden = await bottomActionBoxes(zone);
       expect(hidden).toHaveLength(preset === 'basic' ? 1 : 3);
 
@@ -600,7 +601,9 @@ for (const preset of ['basic', 'modular'] as const)
       expect(await coveredByBottomActions(zone)).toEqual([]);
     });
 
-test("a nested element's bottom insertion actions cover nothing when hover shows them", async ({ page }) => {
+test("a nested element's bottom insertion actions show while the author works in it or points at them, and cover nothing", async ({
+  page,
+}) => {
   const designer = await openDesigner(page);
   await applyPreset(page, 'modular');
   await addElementFixture(page);
@@ -615,6 +618,12 @@ test("a nested element's bottom insertion actions cover nothing when hover shows
   await expect(actions).toHaveCSS('opacity', '1');
   expect(await bottomActionBoxes(zone)).toEqual(hidden);
   expect(await coveredByBottomActions(zone)).toEqual([]);
+  await page.mouse.move(0, 0);
+  await expect(actions).toHaveCSS('opacity', '0');
+  // Choosing the element is starting work in it.
+  await designer.locator('.overview-panel').getByRole('button', { name: 'Element', exact: true }).click();
+  await page.mouse.move(0, 0);
+  await expect(actions).toHaveCSS('opacity', '1');
 });
 
 for (const kind of ['template', 'element'] as const) {

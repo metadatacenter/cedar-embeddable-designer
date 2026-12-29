@@ -57,4 +57,14 @@ describe("an element's Key box", () => {
     await refresh();
     expect(key.value).toBe('title');
   });
+
+  it('marks placement and identifier settings and shows inline alerts in Element metadata', async () => {
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('[data-setting="placement"]')).not.toBeNull();
+    expect(root.querySelector('input[data-setting="identifier"]')).not.toBeNull();
+    fixture.componentInstance.activeTab = 'Element metadata';
+    service.setSettingsError(elementId, 'identifier', 'Invalid identifier', 'Element metadata');
+    await refresh();
+    expect(root.querySelector('[role="alert"]')?.textContent?.trim()).toBe('Invalid identifier');
+  });
 });

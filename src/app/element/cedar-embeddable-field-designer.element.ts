@@ -4,12 +4,14 @@ import type { CedHostFinding, CedLoadOptions } from '../ced-public-api';
 import { ValidationSummaryComponent } from '../shared/validation-summary.component';
 import { DesignerConfigService } from '../core/services/designer-config.service';
 import {
+  afterNextRender,
   booleanAttribute,
   Component,
   ElementRef,
   DestroyRef,
   EnvironmentInjector,
   EventEmitter,
+  Injector,
   Input,
   Output,
   ViewEncapsulation,
@@ -22,6 +24,7 @@ import {
 } from '@angular/core';
 import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
+import { ChildDrag } from '../features/child-drag/child-drag.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
 import { PreferencesService } from '../core/services/preferences.service';
@@ -36,11 +39,14 @@ import {
   CedValueConstraintSource,
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
-import { fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
+import { allowsOptions, fieldToJson, readField, newFieldIdentity } from '../core/model/cedar-template';
 import { newNodeId } from '../core/model/container-draft';
 import { Field, FIELD_TYPES } from '../core/models/types';
+import { CeePreviewComponent } from '../features/cee-preview/cee-preview.component';
+import { IconComponent } from '../shared/components/icon/icon.component';
 import { FieldCardComponent } from '../features/field-card/field-card.component';
 import { FieldTypePickerComponent } from '../features/field-type-picker/field-type-picker.component';
+import { focusNameBox } from '../shared/focus-name-box';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
 import { CedLanguageService } from '../i18n/ced-language.service';
 import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
@@ -55,6 +61,8 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
     LiveRegionComponent,
     ValidationSummaryComponent,
     TranslatePipe,
+    IconComponent,
+    CeePreviewComponent,
   ],
   // Each element owns its translation service, and therefore its language.
   providers: [
@@ -62,22 +70,60 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
     FieldLibraryService,
     TemplateService,
     ChildVersionService,
+    ChildDrag,
     TerminologyService,
     PreferencesService,
     DesignerConfigService,
   ],
   encapsulation: ViewEncapsulation.ShadowDom,
   host: { '[class.ced-read-only]': 'readOnly' },
-  styleUrls: ['../../styles.css', '../../authoring.scss', './cedar-embeddable-field-designer.element.scss'],
+  styleUrls: ['../../styles.scss', '../../authoring.scss', './cedar-embeddable-field-designer.element.scss'],
   styles: [
     `
       :host {
         display: block;
-        font-family: var(--font-sans);
-        font-size: var(--text-base);
+        container-type: inline-size;
       }
       .field-editor {
         padding: var(--cedar-space-4);
+      }
+      .field-tools {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: var(--cedar-space-2);
+      }
+      .field-preview {
+        display: block;
+        margin-top: var(--cedar-space-4);
+        border: 1px solid var(--cedar-border-rule);
+        border-radius: var(--cedar-radius);
+      }
+      /* The preview stands beside the field where both fit, and under it where they do not. */
+      @container (min-width: 900px) {
+        .field-panes--split {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          gap: var(--cedar-space-4);
+          align-items: start;
+        }
+        .field-preview {
+          margin-top: 0;
+        }
+      }
+      .field-start {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--cedar-space-4);
+        padding: var(--cedar-space-6) var(--cedar-space-4);
+        border: 1px dashed var(--cedar-border-rule);
+        border-radius: var(--cedar-radius);
+        text-align: center;
+      }
+      .field-start p {
+        margin: 0;
+        max-width: 48ch;
+        color: var(--cedar-text-muted);
       }
       /* The field designer grows with its field, so whatever embeds it scrolls. The summary stays
          at the top of that scrolling area rather than leaving it. */
@@ -104,22 +150,43 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
         <!-- Keyed by the field's session id: a load mints a new one and opens a fresh card, and
           preserveView keeps the id, and with it the card's tabs and expansion. -->
         @for (field of card(); track field.id) {
-          <!-- The host says why the field is read only, as it does for CED. -->
-          <app-field-card [field]="field" [standalone]="true" />
+          <div class="field-tools">
+            <button
+              type="button"
+              class="panel-toggle"
+              (click)="service.showPreview.set(!service.showPreview())"
+              [attr.aria-expanded]="service.showPreview()"
+              aria-controls="ced-field-preview"
+              [attr.aria-label]="(service.showPreview() ? 'app.preview.close' : 'app.preview.open') | translate"
+              [title]="(service.showPreview() ? 'app.preview.closeTitle' : 'app.preview.openTitle') | translate"
+            >
+              <app-icon key="panelRight" size="default" />
+            </button>
+          </div>
+          <div [class.field-panes--split]="service.showPreview()">
+            <!-- The host says why the field is read only, as it does for CED. -->
+            <app-field-card [field]="field" [standalone]="true" />
+            @if (service.showPreview()) {
+              <app-cee-preview id="ced-field-preview" class="field-preview" />
+            }
+          </div>
         } @empty {
-          <button type="button" [disabled]="readOnly" (click)="choosingType.set(true)">
-            {{ 'fieldElement.chooseType' | translate }}
-          </button>
+          <div class="field-start">
+            <p>{{ 'fieldElement.start' | translate }}</p>
+            <button type="button" class="field-start__action" [disabled]="readOnly" (click)="choosingType.set(true)">
+              <app-icon key="add" size="small" />{{ 'fieldElement.chooseType' | translate }}
+            </button>
+          </div>
           @if (choosingType() && !readOnly) {
             <dialog
               #typeDialog
               [attr.aria-label]="'fieldElement.chooseType' | translate"
-              (cancel)="choosingType.set(false)"
+              (cancel)="dismissTypePicker()"
             >
               <app-field-type-picker
                 [standalone]="true"
                 (fieldSelected)="newArtifact($event)"
-                (dismissed)="choosingType.set(false)"
+                (dismissed)="dismissTypePicker()"
               />
             </dialog>
           }
@@ -130,12 +197,22 @@ import { provideCedTranslations, TranslatePipe } from '../i18n/i18n';
 export class CedarEmbeddableFieldDesignerElementComponent {
   readonly service = inject(TemplateService);
   private readonly configuration = inject(DesignerConfigService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private readonly i18n = inject(CedLanguageService);
   private readonly baseline = signal('');
   readonly field = computed(() => this.service.fields()[0] as Field | undefined);
   readonly card = computed(() => this.service.fields().slice(0, 1));
   readonly choosingType = signal(true);
   private readonly typeDialog = viewChild<ElementRef<HTMLDialogElement>>('typeDialog');
+
+  dismissTypePicker(): void {
+    this.choosingType.set(false);
+    afterNextRender(
+      () => this.host.nativeElement.shadowRoot?.querySelector<HTMLButtonElement>('.field-start__action')?.focus(),
+      { injector: this.injector },
+    );
+  }
 
   @Input() set config(value: CedConfig | null) {
     this.configuration.apply(value);
@@ -201,12 +278,12 @@ export class CedarEmbeddableFieldDesignerElementComponent {
       // Explicit host replacement bypasses editing commands without changing permissions.
       this.service.fields.set([
         {
-          ...newFieldIdentity(),
+          ...newFieldIdentity(type),
           id: newNodeId(),
           type,
           name: '',
           status: 'optional',
-          options: type === 'multipleChoice' || type === 'checkboxes' ? [''] : [],
+          options: allowsOptions(type) ? [''] : [],
           defaultValue: { kind: 'none' },
           allowMultiple: false,
         },
@@ -217,6 +294,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
     }
     this.baseline.set(JsonSourcePolicy.stringify(this.field() ?? null));
   };
+  readonly focusName = (): void => focusNameBox(this.host, this.injector, '.field-name');
   get currentArtifact(): object | null {
     const field = this.field();
     return field ? JsonSourcePolicy.clone(fieldToJson(field)) : null;
@@ -281,10 +359,17 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         });
       },
       () => {
+        const fieldId = this.service.scrollRequest();
+        if (fieldId === null) return;
+        this.service.scrollRequest.set(null);
+      },
+      () => {
         // Invalid drafts are reported through validation, never as a stale or fabricated artifact.
-        // Valid read-only or published fields still publish their snapshot, matching CED.
+        // Valid read-only or published fields, and fields with only non-blocking semantic warnings,
+        // still publish their snapshot, matching CED.
         const field = this.field();
-        if (field && this.service.validationReport().valid) {
+        const report = this.service.validationReport();
+        if (field && !report.pendingValidation && !report.issues.some((issue) => issue.severity === 'error')) {
           let artifact: object;
           try {
             artifact = fieldToJson(field);
@@ -306,6 +391,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
   private replace(field: Field): void {
     this.reset();
     this.service.fields.set([JsonSourcePolicy.clone(field)]);
+    this.service.validation.inherit();
     this.baseline.set(JsonSourcePolicy.stringify(this.field()));
   }
 }

@@ -1,5 +1,5 @@
-// Read-only checks overlap unit tests within the worker budget. Angular unit
-// tests and dist share a cache, so dist waits; browsers inspect only verified bytes.
+// Read-only checks overlap unit tests within the worker budget. Angular unit tests, dist and
+// the standalone application share a cache, so they run in turn; browsers inspect only verified bytes.
 // Finish the short pixel gate first, then give the expanded three-engine browser suite the full
 // worker budget. Playwright fixes its worker count at startup and cannot reclaim an earlier split.
 import { spawn } from 'node:child_process';
@@ -15,8 +15,12 @@ if (!Number.isInteger(budget) || budget < 1 || budget > 16) {
   throw new Error('CEDAR_TEST_WORKERS must be an integer between 1 and 16');
 }
 const mode = process.argv[2] ?? 'full';
-if (!['full', 'prepare'].includes(mode)) throw new Error(`Unknown gate: ${mode}`);
+if (!['full', 'prepare', 'prebuilt', 'prepare:prebuilt'].includes(mode)) throw new Error(`Unknown gate: ${mode}`);
 const visualWeight = budget >= 6 ? 2 : 1;
+const buildWeight = Math.min(2, budget);
+const checkNames = ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'];
+const prebuilt = mode === 'prebuilt' || mode === 'prepare:prebuilt';
+const prepareOnly = mode === 'prepare' || mode === 'prepare:prebuilt';
 const stages = [
   // Unit tests run with coverage, and angular.json holds the floor they must clear.
   { name: 'unit', script: 'test:unit:ci', weight: Math.max(1, budget - 3) },
@@ -26,18 +30,24 @@ const stages = [
   { name: 'boundaries', script: 'test:boundaries' },
   { name: 'packaging', script: 'test:packaging' },
   { name: 'conformance', script: 'test:conformance' },
-  {
-    name: 'dist',
-    script: 'dist',
-    weight: budget,
-    after: ['unit', 'lint', 'format', 'types', 'boundaries', 'packaging', 'conformance'],
-  },
-  { name: 'visual', script: 'test:visual', weight: visualWeight, after: ['dist'] },
+  ...(prebuilt
+    ? []
+    : [
+        {
+          name: 'dist',
+          script: 'dist',
+          weight: buildWeight,
+          after: checkNames,
+        },
+      ]),
+  // The standalone application holds its own size budget, which no other stage builds against.
+  { name: 'app', script: 'build:app', weight: buildWeight, after: prebuilt ? checkNames : ['dist'] },
+  { name: 'visual', script: 'test:visual', weight: visualWeight, after: prebuilt ? ['app'] : ['dist', 'app'] },
   {
     name: 'browser',
     script: 'test:browser:prebuilt',
     weight: budget,
-    after: ['dist', 'visual'],
+    after: prebuilt ? ['app', 'visual'] : ['dist', 'app', 'visual'],
   },
 ];
 const cache = process.env.CEDAR_STAGE_CACHE_MODULE
@@ -45,7 +55,7 @@ const cache = process.env.CEDAR_STAGE_CACHE_MODULE
   : { reuse: () => false, save: () => {} };
 // Train preparation retains every non-browser check; browser and visual jobs consume
 // these built bytes separately and must all pass before the train publishes them.
-const pending = stages.filter((stage) => mode === 'full' || !['browser', 'visual'].includes(stage.name));
+const pending = stages.filter((stage) => !prepareOnly || !['browser', 'visual'].includes(stage.name));
 const eligible = new Map();
 const running = new Map();
 const passed = new Set();
@@ -136,22 +146,51 @@ function give(slots) {
 
 // The workers a stage of this weight starts with: all of them without a pool, otherwise as many as
 // are free once every earlier request is served, or none while fewer than half of them are.
+function canBackfill(head, want) {
+  if (!head || want > 2) return false;
+  let headWant, headMin;
+  try {
+    const parts = readFileSync(join(pool, 'queue', head), 'utf8')
+      .trim()
+      .split(/\s+/)
+      .map(Number);
+    [headWant, headMin] = parts;
+  } catch {
+    return false;
+  }
+  if (!Number.isInteger(headWant) || !Number.isInteger(headMin) || want > poolSize - headWant) return false;
+  let free = 0;
+  for (let index = 0; index < poolSize; index++) {
+    const slot = join(pool, `slot-${index}`);
+    try {
+      statSync(slot);
+      if (abandoned(slot)) free++;
+    } catch {
+      free++;
+    }
+  }
+  return free >= want && free < headMin;
+}
 function take(weight) {
   if (!pool) return { count: weight, slots: [] };
+  const want = Math.min(weight, poolSize);
+  const minimum = Math.ceil(want / 2);
   if (!ticket) {
     const arrived = (BigInt(Date.now()) * 1000000n).toString().padStart(20, '0');
     ticket = `${arrived}-${process.pid}-${boot}-${Math.random().toString(16).slice(2, 10)}`;
     mkdirSync(join(pool, 'queue'), { recursive: true });
-    writeFileSync(join(pool, 'queue', ticket), '');
   }
-  if (first() !== ticket) return null;
-  const want = Math.min(weight, poolSize);
+  writeFileSync(join(pool, 'queue', ticket), `${want} ${minimum}\n`);
+  const head = first();
+  const backfilling = head !== ticket;
+  if (backfilling && !canBackfill(head, want)) return null;
+  const needed = backfilling ? want : minimum;
   const slots = [];
   for (let index = 0; index < poolSize && slots.length < want; index++) {
     const slot = join(pool, `slot-${index}`);
     if (claim(slot)) slots.push(slot);
   }
-  if (slots.length < Math.ceil(want / 2)) {
+  if (slots.length < needed) {
     give(slots);
     return null;
   }

@@ -5,8 +5,10 @@ import {
   booleanAttribute,
   Component,
   DestroyRef,
+  ElementRef,
   EnvironmentInjector,
   EventEmitter,
+  Injector,
   Input,
   Output,
   ViewEncapsulation,
@@ -15,6 +17,7 @@ import {
 } from '@angular/core';
 import { FieldLibraryService } from '../core/services/field-library.service';
 import { TemplateService } from '../core/services/template.service';
+import { ChildDrag } from '../features/child-drag/child-drag.service';
 import { ChildVersionService } from '../core/services/child-versions.service';
 import { TerminologyService } from '../core/services/terminology.service';
 import { PreferencesService } from '../core/services/preferences.service';
@@ -32,6 +35,7 @@ import {
 } from '../ced-public-api';
 import { validateSchemaArtifact } from '../custom-element';
 import { AppComponent } from '../app.component';
+import { focusNameBox } from '../shared/focus-name-box';
 import { FontRegistrar } from '../shared/font-registrar/font-registrar';
 import { CedLanguageService } from '../i18n/ced-language.service';
 import { provideCedTranslations } from '../i18n/i18n';
@@ -59,6 +63,7 @@ import { provideCedTranslations } from '../i18n/i18n';
     FieldLibraryService,
     TemplateService,
     ChildVersionService,
+    ChildDrag,
     TerminologyService,
     PreferencesService,
     DesignerConfigService,
@@ -68,7 +73,7 @@ import { provideCedTranslations } from '../i18n/i18n';
   // The language is marked on the root inside the shadow tree, because the host element and its
   // attributes belong to the embedding page.
   template: `<ced-font-registrar /><app-root [attr.lang]="language"></app-root>`,
-  styleUrls: ['../../styles.css', '../../authoring.scss', './cedar-embeddable-designer.element.scss'],
+  styleUrls: ['../../styles.scss', '../../authoring.scss', './cedar-embeddable-designer.element.scss'],
   encapsulation: ViewEncapsulation.ShadowDom,
   host: { '[class.ced-read-only]': 'readOnly' },
 })
@@ -76,6 +81,8 @@ export class CedarEmbeddableDesignerElementComponent {
   readonly service = inject(TemplateService);
   private readonly configuration = inject(DesignerConfigService);
   private readonly i18n = inject(CedLanguageService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   /**
    * The language the designer's own text is shown in: `'en'` or `'hu'`.
@@ -193,6 +200,7 @@ export class CedarEmbeddableDesignerElementComponent {
   readonly loadArtifact = (source: object | string, options?: CedLoadOptions): void =>
     this.service.loadTemplate(source, options?.preserveView);
   readonly newArtifact = (kind: 'template' | 'element'): void => this.service.resetTemplate(kind, false);
+  readonly focusName = (): void => focusNameBox(this.host, this.injector, '.template-input--name');
   get isDirty(): boolean {
     return this.service.isDirty() || this.service.validationReport().issues.some((issue) => issue.source === 'draft');
   }

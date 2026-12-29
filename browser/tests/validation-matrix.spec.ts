@@ -4,7 +4,16 @@ import type { CedarEmbeddableDesignerElement, CedJsonObject } from '../../src/ap
 import { buildContainer, newContainer, templateToJson } from '../../src/app/core/model/cedar-template';
 import { fieldNode } from '../../src/app/core/model/container-draft';
 import type { Field } from '../../src/app/core/models/types';
-import { applyPreset, child, clickCentred, currentTemplate, openDesigner, openPreview, openSettings } from './support';
+import {
+  FAST_POLL,
+  applyPreset,
+  child,
+  clickCentred,
+  currentTemplate,
+  openDesigner,
+  openPreview,
+  openSettings,
+} from './support';
 
 const report = (page: Page) =>
   page.evaluate(() =>
@@ -62,7 +71,7 @@ test('a read-only designer marks none of the problems its report lists', async (
     }, value);
   await setReadOnly(true);
   await load(page, source('number', 1));
-  await expect.poll(async () => (await report(page)).issues.length).toBe(1);
+  await expect.poll(async () => (await report(page)).issues.length, FAST_POLL).toBe(1);
   expect(await report(page)).toMatchObject({ canSave: false, issues: [{ setting: 'defaultValue', shown: true }] });
   const markers = designer.locator(
     '.outline-row.invalid, .field-drag-container.invalid, .validation-badge, .has-errors, .ced-field-error',
@@ -86,8 +95,9 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await applyPreset(page, 'modular');
       const preview = await openPreview(page);
       await load(page, source(type, depth));
-      await expect.poll(async () => (await report(page)).canSave).toBe(false);
-      const issues = (await report(page)).issues;
+      await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(false);
+      // The template names no source of terms either, which is pointed out and blocks nothing.
+      const issues = (await report(page)).issues.filter((issue) => issue.severity === 'error');
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ setting: 'defaultValue', tab: 'Constraints', shown: true });
       expect(issues[0].path).toHaveLength(depth + 2);
@@ -102,7 +112,7 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(depth + 1);
       if (depth) await clickCentred(designer.locator('.element-toggle[aria-label="Collapse Level 1"]'));
       await designer.locator('.validation-summary summary').click();
-      await designer.locator('.validation-summary button').click();
+      await designer.locator('.validation-summary button').first().click();
       const card = designer.locator('app-field-card');
       await expect(card.getByRole('tabpanel', { name: 'Constraint', exact: true })).toBeVisible();
       await expect(card).toContainText('Default value: relative/path');
@@ -114,9 +124,12 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await expect(card).toContainText('Default value: relative/path');
       expect((await report(page)).canSave).toBe(false);
       await card.getByRole('button', { name: 'Clear invalid default', exact: true }).click();
-      await expect.poll(async () => (await report(page)).canSave).toBe(true);
+      await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(true);
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(0);
-      await expect(designer.locator('.validation-summary')).toHaveCount(0);
+      // What is left is the missing source of terms, which is not an error.
+      if (type === 'controlledTerms')
+        await expect(designer.locator('.validation-summary summary')).toHaveText('Validation issues (1)');
+      else await expect(designer.locator('.validation-summary')).toHaveCount(0);
       await expect(preview.locator('cedar-embeddable-editor')).toBeVisible();
       const repaired = await currentTemplate(page);
       await load(page, repaired);
@@ -139,7 +152,7 @@ for (const kind of ['template', 'element'] as const)
           await applyPreset(page, 'modular');
           const preview = await openPreview(page);
           await load(page, source('number', depth, kind, multiple));
-          await expect.poll(async () => (await report(page)).canSave).toBe(false);
+          await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(false);
           expect((await report(page)).issues).toHaveLength(1);
           expect((await report(page)).issues[0].path).toHaveLength(depth + 2);
           if (depth) await clickCentred(designer.locator('.element-toggle[aria-label="Collapse Level 1"]'));
@@ -157,7 +170,7 @@ for (const kind of ['template', 'element'] as const)
           await expect(value).toHaveValue('1000');
           if (recovery === 'relax') await card.getByLabel('Maximum value', { exact: true }).fill('1000');
           else await value.fill(recovery === 'clear' ? '' : '50');
-          await expect.poll(async () => (await report(page)).canSave).toBe(true);
+          await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(true);
           await expect(value).toHaveAttribute('aria-invalid', 'false');
           await expect(designer.locator('.outline-row.invalid')).toHaveCount(0);
           await expect(preview.locator('cedar-embeddable-editor')).toBeVisible();
@@ -176,9 +189,10 @@ for (const depth of [0, 3, 6])
       let container = artifact;
       for (let level = 1; level <= depth; level++) container = child(container, `Level ${level}`);
       // A blank value: the model library refuses an annotation IRI CED would flag before CED can open it.
-      container._annotations = { source: { '@value': '' } };
+      container._annotations = { 'urn:source': { '@value': '' } };
+      Object.assign(container['@context'] as object, { _annotations: '@nest' });
       await load(page, artifact);
-      await expect.poll(async () => (await report(page)).issues.length).toBe(2);
+      await expect.poll(async () => (await report(page)).issues.length, FAST_POLL).toBe(2);
       await designer.locator('.validation-summary summary').click();
       for (const setting of repairFirst === 'annotation'
         ? ['annotations', 'defaultValue']
@@ -192,13 +206,13 @@ for (const depth of [0, 3, 6])
             .fill('50');
         else {
           const panel = designer.getByRole('tabpanel', { name: 'Annotations', exact: true });
-          await expect(panel.getByText('source', { exact: true })).toBeVisible();
+          await expect(panel.getByText('urn:source', { exact: true })).toBeVisible();
           // Issue navigation scrolls this card smoothly; exercise removal without a pointer
           // press/release crossing two positions while the card is still moving.
           await clickCentred(panel.getByRole('button', { name: 'Remove annotation 1', exact: true }));
         }
       }
-      await expect.poll(async () => (await report(page)).canSave).toBe(true);
+      await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(true);
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(0);
     });
   }

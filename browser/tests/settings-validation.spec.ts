@@ -416,6 +416,10 @@ for (const inputType of ['radio', 'checkbox', 'list']) {
     const card = designer.locator('app-field-card').nth(1);
     await openSettings(card, 'Constraint');
     await clickCentred(card.getByRole('button', { name: 'Add option', exact: true }));
+    // The new box takes the focus and is judged once it is left.
+    await expect(card.getByLabel('Option 2', { exact: true })).toBeFocused();
+    await expect(card.getByLabel('Option 2', { exact: true })).not.toHaveAttribute('aria-invalid', 'true');
+    await card.getByLabel('Option 1', { exact: true }).click();
     await expect(card.getByLabel('Option 2', { exact: true })).toHaveAttribute('aria-invalid', 'true');
     await expect.poll(async () => (await report(page)).canSave).toBe(false);
     await clickCentred(card.getByRole('button', { name: 'Collapse field settings', exact: true }));

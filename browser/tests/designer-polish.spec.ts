@@ -30,6 +30,10 @@ test('element overview chevron follows its name and insertion actions have balan
   await applyPreset(page, 'modular');
   await designer.getByRole('button', { name: 'Add element', exact: true }).click();
   await designer.getByRole('textbox', { name: 'Element display name', exact: true }).fill('New element');
+  // Only an element that holds something can be closed.
+  const element = designer.locator('app-container-editor app-container-editor').last();
+  await element.getByRole('button', { name: 'Add field', exact: true }).click();
+  await element.getByRole('button', { name: 'Text', exact: true }).click();
   const row = designer.locator('.outline-row').filter({ hasText: 'New element' });
   const name = await row.locator('.node-name').boundingBox();
   const toggle = await row.locator('.outline-toggle').boundingBox();

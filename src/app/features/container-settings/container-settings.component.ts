@@ -2,8 +2,16 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 import { ElementLabelsComponent } from '../element-labels/element-labels.component';
 import { LanguageSelectorComponent } from '../language-selector/language-selector.component';
 import { AnnotationsEditorComponent } from '../annotations-editor/annotations-editor.component';
-import { ChangeDetectorRef } from '@angular/core';
-import { Component, computed, inject, input, effect } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectorRef,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../i18n/i18n';
 import { SETTINGS_TABS, settingsTabKey } from '../../shared/settings-tabs';
@@ -34,6 +42,7 @@ import { TypesPickerComponent } from '../types-picker/types-picker.component';
 })
 export class ContainerSettingsComponent {
   private readonly changeDetector = inject(ChangeDetectorRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   toggleExpanded(): void {
     this.expanded = !this.expanded;
     this.changeDetector.markForCheck();
@@ -44,9 +53,41 @@ export class ContainerSettingsComponent {
   readonly tabKey = settingsTabKey;
   readonly artifact = computed(() => containerArtifactMetadata(this.container()));
   constructor() {
+    let focused: unknown;
+    afterRenderEffect(() => {
+      const issue = this.service.validationTarget();
+      if (
+        !issue ||
+        issue.setting === 'name' ||
+        issue.setting === 'description' ||
+        issue === focused ||
+        issue.nodeId !== this.container().id
+      )
+        return;
+      focused = issue;
+      if (this.service.access.readOnly()) {
+        this.host.nativeElement.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus();
+        return;
+      }
+      const panel = this.host.nativeElement.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])');
+      const group = panel?.querySelector<HTMLElement>(`[data-setting="${CSS.escape(issue.setting)}"]`) ?? panel;
+      const control = group?.matches(
+        'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+      )
+        ? group
+        : (group?.querySelector<HTMLElement>(
+            'input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)',
+          ) ?? group?.querySelector<HTMLElement>('input, select, textarea, button'));
+      control?.focus({ preventScroll: true });
+    });
     effect(() => {
       const issue = this.service.validationTarget();
-      if (issue?.setting !== 'name' && issue?.nodeId === this.container().id) {
+      if (
+        issue &&
+        issue.setting !== 'name' &&
+        issue.setting !== 'description' &&
+        issue.nodeId === this.container().id
+      ) {
         this.expanded = true;
         this.activeTab = issue.tab;
         this.changeDetector.markForCheck();

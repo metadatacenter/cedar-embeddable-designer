@@ -1,7 +1,6 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
-@use '@org.metadatacenter/cedar-design-tokens/tokens';
 @use '../../shared/dialog-style';
 
 :host {
@@ -222,7 +221,7 @@
 
 .vc-binding-dialog {
   @include dialog-style.surface;
-  width: min(34rem, calc(100vw - var(--cedar-space-6)));
+  width: min(544px, calc(100vw - var(--cedar-space-6)));
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
@@ -233,8 +232,10 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: var(--cedar-space-3);
-  h3 {
+  h2 {
     margin: 0;
+    font-size: var(--cedar-font-size);
+    line-height: var(--cedar-control-line-height-default);
   }
 }
 
@@ -260,7 +261,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--cedar-space-2);
-  max-height: 20rem;
+  max-height: 320px;
   overflow: auto;
 }
 

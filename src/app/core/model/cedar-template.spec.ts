@@ -602,6 +602,33 @@ describe('branch operators and inactive terms', () => {
     },
   );
 
+  it.each([
+    [
+      'its name and acronym',
+      { ontologyName: 'Human Disease Ontology' },
+      'Human Disease Ontology (DOID)',
+      'Human Disease Ontology',
+    ],
+    ['its acronym where no name is known', {}, 'DOID', undefined],
+    ['its acronym where that is the name', { ontologyName: 'DOID' }, 'DOID', undefined],
+    [
+      'what the stored branch said',
+      { ontologyName: 'Human Disease Ontology', source: 'undefined (DOID)' },
+      'undefined (DOID)',
+      undefined,
+    ],
+  ])("writes a new branch's ontology as %s, and reads its name back", (_what, named, source, name) => {
+    const added = { ...branch(), source: undefined, ...named };
+    const state = terms({ constraints: [added], actions: [] });
+
+    expect((stored(state)['branches'] as Record<string, unknown>[])[0]).toMatchObject({ source, acronym: 'DOID' });
+    for (const set of reopened(state)) {
+      const [read] = set!.constraints;
+      expect(read).toMatchObject({ source, sourceId: 'DOID' });
+      expect('ontologyName' in read ? read.ontologyName : undefined).toBe(name);
+    }
+  });
+
   it('writes a branch that states no operator without one, and reads it back without one', () => {
     const state = terms({ constraints: [branch()], actions: [] });
 
@@ -1033,8 +1060,8 @@ it('preserves authored labels language identifiers and typed annotations', () =>
     language: 'en',
     propertyIri: 'https://example.org/colour',
     annotations: [
-      { name: 'note', kind: 'literal' as const, value: 'Reviewed' },
-      { name: 'source', kind: 'iri' as const, value: 'https://example.org/source' },
+      { name: 'https://example.org/note', kind: 'literal' as const, value: 'Reviewed' },
+      { name: 'https://example.org/properties/source', kind: 'iri' as const, value: 'https://example.org/source' },
     ],
   };
   const original = buildTemplate(templateOf(field(metadata)));
@@ -1046,6 +1073,9 @@ it('preserves authored labels language identifiers and typed annotations', () =>
   expect(() =>
     buildTemplate(templateOf(field({ annotations: [metadata.annotations[0], metadata.annotations[0]] }))),
   ).toThrow(/unique/);
+  expect(() =>
+    buildTemplate(templateOf(field({ annotations: [{ ...metadata.annotations[0], name: 'note' }] }))),
+  ).toThrow('Annotation property IRI must be an absolute IRI, such as https://example.org/property.');
 });
 
 it('retains published field status version and provenance through JSON and YAML', () => {
@@ -1188,7 +1218,7 @@ describe('complete field specification transfer', () => {
             alternateLabels: ['Alternative'],
             schemaIdentifier: 'Identifier',
             language: 'fr',
-            annotations: [{ name: 'note', kind: 'literal', value: 'Keep me' }],
+            annotations: [{ name: 'https://example.org/note', kind: 'literal', value: 'Keep me' }],
             hidden: true,
             displayLabel: 'Display',
             displayDescription: 'Display help',
@@ -1463,7 +1493,7 @@ it('builds a field whose name is only whitespace with the empty name', () => {
   }
 });
 
-it('preserves schema extensions, element header/footer, and /template-elements/ prefix for @id-less elements', () => {
+it('preserves element header/footer and /template-elements/ prefix for @id-less elements', () => {
   const baseElement = buildContainer({
     ...newContainer('element'),
     name: 'Group',
@@ -1473,22 +1503,14 @@ it('preserves schema extensions, element header/footer, and /template-elements/ 
   const elementJson = templateToJson(baseElement) as Record<string, unknown>;
   expect(elementJson['@id']).toContain('/template-elements/');
 
-  const withExtension = {
+  const withHeaderFooter = {
     ...elementJson,
-    '@context': { ...(elementJson['@context'] as Record<string, unknown>), ex: 'https://example.org/ns#' },
     _ui: { ...(elementJson['_ui'] as Record<string, unknown>), header: 'Element header', footer: 'Element footer' },
-    'ex:tag': 'retained',
   };
-  const parsed = readContainer(withExtension);
+  const parsed = readContainer(withHeaderFooter);
   expect(parsed.metadata?.header).toBe('Element header');
   expect(parsed.metadata?.footer).toBe('Element footer');
-  expect(parsed.metadata?.artifact.extensions).toEqual({
-    prefixes: { ex: 'https://example.org/ns#' },
-    properties: { 'ex:tag': 'retained' },
-  });
   const written = templateToJson(buildContainer(parsed)) as Record<string, unknown>;
-  expect((written['@context'] as Record<string, unknown>)['ex']).toBe('https://example.org/ns#');
-  expect(written['ex:tag']).toBe('retained');
   expect((written['_ui'] as Record<string, unknown>)['header']).toBe('Element header');
   expect((written['_ui'] as Record<string, unknown>)['footer']).toBe('Element footer');
 });

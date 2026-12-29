@@ -1,6 +1,6 @@
 import type { Field } from '../models/types';
 import type { ContainerMetadata, DesignerTemplate } from './cedar-model/types';
-import { LocalizedError, message } from '../../i18n/messages';
+import { LocalizedError, message, type Message } from '../../i18n/messages';
 import { childKeyError } from './child-key-policy';
 
 /** Session identity, independent of reusable CEDAR artifact identifiers. */
@@ -25,6 +25,7 @@ const placementKeys = [
   'minItems',
   'maxItems',
   'propertyIri',
+  'legacyGroupMapping',
   'valueRecommendationEnabled',
 ] as const;
 type PlacementKey = (typeof placementKeys)[number];
@@ -244,32 +245,41 @@ export function childName(node: ChildNode): string {
 export function allowedInContainer(type: string, kind: ContainerDraft['kind']): boolean {
   return kind === 'template' || type !== 'pageBreak';
 }
-export function moveChild(root: ContainerDraft, childId: number, targetId: number, index: number): ContainerDraft {
+/** Why a container cannot take a child, and whether changing a key or a name would let it. */
+export interface MoveRefusal {
+  readonly message: Message;
+  readonly repairable: boolean;
+}
+
+/** What stands in the way of moving a child into a container, or null when nothing does. */
+export function moveRefusal(root: ContainerDraft, childId: number, targetId: number): MoveRefusal | null {
   const parent = parentOf(root, childId);
   const target = findContainer(root, targetId);
   const node = parent?.children.find((child) => child.id === childId);
-  if (!parent || !target || !node) throw new LocalizedError(message('errors.move.missing'));
+  const never = (text: Message): MoveRefusal => ({ message: text, repairable: false });
+  if (!parent || !target || !node) return never(message('errors.move.missing'));
   if (node.kind === 'element' && findContainer(node.definition, targetId))
-    throw new LocalizedError(message('errors.move.intoItself'));
+    return never(message('errors.move.intoItself'));
   if (node.kind === 'field' && !allowedInContainer(node.definition.type, target.kind))
-    throw new LocalizedError(message('errors.pageBreakPlacement'));
-  if (
-    node.placement.deploymentName !== undefined &&
-    target.children.some(
-      (child) => child.id !== childId && child.placement.deploymentName === node.placement.deploymentName,
-    )
-  )
-    throw new LocalizedError(message('errors.move.nameTaken'));
+    return never(message('errors.pageBreakPlacement'));
+  const key = node.placement.deploymentName;
+  if (key === undefined) return null;
+  if (target.children.some((child) => child.id !== childId && child.placement.deploymentName === key))
+    return { message: message('errors.move.nameTaken', { key }), repairable: true };
   // A template reserves more attribute-value keys than an element does, so a key that is valid where
   // the child sits may not be valid where it is going.
-  const key = node.placement.deploymentName;
   const attributeValue = node.kind === 'field' && node.definition.type === 'attributeValue';
-  if (
-    key !== undefined &&
-    !childKeyError(key, attributeValue, undefined, parent.kind) &&
+  return !childKeyError(key, attributeValue, undefined, parent.kind) &&
     childKeyError(key, attributeValue, undefined, target.kind)
-  )
-    throw new LocalizedError(message('errors.move.nameReserved'));
+    ? { message: message('errors.move.nameReserved', { key }), repairable: true }
+    : null;
+}
+
+export function moveChild(root: ContainerDraft, childId: number, targetId: number, index: number): ContainerDraft {
+  const refusal = moveRefusal(root, childId, targetId);
+  if (refusal) throw new LocalizedError(refusal.message);
+  const parent = parentOf(root, childId)!;
+  const node = parent.children.find((child) => child.id === childId)!;
   const removed = updateContainer(root, parent.id, (container) => ({
     ...container,
     children: container.children.filter((child) => child.id !== childId),

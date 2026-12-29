@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openSettings, openDesigner, currentTemplate } from './support';
+import { openSettings, openDesigner, currentTemplate, deleteField } from './support';
 
 test('a published field keeps its definition while its parent configures, renames and removes it', async ({ page }) => {
   await openDesigner(page);
@@ -56,6 +56,6 @@ test('a published field keeps its definition while its parent configures, rename
         _valueConstraints: expect.objectContaining({ requiredValue: false }),
       }),
     ]);
-  await card.getByTitle('Delete field', { exact: true }).click();
+  await deleteField(card);
   await expect.poll(async () => Object.keys((await currentTemplate(page)).properties as object)).not.toContain('Title');
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EditorSession } from '../services/editor-session';
 import { buildContainer, newContainer, templateToJson, templateToYaml, readContainer } from './cedar-template';
 import { ContainerDraft, fieldNode, moveChild } from './container-draft';
+import { childContexts, contextProblems } from '../../../testing/property-iri-context';
 import { Command, commands, checkHistory, historySeeds } from '../../../testing/seeded-history';
 
 interface Row {
@@ -38,8 +39,11 @@ function replay(history: Command[]): void {
         value: null,
       });
       for (const child of node.children) {
-        if (child.kind === 'element') visit(child.definition, node.id);
-        else {
+        if (child.kind === 'element') {
+          expect(child.placement.deploymentName, 'stable element key').toBe(`key${child.id}`);
+          expect(child.placement.propertyIri, 'stable element property IRI').toBe(`urn:element:${child.id}`);
+          visit(child.definition, node.id);
+        } else {
           expect(result.has(child.id), 'unique field identity').toBe(false);
           const value = child.definition.defaultValue;
           result.set(child.id, {
@@ -56,6 +60,16 @@ function replay(history: Command[]): void {
     };
     visit(container, parent);
     return result;
+  };
+  // The saved artifact maps every live child to the IRI it was inserted with, at every depth, and
+  // requires each mapping of an instance.
+  const expectSavedContexts = (json: unknown) => {
+    expect(contextProblems(json), 'saved contexts are complete').toEqual([]);
+    const mapped = childContexts(json).map(({ iri }) => iri);
+    const live = [...rows].filter(([id]) => id !== 0);
+    expect(mapped.sort(), 'saved property IRIs').toEqual(
+      live.map(([id, row]) => `urn:${row.element ? 'element' : 'field'}:${id}`).sort(),
+    );
   };
   for (const command of history) {
     const snapshot = session.document();
@@ -174,6 +188,7 @@ function replay(history: Command[]): void {
       row.name = name;
     } else if (command.op === 9) {
       const json = templateToJson(buildContainer(snapshot));
+      expectSavedContexts(json);
       for (const source of [json, templateToYaml(buildContainer(snapshot))]) {
         expect(templateToJson(buildContainer(readContainer(source))), 'codec preserves current document').toEqual(json);
       }
@@ -182,6 +197,7 @@ function replay(history: Command[]): void {
     expect(observe(session.document()), 'document matches independent model after every command').toEqual(rows);
     expect(session.active().id, 'navigation resolves a live container').toBe(session.activeId());
   }
+  expectSavedContexts(templateToJson(buildContainer(session.document())));
 }
 
 describe('seeded CED editing histories', () => {

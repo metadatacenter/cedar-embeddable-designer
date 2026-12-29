@@ -3,6 +3,7 @@ import { ArtifactNameDirective } from '../../shared/artifact-name.directive';
 import { InsertionActionsComponent } from '../insertion-actions/insertion-actions.component';
 import { HeaderToggleDirective } from '../../shared/header-toggle.directive';
 import { ContainerSettingsComponent } from '../container-settings/container-settings.component';
+import { ChildDrag } from '../child-drag/child-drag.service';
 import { publicationStatusLabel } from '../../shared/publication-status';
 import {
   Component,
@@ -21,7 +22,7 @@ import { FormsModule } from '@angular/forms';
 import { Message } from '../../i18n/messages';
 import { TranslatePipe } from '../../i18n/i18n';
 import { CountKeyPipe } from '../../i18n/count-key.pipe';
-import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { DragDropModule } from '@angular/cdk/drag-drop';
 import { TemplateService } from '../../core/services/template.service';
 import { fieldView, findContainer } from '../../core/model/container-draft';
 import { elementDisplayDescription, elementDisplayName, fieldDisplayName } from '../../core/model/field-display-name';
@@ -43,7 +44,6 @@ const UNNAMED_TOGGLE = {
 /** The same editing surface serves the root document and every nested element. */
 @Component({
   selector: 'app-container-editor',
-  host: { '(click)': '$event.stopPropagation()' },
   imports: [
     WrappingNameDirective,
     ArtifactNameDirective,
@@ -63,22 +63,27 @@ const UNNAMED_TOGGLE = {
   styleUrls: ['../../shared/_field-error.scss', '../../app.component.scss', './container-editor.component.scss'],
 })
 export class ContainerEditorComponent {
+  /**
+   * A click in a nested element belongs to the editor of that element, so the cards around it leave
+   * it alone. The click still travels on: a list or menu open elsewhere on the page closes when it
+   * sees a click outside itself, and one stopped here left it open over the next dialog.
+   */
   selectCard(event: MouseEvent, id: number): void {
-    event.stopPropagation();
+    const path = event.composedPath();
+    const inCard = path.slice(0, path.indexOf(event.currentTarget as EventTarget));
+    if (inCard.some((node) => node instanceof Element && node.matches('app-container-editor'))) return;
     this.activate();
     this.service.selectedField.set(id);
     // Clicking card chrome enables arrows without stealing focus from editing controls.
     // Embedded CEF controls live in a shadow root: event.target is retargeted to
     // their host. Inspect the original path so clicking an input keeps its focus.
-    const interactive = event
-      .composedPath()
-      .some(
-        (node) =>
-          node instanceof Element &&
-          node.matches(
-            'input, textarea, select, button, a, label, [contenteditable], [role="tab"], [role="combobox"], [role="option"], [role="checkbox"], [role="radio"]',
-          ),
-      );
+    const interactive = path.some(
+      (node) =>
+        node instanceof Element &&
+        node.matches(
+          'input, textarea, select, button, a, label, [contenteditable], [role="tab"], [role="combobox"], [role="option"], [role="checkbox"], [role="radio"]',
+        ),
+    );
     if (!interactive) {
       (event.currentTarget as HTMLElement).focus({ preventScroll: true });
     }
@@ -92,6 +97,18 @@ export class ContainerEditorComponent {
 
   readonly publicationStatusLabel = publicationStatusLabel;
   readonly service = inject(TemplateService);
+  readonly drag = inject(ChildDrag);
+  /**
+   * Whether the buttons under the last card stay in view. The document's own do, since they are how a
+   * form goes on being built. An element's do while the author works in it, and otherwise wait for the
+   * pointer or the keyboard, so a template of several elements is not a row of buttons under each.
+   */
+  readonly addShown = computed(
+    () =>
+      !this.placementNode() ||
+      this.service.session.active().id === this.container().id ||
+      !this.container().children.length,
+  );
   readonly containerId = input<number>();
   readonly placementNode = input<import('../../core/model/container-draft').ElementNode>();
   readonly container = computed(
@@ -99,6 +116,7 @@ export class ContainerEditorComponent {
       findContainer(this.service.session.document(), this.containerId() ?? this.service.session.document().id) ??
       this.service.session.document(),
   );
+  readonly gaps = this.drag.gapsOf(this.container);
   readonly collapsed = computed(
     () => this.container().children.length > 0 && this.service.collapsedElements().has(this.container().id),
   );
@@ -222,9 +240,6 @@ export class ContainerEditorComponent {
   }
   pickerAt(index: number): boolean {
     return this.service.session.active().id === this.container().id && this.service.showPicker() === index;
-  }
-  onDrop(event: CdkDragDrop<unknown>) {
-    this.service.moveChild(event.item.data as number, this.container().id, event.currentIndex);
   }
 
   /** The collapse button's name, which falls back to the kind of container while it has no name. */

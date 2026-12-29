@@ -9,7 +9,12 @@ export {
   choiceDefaultConflict,
 } from './cedar-model/field-writer';
 export type { DesignerTemplate, ContainerMetadata } from './cedar-model/types';
-export { newElementIdentifier, newFieldIdentity, newTemplateIdentifier } from './cedar-model/metadata';
+export {
+  isChosenProperty,
+  newElementIdentifier,
+  newFieldIdentity,
+  newTemplateIdentifier,
+} from './cedar-model/metadata';
 export type { FieldParameter } from './cedar-model/capabilities';
 export {
   PARAMETER_SETTERS,
@@ -34,6 +39,7 @@ export {
   buildContainer,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
+  PREVIEW_ELEMENT_PROPERTY_IRI,
 } from './cedar-model/container-writer';
 export { readTemplate, toDesignerTemplate, readField, toContainerDraft, readContainer } from './cedar-model/reader';
 export { supersededShapes } from './cedar-model/superseded-shapes';

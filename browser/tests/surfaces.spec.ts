@@ -141,6 +141,12 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
   'field-type': async (page) => {
     await page.goto('/field-host.html');
   },
+  'field-designer': async (page) => {
+    await page.goto('/field-host.html');
+    const picker = page.getByRole('dialog', { name: 'Choose field type', exact: true });
+    await picker.getByRole('button', { name: 'Text', exact: true }).click();
+    await expect(picker).toHaveCount(0);
+  },
   'designer-page': async (page) => {
     await openDesigner(page);
   },
@@ -191,6 +197,25 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     // Real pointer deletion remains covered by the element and focus-return journeys.
     await clickCentred(nested.getByRole('button', { name: 'Delete element Element', exact: true }));
   },
+  'delete-field': async (page) => {
+    const d = await openDesigner(page);
+    await clickCentred(d.locator('app-field-card').first().getByRole('button', { name: 'Delete field', exact: true }));
+  },
+  'publish-reusable': async (page) => {
+    const d = await openDesigner(page);
+    await page.evaluate(() => {
+      const host = document.querySelector('cedar-embeddable-designer') as any;
+      host.childSource = { search: async () => ({ results: [] }), load: async () => ({}), save: async () => ({}) };
+    });
+    const version = await openSettings(d.locator('app-field-card').first(), 'Version');
+    await version.getByRole('button', { name: 'Publish as reusable', exact: true }).click();
+  },
+};
+scenarios['discard-question'] = async (page) => {
+  await scenarios['types'](page);
+  const dialog = page.locator('app-types-picker dialog[open]');
+  await dialog.locator('cedar-embeddable-term-picker').evaluate((picker) => picker.setAttribute('cetp-pending', ''));
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 };
 scenarios['import-fields-and-elements'] = async (page) => {
   const d = await openDesigner(page);
@@ -384,7 +409,14 @@ for (const { surface, state, width, title } of surfaceCases(registry, scenarios)
     await page.setViewportSize({ width, height: 1000 });
     await scenarios[surface.scenario](page);
     await checkSurface(page, surface, state, expect, testInfo);
-    if (surface.contract === 'dialog') {
+    if (surface.id === 'ced.discard-question') {
+      // It asks about the dialog under it, so it stands in the middle, over the edits it would discard.
+      const offCentre = async () => {
+        const box = (await page.locator(surface.selector).boundingBox())!;
+        return Math.max(Math.abs(box.y + box.height / 2 - 500), Math.abs(box.x + box.width / 2 - width / 2));
+      };
+      await expect.poll(offCentre).toBeLessThanOrEqual(1);
+    } else if (surface.contract === 'dialog') {
       const expectedTop = width <= 600 ? 8 : 40;
       await expect
         .poll(async () => Math.abs(((await page.locator(surface.selector).boundingBox())?.y ?? -999) - expectedTop))

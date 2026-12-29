@@ -13,17 +13,21 @@ import {
   YamlTemplateElementReader,
   YamlTemplateReader,
   CedarWriters,
+  ChildDeploymentInfo,
   ChildDeploymentInfoAlwaysMultipleBuilder,
   ChildDeploymentInfoBuilder,
   ChildDeploymentInfoElementBuilder,
   ChildDeploymentInfoStaticBuilder,
   JsonNode,
+  JsonPath,
   Language,
   PavVersion,
+  PropertyIri,
   SchemaVersion,
   Template,
   TemplateElement,
   TemplateField,
+  YamlSourcePolicy,
 } from 'cedar-model-typescript-library';
 import { ChildNode, ContainerDraft, ElementNode, fieldNode, fieldView, flatView, newNodeId } from '../container-draft';
 import {
@@ -36,6 +40,7 @@ import {
 } from './metadata';
 import { deploymentKeys, keyedChild } from '../child-key-policy';
 import { buildFieldNaming } from './field-writer';
+import { holdYamlRules, restoreYamlRules } from './refused-rules';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { annotationError } from '../annotations';
 import { ArtifactMetadata, Field } from '../../models/types';
@@ -95,7 +100,9 @@ function buildContainerArtifact(
      * IRI — not a setting it ignores, a method it does not have. Building an image field threw
      * here until this branch existed.
      */
-    if (deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && field.propertyIri) {
+    // Only a group already mapped in an imported parent can retain that mapping.
+    const mapsProperty = field.type !== 'attributeValue' || field.legacyGroupMapping;
+    if (mapsProperty && deployment instanceof AbstractDynamicChildDeploymentInfoBuilder && field.propertyIri) {
       deployment.withIri(field.propertyIri);
     }
 
@@ -133,8 +140,11 @@ function buildContainerArtifact(
     if (deployment instanceof ChildDeploymentInfoAlwaysMultipleBuilder || (statesMultiplicity && field.allowMultiple)) {
       const min = field.minItems ?? null;
       const max = field.maxItems ?? null;
+      // CEDAR's readers hold a count in 32 bits.
+      if ([min, max].some((value) => value !== null && Number.isInteger(value) && value > 2147483647))
+        throw new LocalizedError(message('errors.occurrences.tooLarge', { limit: '2 147 483 647' }));
       if (
-        [min, max].some((value) => value !== null && (!Number.isInteger(value) || value < 0 || value > 2147483647)) ||
+        [min, max].some((value) => value !== null && (!Number.isInteger(value) || value < 0)) ||
         (min !== null && max !== null && min > max)
       ) {
         throw new LocalizedError(message('errors.occurrences.range'));
@@ -259,10 +269,14 @@ export function templateToYaml(template: Template | TemplateElement): string {
       ? CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template, false)
       : CedarWriters.yaml().getStrict().getTemplateElementWriter().getAsYamlString(template, false);
   {
-    const restored =
+    const document = YamlSourcePolicy.parse(yaml);
+    const held = holdYamlRules(document);
+    const read =
       template instanceof Template
-        ? YamlTemplateReader.getStrict().readFromString(yaml).template
-        : YamlTemplateElementReader.getStrict().readFromString(yaml).element;
+        ? YamlTemplateReader.getStrict().readFromObject(document).template
+        : YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
+            .element;
+    const restored = restoreYamlRules<Template | TemplateElement>(read, held);
     const canonical = (value: unknown): string => {
       if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -353,15 +367,26 @@ export function buildContainer(draft: ContainerDraft, options?: { cache?: boolea
  */
 export const PREVIEW_ELEMENT_KEY = 'Element';
 
+/**
+ * The property IRI the previewed element has in that template.
+ *
+ * Without one the key maps to no property, and a JSON-LD processor drops the element and everything
+ * under it from the preview's RDF. Fixed for the reason the key is: a preview is rebuilt on every edit,
+ * and one minted each time would change what the reader's answers state.
+ */
+export const PREVIEW_ELEMENT_PROPERTY_IRI = `${PropertyIri.namespace}preview-element`;
+
 /** CEE always takes a template, including when the authored document is an element. */
 export function containerPreview(draft: ContainerDraft): Template {
   const model = buildContainer(draft);
   if (model instanceof Template) return model;
   return CedarBuilders.templateBuilder()
     .withAtId(draft.identifier + '/preview')
+    .withTitle(derivedTitle(draft.name, 'template'))
+    .withDescription(derivedDescription(draft.name, 'template'))
     .withSchemaName(builderName(draft.name))
     .withSchemaVersion(SchemaVersion.CURRENT)
     .withStatus(BiboStatus.DRAFT)
-    .addChild(model, model.createDeploymentBuilder(PREVIEW_ELEMENT_KEY).build())
+    .addChild(model, model.createDeploymentBuilder(PREVIEW_ELEMENT_KEY).withIri(PREVIEW_ELEMENT_PROPERTY_IRI).build())
     .build();
 }

@@ -65,6 +65,13 @@ export class ValueConstraintBindingComponent {
     const f = this.fieldSignal();
     return f ? bindableFamilyForFieldType(f.type) : null;
   });
+  datatypeFamily(datatype: string | null | undefined): string | null {
+    if (datatype === 'iri') return 'iri';
+    if (datatype === 'xsd:string') return 'text';
+    if (datatype === 'xsd:boolean') return 'boolean';
+    if (datatype === 'xsd:duration') return 'duration';
+    return null;
+  }
   readonly locked = computed(() => {
     const f = this.fieldSignal();
     return f ? this.service.definitionLocked(f.id) : true;
@@ -133,6 +140,7 @@ export class ValueConstraintBindingComponent {
   private readonly pickerDialog = viewChild<ElementRef<HTMLDialogElement>>('pickerDialog');
   private readonly pickerTrigger = viewChild<ElementRef<HTMLButtonElement>>('pickerTrigger');
   private readonly versionsDialog = viewChild<ElementRef<HTMLDialogElement>>('versionsDialog');
+  private readonly versionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('versionsTrigger');
   private activeAbort: AbortController | null = null;
   /** The query whose results are shown, which Load more continues. */
   private shownQuery = '';
@@ -341,7 +349,9 @@ export class ValueConstraintBindingComponent {
 
   closeVersions(): void {
     this.activeAbort?.abort();
+    this.versionsDialog()?.nativeElement.close();
     this.versionsOpen.set(false);
+    this.versionsTrigger()?.nativeElement.focus();
     this.pendingDefaultClear.set(null);
     this.versionError.set(null);
   }

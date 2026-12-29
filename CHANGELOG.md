@@ -7,6 +7,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.15] - 2026-12-28
+
+Aligns with `cedar-model-typescript-library@1.0.42`.
+
+### Added
+
+- The close button and Escape ask before they discard changes in the constraints, property and types dialogs. Cancel still discards them at once.
+- A field or element can be dragged into an element, out of one, or from one to another, in the Overview and on the cards. A line shows where it will land.
+- Deleting a field asks first, as deleting an element does. A new field that holds nothing goes at once.
+- "Publish as reusable" asks first, and says that a published version cannot be changed.
+- The list of issues above the editor is amber when none of them keeps the author from saving. A warning listed beside errors is amber too.
+- A list, multi-select list, multiple choice or check-box field with no options cannot be saved. Neither can an image whose address is not a web address, or a child allowed at most 0 times. A field left unfinished in another way, such as a controlled-term field with no source, gives a warning. A stored template that already has one of these can still be saved.
+- A collapsed card says in words why it cannot be saved.
+- Enter in an option adds another below it. A list pasted into an option becomes one option for each line.
+- The Field Designer has a preview, and a start page when the list of field types is closed without a choice.
+- The dialog that chooses a default term has a Cancel button below its results.
+- `focusName()` puts the keyboard in the name box of either designer element.
+
+### Changed
+
+- The property and types dialogs use those words in their table, search box and messages, and each property result names its ontology.
+- The dialog that chooses a default term shows the hierarchy, buttons and layout of the constraints dialog.
+- The library groups and the library menu show the shared chevron icon in place of a text triangle.
+- The user menu and the library menu share one menu surface, so the library menu takes the shared border and inset.
+- Movement in the designer uses the shared durations and easing.
+- An annotation is identified by an absolute property IRI. The Annotations tab asks for one, shows an example and refuses any other name. A template that already holds an annotation under a plain name cannot be opened until that name is replaced with an IRI.
+- The buttons that add a field, an element or an import stay in view below the last card of a template, and of the element being edited. They showed only under the pointer.
+- "Save as reusable draft" saves a draft once, says so, and is available again after a change.
+- The Library Sidebar no longer lists the template's own fields, which the Overview lists.
+- "Continue previous line" is no longer offered, because the form does not use it. A stored value is kept.
+- The preference for a field's requirement names the list it shows.
+- A build of a local working tree shows its base version and "-local" in the header.
+
+### Fixed
+
+- The panel titles are level-two headings, so a page whose own title is level one skips no level.
+- A dialog that opens the term picker starts the keyboard in the picker's search box.
+- The title of a dialog that opens the term picker keeps its size when the preview is open.
+- The box that reads "Choose a constraint" opens the picker.
+- A new branch constraint records its ontology's full name, as in `Human Disease Ontology (DOID)`. It recorded the acronym, which the form then showed twice.
+- A reopened template gives the picker the ontology name each branch recorded, so the default term's list no longer shows the acronym twice.
+- In a short window the property, types and default term dialogs keep the button that takes a result in view.
+- A click in the designer reaches the page around it, so a list or menu open elsewhere closes. The preview's list of answers stayed open over the term picker.
+- The preview of an element is a valid template that maps the element to a property IRI, so the preview's RDF keeps the element and its values.
+- Shared `--cedar-*` tokens set on an ancestor of either designer element now reach it. The elements declared the tokens themselves and hid the page's values.
+- `--cedar-control-focus`, `--cedar-control-error`, `--cedar-control-border`, `--cedar-control-radius` and `--cedar-control-font-size` reach every control they describe, including the panel buttons, an unnamed field's line and a static field's value.
+- Dialog, picker and column widths no longer change with the embedding page's root font size.
+- A bound value constraint's own answers no longer name `LOCAL` as their source. A caDSR permissible value names caDSR, and any other answer the list defines names no source.
+- The notice that an element is published no longer runs beneath the element's type and delete button, which now stand below it.
+- The keyboard keeps its place after a child is saved, published or detached.
+- A repeated option is reported as listed twice, by name.
+- A date changed to a date and time asks for minutes. It kept the granularity of a day.
+- A name pasted from two lines keeps the words apart.
+- A dragged card keeps its answer box.
+- The preview of an element no longer shows a template's version and status.
+- A child detached a moment ago no longer says that its compatibility could not be checked.
+- The occurrence range of a repeated field no longer names a number the author did not give.
+- The tables in Define Presets have no empty headings.
+
 ## [1.0.14] - 2026-12-25
 
 Aligns with `cedar-model-typescript-library@1.0.41`.

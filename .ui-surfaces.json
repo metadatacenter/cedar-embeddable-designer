@@ -210,6 +210,23 @@
       "test": "browser/tests/surfaces.spec.ts"
     },
     {
+      "id": "ced.discard-question",
+      "name": "Discard Changes",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.ced-field-designer",
+      "contract": "dialog",
+      "scenario": "discard-question",
+      "selector": "app-discard-question dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/shared/components/discard-question/discard-question.component.ts",
+          "anchor": "aria-labelledby=\"ced-discard-title\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
       "id": "ced.template-designer-ced",
       "name": "Template Designer / CED",
       "section": "Confirmation / Warning / Error"
@@ -227,6 +244,40 @@
         {
           "file": "src/app/features/container-editor/container-editor.component.html",
           "anchor": "class=\"delete-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.delete-field",
+      "name": "Delete Field",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.template-designer-ced",
+      "contract": "dialog",
+      "scenario": "delete-field",
+      "selector": "app-field-card dialog.delete-dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/field-card/field-card.component.html",
+          "anchor": "class=\"delete-dialog\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.publish-reusable",
+      "name": "Publish as Reusable",
+      "section": "Confirmation / Warning / Error",
+      "parent": "ced.template-designer-ced",
+      "contract": "dialog",
+      "scenario": "publish-reusable",
+      "selector": "app-version-panel dialog[open]",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/version-panel/version-panel.component.html",
+          "anchor": "#publishDialog"
         }
       ],
       "test": "browser/tests/surfaces.spec.ts"
@@ -368,6 +419,23 @@
       "id": "ced.field-designer",
       "name": "Field Designer (CEFD)",
       "section": "Template Designer"
+    },
+    {
+      "id": "ced.field-designer-page",
+      "name": "Field Editor",
+      "section": "Template Designer",
+      "parent": "ced.field-designer",
+      "contract": "page",
+      "scenario": "field-designer",
+      "selector": "cedar-embeddable-field-designer .field-editor",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/element/cedar-embeddable-field-designer.element.ts",
+          "anchor": "class=\"field-editor\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
     },
     {
       "id": "ced.annotation-entry-label",

@@ -106,6 +106,9 @@
                   (selected)="selectTerm($event)"
                   (cancelled)="dismissPicker()"
                 ></cedar-embeddable-term-picker>
+                <div class="default-dialog-actions">
+                  <button type="button" (click)="dismissPicker()">{{ 'common.cancel' | translate }}</button>
+                </div>
               </section>
             </div>
           }

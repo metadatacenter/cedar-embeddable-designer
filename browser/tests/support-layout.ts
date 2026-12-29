@@ -36,8 +36,17 @@ export async function auditLayout(page: Page, cardIndex?: number): Promise<Layou
     const all = [...root.querySelectorAll('[id^=field-card-]')];
     const cards = index === undefined ? all : all.slice(index, index + 1);
 
+    const styles = new Map<Element, CSSStyleDeclaration>();
+    const styleOf = (element: Element): CSSStyleDeclaration => {
+      let cached = styles.get(element);
+      if (!cached) {
+        cached = getComputedStyle(element);
+        styles.set(element, cached);
+      }
+      return cached;
+    };
     const scrolls = (element: Element): boolean => {
-      const style = getComputedStyle(element);
+      const style = styleOf(element);
       return /auto|scroll/.test(style.overflowX) || /auto|scroll/.test(style.overflowY);
     };
     const OWN_SCROLL = ['input', 'textarea', 'select', 'svg', 'path', 'img', 'g', 'rect', 'circle'];
@@ -65,12 +74,23 @@ export async function auditLayout(page: Page, cardIndex?: number): Promise<Layou
        * be leaking a full-width overlay. Whether that overlay fits is a question about
        * the viewport, which `pageOverflow` already asks.
        */
+      const detachedCache = new Map<Element, boolean>();
       const detached = (element: Element): boolean => {
+        const cached = detachedCache.get(element);
+        if (cached !== undefined) return cached;
+        let result = false;
         for (let node: Element | null = element; node && node !== card; node = node.parentElement) {
-          if (getComputedStyle(node).position === 'fixed') return true;
-          if (node !== element && scrolls(node)) return true;
+          if (styleOf(node).position === 'fixed') {
+            result = true;
+            break;
+          }
+          if (node !== element && scrolls(node)) {
+            result = true;
+            break;
+          }
         }
-        return false;
+        detachedCache.set(element, result);
+        return result;
       };
 
       for (const element of card.querySelectorAll('*')) {

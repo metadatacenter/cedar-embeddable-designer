@@ -15,12 +15,20 @@ const builds =
         { args: ['--configuration=production,host-fonts'], dist: HOST_FONTS_DIST },
       ];
 
+// The local reactor builds an isolated copy of the working tree and says where it is. What it builds
+// is no published version, and the header says so.
+const local = process.env.CEDAR_BUILD_WORKSPACE_ROOT ? ['--define', 'CEDAR_LOCAL_BUILD=true'] : [];
+
 const source = sourceFingerprint();
 for (const { args, dist } of builds) {
-  const result = spawnSync(process.execPath, [join(ROOT, 'node_modules/@angular/cli/bin/ng.js'), 'build', ...args], {
-    cwd: ROOT,
-    stdio: 'inherit',
-  });
+  const result = spawnSync(
+    process.execPath,
+    [join(ROOT, 'node_modules/@angular/cli/bin/ng.js'), 'build', ...args, ...local],
+    {
+      cwd: ROOT,
+      stdio: 'inherit',
+    },
+  );
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
   if (source !== sourceFingerprint())

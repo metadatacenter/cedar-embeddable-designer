@@ -72,6 +72,11 @@ for (const [name, create] of Object.entries(overlays)) {
     let picker: HTMLElement;
     let header: HTMLElement;
     let reachedPage: ReturnType<typeof vi.fn<(event: Event) => void>>;
+    const question = () => dialog.querySelector<HTMLDialogElement>('app-discard-question dialog');
+    const answer = (choice: 'keep' | 'discard') => {
+      question()!.querySelector<HTMLElement>(`.${choice}`)!.click();
+      overlay.fixture.detectChanges();
+    };
 
     beforeEach(() => {
       localStorage.clear();
@@ -106,16 +111,22 @@ for (const [name, create] of Object.entries(overlays)) {
     it('closes on Escape from the header when nothing is pending', () => {
       expect(escape(header).defaultPrevented).toBe(true);
       expect(overlay.isOpen()).toBe(false);
+      expect(question()).toBeNull();
       expect(reachedPage).not.toHaveBeenCalled();
     });
 
-    it('keeps pending edits on Escape from the header, and closes once they are undone', () => {
+    it('asks about pending edits on Escape from the header, and closes once they are undone', () => {
       picker.setAttribute('cetp-pending', '');
       expect(escape(header).defaultPrevented).toBe(true);
       expect(escape(dialog).defaultPrevented).toBe(true);
+      overlay.fixture.detectChanges();
       expect(overlay.isOpen()).toBe(true);
       expect(dialog.contains(picker)).toBe(true);
+      expect(question()!.open).toBe(true);
       expect(reachedPage).not.toHaveBeenCalled();
+      answer('keep');
+      expect(question()).toBeNull();
+      expect(overlay.isOpen()).toBe(true);
 
       picker.removeAttribute('cetp-pending');
       escape(header);
@@ -143,19 +154,32 @@ for (const [name, create] of Object.entries(overlays)) {
         expect(overlay.isOpen()).toBe(true);
       });
 
-    it('lets the header button and the picker Cancel discard pending edits', () => {
-      picker.setAttribute('cetp-pending', '');
+    for (const [how, ask] of [
+      ['the header button', () => header.click()],
+      ['an Escape in the picker', () => picker.dispatchEvent(new CustomEvent('discardRequested'))],
+    ] as const)
+      it(`asks before ${how} discards pending edits, and closes when they may go`, () => {
+        picker.setAttribute('cetp-pending', '');
+        ask();
+        overlay.fixture.detectChanges();
+        expect(overlay.isOpen()).toBe(true);
+        expect(question()!.textContent).toContain('Discard your changes?');
+        answer('discard');
+        expect(overlay.isOpen()).toBe(false);
+        // The next dialog starts without the question.
+        overlay.open();
+        overlay.fixture.detectChanges();
+        expect((overlay.fixture.nativeElement as HTMLElement).querySelector('app-discard-question')).toBeNull();
+      });
+
+    it('lets the header button close a clean picker without asking', () => {
       header.click();
       expect(overlay.isOpen()).toBe(false);
+    });
 
-      overlay.fixture.detectChanges();
-      overlay.open();
-      overlay.fixture.detectChanges();
-      const reopened = (overlay.fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-        '[role="dialog"] cedar-embeddable-term-picker, dialog cedar-embeddable-term-picker',
-      )!;
-      reopened.setAttribute('cetp-pending', '');
-      reopened.dispatchEvent(new CustomEvent('cancelled'));
+    it('lets the picker Cancel discard pending edits without asking', () => {
+      picker.setAttribute('cetp-pending', '');
+      picker.dispatchEvent(new CustomEvent('cancelled'));
       expect(overlay.isOpen()).toBe(false);
     });
 
@@ -167,9 +191,12 @@ for (const [name, create] of Object.entries(overlays)) {
 
     it('closes when the definition locks, whatever is pending', () => {
       picker.setAttribute('cetp-pending', '');
+      header.click();
+      overlay.fixture.detectChanges();
       overlay.lock();
       overlay.fixture.detectChanges();
       expect(overlay.isOpen()).toBe(false);
+      expect((overlay.fixture.nativeElement as HTMLElement).querySelector('app-discard-question')).toBeNull();
     });
 
     // The constraints dialog is not a native dialog, so the browser sends it no cancel or close.
@@ -185,6 +212,13 @@ for (const [name, create] of Object.entries(overlays)) {
       expect(cancel()).toBe(true);
       expect(overlay.isOpen()).toBe(true);
       expect((dialog as HTMLDialogElement).open).toBe(true);
+      overlay.fixture.detectChanges();
+      expect(question()!.open).toBe(true);
+      // The question's own cancel is not a request to close the dialog under it.
+      question()!.dispatchEvent(new Event('cancel', { cancelable: true, bubbles: true }));
+      overlay.fixture.detectChanges();
+      expect(question()).toBeNull();
+      expect(overlay.isOpen()).toBe(true);
 
       picker.removeAttribute('cetp-pending');
       expect(cancel()).toBe(true);
@@ -201,6 +235,9 @@ for (const [name, create] of Object.entries(overlays)) {
       force();
       expect(overlay.isOpen()).toBe(true);
       expect(native.open).toBe(true);
+      overlay.fixture.detectChanges();
+      expect(question()!.open).toBe(true);
+      answer('keep');
 
       picker.removeAttribute('cetp-pending');
       force();

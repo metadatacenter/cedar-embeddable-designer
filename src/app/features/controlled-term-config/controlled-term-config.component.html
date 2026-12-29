@@ -40,7 +40,14 @@
       }
     </div>
   } @else if (!field.controlledTermConstraints?.constraints?.length) {
-    <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
+    @if (canEdit()) {
+      <!-- The box looks like a control, so it opens the picker. The Edit button is the one Tab stops at. -->
+      <button type="button" class="empty-constraint" tabindex="-1" (click)="openPicker()">
+        {{ 'controlledTerms.chooseConstraint' | translate }}
+      </button>
+    } @else {
+      <span class="empty-constraint">{{ 'controlledTerms.chooseConstraint' | translate }}</span>
+    }
   } @else if (pickerAvailable()) {
     <cedar-embeddable-term-picker
       class="constraint-table"
@@ -54,9 +61,7 @@
   } @else {
     <span role="status">{{ 'controlledTerms.previewUnavailable' | translate }}</span>
   }
-  @if (
-    pickerAvailable() && terminologyBaseUrl() && !service.definitionLocked(field.id) && !field.valueConstraintBinding
-  ) {
+  @if (canEdit()) {
     <button
       #editButton
       class="ced-text-action constraint-edit-action"
@@ -87,12 +92,12 @@
       tabindex="-1"
       [attr.aria-label]="'controlledTerms.constraints' | translate"
       (keydown)="onDialogKeydown($event)"
-      class="picker-dialog w-full max-w-4xl"
+      class="picker-dialog"
     >
       <app-dialog-header
         [heading]="'controlledTerms.constraints' | translate"
         [context]="displayName(field)"
-        (closed)="closePicker()"
+        (closed)="requestClose()"
       />
       @if (checking()) {
         <p role="status" class="picker-status">{{ 'controlledTerms.checkingDefault' | translate }}</p>
@@ -113,8 +118,16 @@
         [language]="language()"
         (constraintsSelected)="applyPicked($event)"
         (constraintsChanged)="draftChanged()"
+        (discardRequested)="requestClose()"
         (cancelled)="closePicker()"
       ></cedar-embeddable-term-picker>
+      @if (discarding()) {
+        <app-discard-question
+          [message]="'controlledTerms.discard' | translate: { field: displayName(field) }"
+          (kept)="discarding.set(false)"
+          (discarded)="closePicker()"
+        />
+      }
     </div>
   </div>
 }

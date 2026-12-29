@@ -1,7 +1,8 @@
 import { elementDisplayName, fieldDisplayName } from '../../core/model/field-display-name';
-import { Component, Injector, afterNextRender, input, inject } from '@angular/core';
-import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
-import { ContainerDraft, ChildNode, fieldView, findContainer } from '../../core/model/container-draft';
+import { Component, ElementRef, input, inject } from '@angular/core';
+import { DragDropModule } from '@angular/cdk/drag-drop';
+import { ContainerDraft, ChildNode, fieldView, parentOf } from '../../core/model/container-draft';
+import { ChildDrag } from '../child-drag/child-drag.service';
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { TemplateService } from '../../core/services/template.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
@@ -11,11 +12,35 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
 @Component({
   selector: 'app-container-outline',
   imports: [DragDropModule, IconComponent, CountKeyPipe, TranslatePipe],
-  template: `<ul cdkDropList [cdkDropListData]="container().children" (cdkDropListDropped)="drop($event)">
+  template: `<ul
+    cdkDropList
+    [cdkDropListData]="container().children"
+    [cdkDropListSortPredicate]="drag.sortable"
+    (cdkDropListDropped)="drag.drop($event, container().id)"
+    [attr.data-drop-container]="container().id"
+    data-drop-scope="outline"
+    [class.drop-last]="drag.marksGap(container().id, gaps().get(null))"
+  >
     @for (node of container().children; track node.id; let first = $first, last = $last) {
-      <li cdkDrag [cdkDragData]="node.id" [cdkDragDisabled]="locked(node)">
+      <li
+        cdkDrag
+        [cdkDragData]="node.id"
+        [cdkDragDisabled]="locked(node)"
+        (cdkDragStarted)="drag.start($event)"
+        (cdkDragMoved)="drag.move($event)"
+        data-drop-item
+        [class.drop-before]="drag.marksGap(container().id, gaps().get(node.id))"
+      >
+        @let name =
+          displayName(node) ||
+          ((node.kind === 'field' ? 'validation.unnamed.field' : 'validation.unnamed.element') | translate);
         <div
           class="outline-row"
+          [attr.data-drop-into]="node.kind === 'element' ? node.id : null"
+          [attr.data-drop-open]="
+            node.kind === 'element' && node.definition.children.length > 0 && !service.collapsedElements().has(node.id)
+          "
+          [class.drop-into]="node.kind === 'element' && drag.marksInto(node.id)"
           [class.active]="service.selectedField() === node.id"
           [class.invalid]="service.visibleIssuesFor(node.id).length > 0"
         >
@@ -23,9 +48,6 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             <app-icon [key]="node.kind === 'field' ? node.definition.type : 'folder'" size="small" />
             <!-- The name, its error count and its required mark flow as one text, so a count that
                  does not fit beside the name moves under it rather than breaking the name's words. -->
-            @let name =
-              displayName(node) ||
-              ((node.kind === 'field' ? 'validation.unnamed.field' : 'validation.unnamed.element') | translate);
             <span class="node-label"
               ><span class="node-name">
                 @if (node.kind === 'field' && node.placement.status === 'required') {
@@ -51,14 +73,14 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
               }
             </span>
           </button>
-          @if (node.kind === 'element') {
+          @if (node.kind === 'element' && node.definition.children.length > 0) {
             <button
               type="button"
               class="outline-toggle"
               [attr.aria-expanded]="!service.collapsedElements().has(node.id)"
               [attr.aria-label]="
                 (service.collapsedElements().has(node.id) ? 'common.expandNamed' : 'common.collapseNamed')
-                  | translate: { name: displayName(node) }
+                  | translate: { name }
               "
               [title]="(service.collapsedElements().has(node.id) ? 'outline.expand' : 'outline.collapse') | translate"
               (click)="service.toggleElement(node.id)"
@@ -77,8 +99,8 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             class="outline-move outline-move--up"
             [disabled]="locked(node)"
             [attr.aria-disabled]="first || null"
-            [attr.aria-label]="'outline.moveUp' | translate: { name: displayName(node) }"
-            [title]="'outline.moveUp' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.moveUp' | translate: { name }"
+            [title]="'outline.moveUp' | translate: { name }"
             (click)="moveByClick($event, node, -1)"
           >
             <app-icon key="chevron-up" size="small" />
@@ -88,8 +110,8 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             class="outline-move"
             [disabled]="locked(node)"
             [attr.aria-disabled]="last || null"
-            [attr.aria-label]="'outline.moveDown' | translate: { name: displayName(node) }"
-            [title]="'outline.moveDown' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.moveDown' | translate: { name }"
+            [title]="'outline.moveDown' | translate: { name }"
             (click)="moveByClick($event, node, 1)"
           >
             <app-icon key="chevron-down" size="small" />
@@ -98,8 +120,9 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
             type="button"
             class="outline-drag-handle"
             cdkDragHandle
+            [attr.data-reorder]="node.id"
             [disabled]="locked(node)"
-            [attr.aria-label]="'outline.reorder' | translate: { name: displayName(node) }"
+            [attr.aria-label]="'outline.reorder' | translate: { name }"
             [title]="'outline.reorderHint' | translate"
             (keydown)="moveWithKeyboard($event, node)"
           >
@@ -118,7 +141,9 @@ export class ContainerOutlineComponent {
   readonly container = input.required<ContainerDraft>();
   readonly service = inject(TemplateService);
   private readonly i18n = inject(CedLanguageService);
-  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly drag = inject(ChildDrag);
+  readonly gaps = this.drag.gapsOf(this.container);
   displayName(node: ChildNode): string {
     return node.kind === 'field' ? fieldDisplayName(fieldView(node)) : elementDisplayName(node);
   }
@@ -133,15 +158,33 @@ export class ContainerOutlineComponent {
   locked(node: ChildNode): boolean {
     return this.service.placementLocked(node.id);
   }
-  drop(event: CdkDragDrop<ChildNode[]>): void {
-    // CDK sorts only its local DOM while dragging. Commit the document on drop.
-    if (event.previousIndex !== event.currentIndex)
-      this.service.moveChild(event.item.data as number, this.container().id, event.currentIndex);
-  }
+  /** Up and Down reorder a child. Right puts it into the element above it, and Left takes it out of its own. */
   moveWithKeyboard(event: KeyboardEvent, node: ChildNode): void {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (this.moveBy(node, event.key === 'ArrowUp' ? -1 : 1)) this.keepFocus(event.currentTarget);
+    } else if (event.key === 'ArrowRight') this.moveIn(node);
+    else if (event.key === 'ArrowLeft') this.moveOut(node);
+    else return;
     event.preventDefault();
-    this.moveBy(node, event.key === 'ArrowUp' ? -1 : 1);
+  }
+  private moveIn(node: ChildNode): void {
+    const children = this.siblings(node);
+    const above = children[children.findIndex((child) => child.id === node.id) - 1];
+    if (above?.kind === 'element' && !this.service.definitionLocked(above.id))
+      this.moveAcross(node, above.id, above.definition.children.length);
+  }
+  private moveOut(node: ChildNode): void {
+    const from = this.holder(node);
+    const around = from && parentOf(this.service.session.document(), from.id);
+    if (!around || this.service.definitionLocked(around.id)) return;
+    this.moveAcross(node, around.id, around.children.findIndex((child) => child.id === from.id) + 1);
+  }
+  /** Another list draws the row once it has moved, so focus goes on to the row's handle there. */
+  private moveAcross(node: ChildNode, containerId: number, index: number): void {
+    if (this.locked(node)) return;
+    const root = this.host.nativeElement.getRootNode() as Document | ShadowRoot;
+    if (!this.drag.moveTo(node.id, containerId, index)) return;
+    this.drag.returnFocus(() => root.querySelector<HTMLElement>(`[data-reorder="${node.id}"]`));
   }
   /**
    * Move up and Move down move the child one place, as the arrow keys on its handle do. At either
@@ -151,29 +194,37 @@ export class ContainerOutlineComponent {
     const button = event.currentTarget;
     if (!(button instanceof HTMLButtonElement) || button.getAttribute('aria-disabled') === 'true') return;
     const focused = button.matches(':focus');
-    if (!this.moveBy(node, offset)) return;
-    // Moving the row's view can take the button out of the page for an instant, which drops its focus.
-    if (focused)
-      afterNextRender(
-        () => {
-          if (button.isConnected && !button.matches(':focus')) button.focus();
-        },
-        { injector: this.injector },
-      );
+    if (this.moveBy(node, offset) && focused) this.keepFocus(button);
+  }
+  /** Moving the row's view can take a button in it out of the page for an instant, which drops its focus. */
+  private keepFocus(button: EventTarget | null): void {
+    if (button instanceof HTMLButtonElement) this.drag.returnFocus(() => (button.isConnected ? button : null));
+  }
+  /** The container a child is in now. A quick second key comes before the row is drawn in its new place. */
+  private holder(node: ChildNode): ContainerDraft | undefined {
+    return parentOf(this.service.session.document(), node.id);
+  }
+  private siblings(node: ChildNode): readonly ChildNode[] {
+    return this.holder(node)?.children ?? [];
   }
   /** Move a child one place and announce where it went. Returns whether it moved. */
   private moveBy(node: ChildNode, offset: -1 | 1): boolean {
     if (this.locked(node)) return false;
-    const children = this.container().children;
+    const holder = this.holder(node);
+    if (!holder) return false;
+    const children = holder.children;
     const index = children.findIndex((child) => child.id === node.id);
     const next = index + offset;
     if (index < 0 || next < 0 || next >= children.length) return false;
-    this.service.moveChild(node.id, this.container().id, next);
-    // The input catches up on the next render, so the moved order is read from the document.
-    const moved = findContainer(this.service.session.document(), this.container().id)?.children ?? [];
+    this.service.moveChild(node.id, holder.id, next);
+    const moved = this.siblings(node);
     if (moved[next]?.id !== node.id) return false;
     this.service.announce(
-      this.i18n.t('announce.moved', { name: this.displayName(node), position: next + 1, count: moved.length }),
+      this.i18n.t('announce.moved', {
+        name: this.displayName(node).trim() || this.i18n.t(`validation.unnamed.${node.kind}`),
+        position: next + 1,
+        count: moved.length,
+      }),
     );
     return true;
   }

@@ -1,9 +1,13 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
+@use '../../shared/dialog-style';
 @use '../../shared/field-error';
 .default-dialog-overlay {
   @include patterns.dialog-overlay;
+  // The title's size follows the nearest container. Without one here that is the field's card, which
+  // narrows when the preview opens.
+  container-type: inline-size;
 }
 .default-dialog {
   @include patterns.dialog-surface($padding: 0);
@@ -11,9 +15,27 @@
   max-width: 896px;
   max-height: 100%;
   overflow: auto;
+  // The picker scrolls in a short window, under a heading that stays.
+  display: flex;
+  flex-direction: column;
+  > cedar-embeddable-term-picker {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
   p {
     @include spacing.apply(margin, control-row);
     font-size: var(--cedar-font-size);
+  }
+}
+// The picker of constraints ends in the same bar. It stays below the results as they scroll.
+.default-dialog-actions {
+  @include dialog-style.actions;
+  flex: none;
+  padding: var(--cedar-space-3);
+  border-top: 1px solid var(--cedar-border-rule);
+  button {
+    @include dialog-style.button;
   }
 }
 

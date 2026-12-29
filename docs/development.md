@@ -50,8 +50,16 @@ Native authoring controls and compact tables import the design-token package's
 `authoring` Sass module directly. `src/authoring.scss` is the selector adapter for
 both designer elements: it chooses where central density, select-arrow and entry-row
 recipes apply. Keep shared geometry and typography in the central recipes, not in
-copies under `src/app/shared` or corrective declarations in `src/styles.css`.
+copies under `src/app/shared` or corrective declarations in `src/styles.scss`.
 Component styles still own their layout and content-specific widths.
+
+`src/styles.scss` is the root of both shadow trees. It includes the shared root contracts: the
+tokens, the document rules, the icon contract, reduced motion and the focus ring. It also holds the
+element reset that component styles are written against, in a cascade layer below every other rule.
+The tokens come through `custom-properties.inherit`, so a value the embedding page sets on any
+ancestor reaches the designer. A rule on `:host` itself therefore states its fallback, as in
+`var(--cedar-font-size, #{tokens.$font-size})`. There are no utility classes. A template names what
+an element is, and its component's stylesheet says how it looks.
 
 The surface registry checks representative authoring surfaces against central
 contracts at desktop and narrow widths. They cover labels and controls in the
@@ -81,7 +89,7 @@ Browser tests start their own server. Use `PORT=4600` if the default port is occ
 All functional and accessibility specs run in Chromium, Firefox and WebKit by default,
 with zero retries. Pure pixel baselines retain their separate Chromium container gate.
 CI shares one production build across three parallel engine jobs, each using two workers,
-and builds pinned real CEE/CEF and CETP sources for the three-engine integration suite.
+and fetches released CEE/CEF and CEVCD bundles for the three-engine integration suite.
 Run one engine locally after installing it:
 
 ```bash
@@ -147,21 +155,23 @@ directly rather than importing their facade; the key policy uses a leaf adapter
 for reserved names. `test:boundaries` enforces the library boundary and rejects
 dependency cycles reachable from the adapter.
 
-| Command                  | What it does                                                                |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `npm test`               | unit tests, through the Angular CLI's Vitest builder                        |
-| `npm run test:packaging` | the publish-channel rule, under `node --test`                               |
-| `npm run test:browser`   | builds the distribution, then drives it in a real browser                   |
-| `npm run test:visual`    | the screenshot baselines, in the container they are taken in                |
-| `npm run test:ci`        | bounded parallel checks, then distribution, browser and visual verification |
+| Command                  | What it does                                                               |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `npm test`               | unit tests, through the Angular CLI's Vitest builder                       |
+| `npm run test:packaging` | the publish-channel rule, under `node --test`                              |
+| `npm run test:browser`   | builds the distribution, then drives it in a real browser                  |
+| `npm run test:visual`    | the screenshot baselines, in the container they are taken in               |
+| `npm run test:ci`        | bounded parallel checks, then both builds, visual and browser verification |
 
 `test:ci` overlaps unit, lint, type, boundary and packaging checks within
 `CEDAR_TEST_WORKERS` (1–16; by default half the available CPUs, capped at 8).
 The distribution waits for every check, so Angular builds and unit tests never
-share a live cache. The browser tests and the visual baselines then share the
-budget: the baselines take two workers in their container when the budget is at
-least six, one otherwise, and the browser tests the rest. A failed stage blocks the distribution, browser and visual stages; each stage
-prints its elapsed time. `test:ci` therefore needs Docker, as `test:visual` does.
+share a live cache. The standalone application builds next, because it has a
+size budget of its own that the distribution does not test. The visual baselines
+run after it, with two workers in their container when the budget is at least six
+and one otherwise, and then the browser tests take the whole budget. A failed
+stage blocks every later one; each stage prints its elapsed time. `test:ci`
+therefore needs Docker, as `test:visual` does.
 It also enables the WebKit interaction project alongside Chromium. Install both
 engines before running the complete gate:
 `./browser/node_modules/.bin/playwright install --with-deps chromium webkit`.

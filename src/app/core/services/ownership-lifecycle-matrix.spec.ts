@@ -50,7 +50,7 @@ function transition(
 ) {
   if (change === 'rename') service.updateFieldName(1, 'Renamed');
   if (change === 'rejected-edit')
-    service.updateFieldSettings(1, { annotations: [{ name: 'source', kind: 'iri', value: 'relative' }] });
+    service.updateFieldSettings(1, { annotations: [{ name: 'urn:source', kind: 'iri', value: 'relative' }] });
   if (change === 'raw-input') service.validation.setInputError(1, 'defaultValue', 'Unfinished input', 'Constraints');
   if (change === 'new-check') service.validation.beginCheck(1, 'defaultValue', 'New check');
   if (change === 'delete') service.deleteField(1);

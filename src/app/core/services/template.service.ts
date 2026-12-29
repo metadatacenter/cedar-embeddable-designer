@@ -41,10 +41,11 @@ import { childKeys, deploymentKeys, keyedChild } from '../model/child-key-policy
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { countKey, LocalizedError, message } from '../../i18n/messages';
-import { Injectable, signal, computed, inject, effect, DestroyRef } from '@angular/core';
+import { Injectable, Injector, signal, computed, inject, effect, DestroyRef } from '@angular/core';
 import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
+  allowsOptions,
   defaultValueError,
   isDraftCompatibleWithFieldType,
   isValueConstraintResolutionError,
@@ -156,6 +157,23 @@ function choiceDefault(field: Field, options: string[], renamed?: { from: string
     : { kind: 'literals', values: [...new Set(selected)] };
 }
 
+const inserted = (options: readonly string[], index: number, values: readonly string[]): string[] => [
+  ...options.slice(0, index),
+  ...values,
+  ...options.slice(index),
+];
+
+/**
+ * A preview's wrapper without the version and status it was built with. The editor heads the form with
+ * both as the template's, and the wrapper is no template the author has.
+ */
+function unversioned<T extends object>(wrapper: T): T {
+  const shown = { ...wrapper } as Record<string, unknown>;
+  delete shown['pav:version'];
+  delete shown['bibo:status'];
+  return shown as T;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -206,11 +224,19 @@ export class TemplateService {
     } finally {
       this.takingKey = false;
     }
+    if (this.validation.error(id, 'key')) this.automaticKeys.add(id);
+  }
+
+  /** Lets the name a parent shows a child by settle a key the child's own name could not have. */
+  private rekeyFromDisplayName(id: number, name: string): void {
+    if (this.automaticKeys.has(id)) this.takeKeyFromName(id, name);
   }
 
   readonly preferencesService = inject(PreferencesService);
   /** The language validation messages and errors are rendered in. */
   private readonly i18n = inject(CedLanguageService);
+  /** For work that outlives the view that asked for it, such as focus on a row another list will draw. */
+  readonly injector = inject(Injector);
 
   /** A standalone field has no container-owned placement settings. */
   get fieldDocumentMode() {
@@ -236,10 +262,16 @@ export class TemplateService {
   });
   readonly terminologyEdits = new TerminologyEditCommands(this, inject(TerminologyService), this.i18n);
   readonly nameFocusRequest = signal<number | null>(null);
+  /** Whether a child's author is still typing the name its key comes from, so that key may yet change. */
+  namingUnderway(id: number): boolean {
+    return this.automaticKeys.has(id) && !this.validation.nameTouched(id);
+  }
   touchName(id: number): void {
     this.validation.touchName(id);
     const node = parentOf(this.session.document(), id)?.children.find((child) => child.id === id);
-    if (node && !isBlank(node.definition.name)) {
+    // A key another child already has is not settled. It goes on following the name, so that giving
+    // the child another name, which is what the refusal asks for, also gives it another key.
+    if (node && !isBlank(node.definition.name) && !this.validation.error(id, 'key')) {
       this.automaticKeys.delete(id);
       this.linkedNames.delete(id);
     }
@@ -272,8 +304,22 @@ export class TemplateService {
   touchOption(id: number, index: number): void {
     this.validation.touchOption(id, index);
   }
-  optionErrorVisible(id: number, index: number): boolean {
-    return !this.access.readOnly() && this.validation.optionVisible(id, index);
+  optionError(id: number, index: number): string | null {
+    if (this.access.readOnly()) return null;
+    return this.validation.optionError(id, this.fieldOf(id)?.options ?? [], index);
+  }
+  /** Note that an option's box is being left. `boxesLeft` then shows what is wrong with it. */
+  leaveOption(id: number, index: number): void {
+    this.validation.leaveBox(id, `option-${index}`);
+  }
+  leaveContent(id: number): void {
+    this.validation.leaveBox(id, 'content');
+  }
+  boxesLeft(): void {
+    this.validation.boxesLeft();
+  }
+  touchContent(id: number): void {
+    this.validation.touchBox(id, 'content');
   }
   /**
    * Inline authoring markers are hidden during inspection. The separate read-only
@@ -471,9 +517,10 @@ export class TemplateService {
   revealIssue(issue: CedValidationIssue): void {
     if (!this.access.readOnly()) {
       if (issue.setting === 'name') this.touchName(issue.nodeId);
-      if (issue.setting === 'option-0') this.touchOption(issue.nodeId, 0);
+      this.validation.touchBox(issue.nodeId, issue.setting);
     }
-    this.openContainer(this.parentContainerId(issue.nodeId));
+    const rootId = this.session.document().id;
+    this.openContainer(issue.nodeId === rootId ? rootId : this.parentContainerId(issue.nodeId));
     this.selectedField.set(issue.nodeId);
     this.scrollRequest.set(issue.nodeId);
     this.validationTarget.set({ ...issue });
@@ -540,7 +587,7 @@ export class TemplateService {
     try {
       const doc = this.document();
       return {
-        artifact: doc.kind === 'template' ? this.templateJson() : templateToJson(containerPreview(doc)),
+        artifact: doc.kind === 'template' ? this.templateJson() : unversioned(templateToJson(containerPreview(doc))),
         error: null,
       };
     } catch (error) {
@@ -646,6 +693,16 @@ export class TemplateService {
     });
   }
 
+  /** Open an element, and every element around it, so that its children are on show. */
+  showChildren(id: number): void {
+    const root = this.session.document();
+    this.collapsedElements.update((previous) => {
+      const next = new Set(previous);
+      for (let at = findContainer(root, id); at; at = parentOf(root, at.id)) next.delete(at.id);
+      return next;
+    });
+  }
+
   private hasChildren(id: number): boolean {
     return !!findContainer(this.session.document(), id)?.children.length;
   }
@@ -662,11 +719,12 @@ export class TemplateService {
     }
     const newField: Field = {
       id: newNodeId(),
-      ...newFieldIdentity(),
+      ...newFieldIdentity(type),
       type,
       name: '',
       status: 'optional',
-      options: type === 'multipleChoice' || type === 'checkboxes' ? [''] : [],
+      // A choice needs an option before anyone can answer it, so a new one starts with a box to fill in.
+      options: allowsOptions(type) ? [''] : [],
       defaultValue: { kind: 'none' },
       allowMultiple: false,
     };
@@ -693,7 +751,8 @@ export class TemplateService {
     const definition = JsonSourcePolicy.clone(customField.definition);
     const newField: Field = {
       ...definition,
-      ...newFieldIdentity(),
+      ...newFieldIdentity(definition.type),
+      legacyGroupMapping: undefined,
       ...copiedPlacement(definition.name, definition.helpText ?? ''),
       deploymentName: undefined,
       id: newNodeId(),
@@ -774,10 +833,14 @@ export class TemplateService {
     if (!field) return null;
     // A field designed on its own has no parent, so its header names the field itself.
     if (this.fieldDocumentMode()) {
-      this.updateFieldName(id, value);
+      this.renameField(field, value);
       return null;
     }
-    if (!this.fieldNamesLinked(field)) return this.updateFieldSettings(id, { displayLabel: value });
+    if (!this.fieldNamesLinked(field)) {
+      const refused = this.updateFieldSettings(id, { displayLabel: value });
+      this.rekeyFromDisplayName(id, value);
+      return refused;
+    }
     this.renameField(field, value);
     return null;
   }
@@ -827,8 +890,11 @@ export class TemplateService {
 
   /** Edits the name an element shows in its parent, from its header or its Configuration tab. */
   updateElementDisplayName(node: ElementNode, value: string): string | null {
-    if (!this.elementNamesLinked(node))
-      return this.updateElementPlacement(node.id, { displayLabel: value }, 'displayName');
+    if (!this.elementNamesLinked(node)) {
+      const refused = this.updateElementPlacement(node.id, { displayLabel: value }, 'displayName');
+      this.rekeyFromDisplayName(node.id, value);
+      return refused;
+    }
     return this.renameElement(node, value);
   }
 
@@ -886,7 +952,9 @@ export class TemplateService {
   }
 
   updateOption(fieldId: number, optionIndex: number, value: string) {
-    this.touchOption(fieldId, optionIndex);
+    // Text typed on the way to another word can repeat an option, so it is judged once the box is left.
+    if (isBlank(value)) this.touchOption(fieldId, optionIndex);
+    else this.validation.startOption(fieldId, optionIndex);
     if (!this.validation.canEdit(fieldId)) return;
     this.fieldsFor(fieldId).update((prev) =>
       prev.map((f) => {
@@ -906,26 +974,48 @@ export class TemplateService {
     );
   }
 
-  addOption(fieldId: number) {
-    if (!this.validation.canEdit(fieldId)) return;
+  /** A field's options as they are now, which a card shows on its next render. */
+  optionsOf(fieldId: number): readonly string[] {
+    return this.fieldOf(fieldId)?.options ?? [];
+  }
+
+  /**
+   * Adds a blank option at `position`, or at the end, and returns where it went.
+   *
+   * Empty, so the input's placeholder shows the author a hint rather than a value. Seeding the label
+   * meant clicking an option put the caret in the middle of the words "Option 2" and the author had to
+   * clear them, and an option nobody renamed went into the artifact called that.
+   */
+  addOption(fieldId: number, position?: number): number | null {
+    const options = this.fieldOf(fieldId)?.options;
+    if (!options || !this.validation.canEdit(fieldId)) return null;
+    const index = Math.min(position ?? options.length, options.length);
+    this.validation.shiftOptions(fieldId, index, 1);
+    this.validation.startOption(fieldId, index);
     this.fieldsFor(fieldId).update((prev) =>
-      prev.map((f) => {
-        if (f.id === fieldId) {
-          /*
-           * Empty, so the input's placeholder shows the author a hint rather than
-           * a value. Seeding the label meant clicking an option put the caret in
-           * the middle of the words "Option 2" and the author had to clear them,
-           * and an option nobody renamed went into the artifact called that.
-           */
-          return { ...f, options: [...f.options, ''] };
-        }
-        return f;
-      }),
+      prev.map((f) => (f.id === fieldId ? { ...f, options: inserted(f.options, index, ['']) } : f)),
     );
+    return index;
+  }
+
+  /** Puts several options in the place of one, and returns whether it did. The first is that option renamed. */
+  splitOption(fieldId: number, optionIndex: number, values: readonly string[]): boolean {
+    const field = this.fieldOf(fieldId);
+    if (!field || !values.length || field.options[optionIndex] === undefined || !this.validation.canEdit(fieldId))
+      return false;
+    this.updateOption(fieldId, optionIndex, values[0]);
+    this.touchOption(fieldId, optionIndex);
+    this.validation.shiftOptions(fieldId, optionIndex + 1, values.length - 1);
+    this.fieldsFor(fieldId).update((prev) =>
+      prev.map((f) =>
+        f.id === fieldId ? { ...f, options: inserted(f.options, optionIndex + 1, values.slice(1)) } : f,
+      ),
+    );
+    return true;
   }
 
   deleteOption(fieldId: number, optionIndex: number) {
-    this.touchOption(fieldId, optionIndex);
+    this.validation.shiftOptions(fieldId, optionIndex, -1);
     if (!this.validation.canEdit(fieldId)) return;
     this.fieldsFor(fieldId).update((prev) =>
       prev.map((f) => {
@@ -1008,7 +1098,20 @@ export class TemplateService {
     }
     if (current && !this.canAddField(changes.type ?? current.type, this.parentContainerId(id)))
       return this.i18n.t('errors.pageBreakPlacement');
+    if (
+      current?.type === 'attributeValue' &&
+      !current.legacyGroupMapping &&
+      changes.propertyIri &&
+      (!changes.type || changes.type === 'attributeValue')
+    )
+      return this.i18n.t('errors.attributeGroupProperty');
     const { setting, tab } = fieldSetting(changes);
+    if (current && changes.type && changes.type !== current.type) {
+      if (changes.type === 'attributeValue')
+        changes = { ...changes, propertyIri: undefined, legacyGroupMapping: undefined };
+      else if (current.type === 'attributeValue' && !current.propertyIri)
+        changes = { ...changes, propertyIri: changes.propertyIri ?? newFieldIdentity().propertyIri };
+    }
     return this.validation.submit(id, changes, setting, tab);
   }
 
@@ -1025,6 +1128,9 @@ export class TemplateService {
   /** The one value a static field shows. */
   updateContent(id: number, content: string) {
     if (!this.validation.canEdit(id)) return;
+    // Part of an address is not one yet, so what is typed is judged once the box is left.
+    if (isBlank(content)) this.touchContent(id);
+    else this.validation.startBox(id, 'content');
     this.fieldsFor(id).update((prev) => prev.map((f) => (f.id === id ? { ...f, content } : f)));
   }
 
@@ -1042,25 +1148,6 @@ export class TemplateService {
     this.fieldsFor(id).update((prev) =>
       prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),
     );
-  }
-
-  moveField(dragIndex: number, hoverIndex: number) {
-    if (this.definitionLocked(this.session.active().id)) return;
-    this.fields.update((prev) => {
-      if (
-        dragIndex < 0 ||
-        dragIndex >= prev.length ||
-        hoverIndex < 0 ||
-        hoverIndex >= prev.length ||
-        dragIndex === hoverIndex
-      )
-        return prev;
-      const updated = [...prev];
-      const dragField = updated[dragIndex];
-      updated.splice(dragIndex, 1);
-      updated.splice(hoverIndex, 0, dragField);
-      return updated;
-    });
   }
 
   updatePreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
@@ -1159,6 +1246,7 @@ export class TemplateService {
       this.session.replace(state);
       this.collapsedElements.set(new Set());
     }
+    this.validation.inherit();
     this.markSaved();
     this.recordLoaded(source, () => this.templateJson());
   }
@@ -1249,6 +1337,11 @@ export class TemplateService {
     } finally {
       this.takingKey = false;
     }
+    for (const { id } of entries)
+      if (this.validation.error(id, 'key')) {
+        this.automaticKeys.add(id);
+        this.validation.touchName(id);
+      }
   }
 
   readonly childSource = signal<CedChildSource | null>(null);
@@ -1467,7 +1560,12 @@ export class TemplateService {
         f.id !== fieldId
           ? f
           : f.controlledTermConstraints?.composed
-            ? { ...f, valueConstraintBinding: undefined, controlledTermConstraints: { constraints: [], actions: [] } }
+            ? {
+                ...f,
+                valueConstraintBinding: undefined,
+                controlledTermConstraints: { constraints: [], actions: [] },
+                defaultValue: { kind: 'none' },
+              }
             : { ...f, valueConstraintBinding: undefined },
       ),
     );
@@ -1500,7 +1598,7 @@ export class TemplateService {
           ...copiedPlacement(field.name, field.helpText ?? ''),
           deploymentName: undefined,
           id: newNodeId(),
-          propertyIri: newFieldIdentity().propertyIri,
+          propertyIri: newFieldIdentity(field.type).propertyIri,
         }),
       );
     }
@@ -1538,6 +1636,7 @@ export class TemplateService {
         nodes.forEach((node, index) => this.insertNode(node, position + index, targetId));
       });
       this.takeKeysFromNames(nodes);
+      this.validation.inherit(nodes.map((node) => node.id));
     } catch (error) {
       this.session.document.set(root);
       throw error;
@@ -1554,6 +1653,7 @@ export class TemplateService {
     const nodes = this.replacementNodes(replacements);
     this.validation.clearNodes(new Set(nodes.keys()));
     this.replaceNodes(nodes);
+    this.validation.inherit([...nodes.keys()]);
   }
 
   /** Serialize the exact proposed replacement without changing the editing session. */
@@ -1591,6 +1691,7 @@ export class TemplateService {
     if (!existing || this.placementLocked(id) || versionState(this.session.document(), id)?.kind !== 'linked')
       return false;
     this.replaceNodes(new Map([[id, forkedChild(existing)]]));
+    this.validation.inherit([id]);
     return true;
   }
 

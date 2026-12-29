@@ -203,3 +203,27 @@ it('moves a chosen row one place with Move up and Move down, does nothing at an 
     vi.useRealTimers();
   }
 });
+
+it('shows the error message instead of empty results when a subsequent search fails', async () => {
+  const { fixture, component } = picker();
+  const service = TestBed.inject(TemplateService);
+  let fail = false;
+  service.childSource.set({
+    search: async () => {
+      if (fail) throw new Error('Search down');
+      return { results: RESULTS };
+    },
+    load: async () => ({}),
+  });
+  await component.search();
+  fixture.detectChanges();
+  expect(component.searched()).toBe(true);
+  fail = true;
+  await component.search();
+  fixture.detectChanges();
+  expect(component.searched()).toBe(false);
+  expect((fixture.nativeElement as HTMLElement).querySelector('td.empty')?.textContent?.trim()).not.toContain(
+    'No fields or elements found',
+  );
+  expect((fixture.nativeElement as HTMLElement).querySelector('p[role="alert"]')?.textContent).toContain('Search down');
+});

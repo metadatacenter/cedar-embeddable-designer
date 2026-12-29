@@ -1,5 +1,10 @@
-@if (issues().length; as count) {
-  <details class="validation-summary" [class.validation-summary--readonly]="service.access.readOnly()">
+@if (issues().length) {
+  @let count = counted();
+  <details
+    class="validation-summary"
+    [class.validation-summary--advisory]="advisory()"
+    [class.validation-summary--readonly]="service.access.readOnly()"
+  >
     <summary>
       <app-icon key="chevron-down" size="small" class="validation-disclosure" />
       @if (service.access.readOnly() || advisory()) {
@@ -11,7 +16,7 @@
     </summary>
     <ul>
       @for (issue of issues(); track $index) {
-        <li>
+        <li [class.validation-warning]="issue.severity === 'warning'">
           @if (issue.unmapped) {
             <span>{{ issue.location }}: {{ issue.message }}</span>
           } @else {

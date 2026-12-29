@@ -1,6 +1,7 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '../../shared/dialog-style';
+@use '../../shared/drop-line';
 :host {
   --element-child-inset: var(--cedar-space-3);
   display: block;
@@ -27,6 +28,12 @@
   border-radius: var(--cedar-radius) var(--cedar-radius) 0 0;
   background: linear-gradient(90deg, var(--cedar-color-primary), var(--cedar-surface-selected));
   background-clip: padding-box;
+}
+// Everything below the notices. The type label and the actions are positioned against it, so a
+// notice moves them down with the name and the version instead of lying beneath them.
+.template-header-card__content {
+  position: relative;
+  padding-bottom: var(--cedar-space-2);
 }
 .template-header-card__body {
   padding-bottom: var(--cedar-space-1);
@@ -64,10 +71,10 @@
   min-width: 0;
   width: auto;
 }
-.template-header-row > .template-field-group.w-24 {
+.template-header-row > .template-field-group.version-group {
   grid-column: 2;
   grid-row: 1 / span 2;
-  max-width: 6rem;
+  max-width: 96px;
 }
 .template-field-label {
   margin-bottom: 0;
@@ -84,7 +91,7 @@
   padding: 0;
   color: var(--cedar-text-primary);
 }
-.template-header-row > .template-field-group.flex-1 .template-input {
+.template-header-row > .template-field-group.name-group .template-input {
   font-size: var(--cedar-font-size);
   color: var(--cedar-text-title);
   line-height: var(--cedar-control-line-height-default);
@@ -160,14 +167,14 @@
 
 /*
   The template's or element's type, centred over the settings chevron on the header's label line,
-  where Name and Version stand. It takes their line's top, the accent bar and the body's padding,
-  and their line height, so the three share a baseline. It lies over the header, so a click on it
+  where Name and Version stand. It takes their line's top, the body's padding, and their line
+  height, so the three share a baseline. It lies over the header, so a click on it
   reaches the header and toggles the settings, as a click on a field's type does.
 */
 .container-type-label {
   pointer-events: none;
   position: absolute;
-  top: calc(#{spacing.$designer-template-card-accent-height} + var(--cedar-space-3));
+  top: var(--cedar-space-3);
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -228,11 +235,11 @@ textarea.template-input--description {
   justify-content: flex-end;
   align-items: center;
 }
-// Anchored to the card, as the drag handle and the children toggle are, so the bin
+// Anchored to the card's content, as the drag handle and the children toggle are, so the bin
 // shares the handle's top and the toggle's right edge rather than the version's.
 .element-delete {
   position: absolute;
-  top: calc(var(--cedar-space-3) + var(--cedar-space-1));
+  top: calc(var(--cedar-space-3) + var(--cedar-space-1) - #{spacing.$designer-template-card-accent-height});
   right: var(--cedar-space-1);
   @include patterns.icon-button;
   border: 0;
@@ -267,13 +274,13 @@ textarea.template-input--description {
 .bottom-insert-zone {
   width: 100%;
 }
-// Keep the hit area stable so revealing the controls does not move the document.
-// Touch users always see the actions; keyboard focus reveals them on desktop.
+// The document's own actions stay in view, and an element's while its author works in it. Elsewhere
+// a pointer or the keyboard reveals them. Their space is kept, so nothing moves when they appear.
 @media (hover: hover) and (pointer: fine) {
   .bottom-insert-zone > app-insertion-actions {
     opacity: 0;
   }
-  .bottom-insert-zone.empty-container > app-insertion-actions,
+  .bottom-insert-zone.shown > app-insertion-actions,
   .bottom-insert-zone:hover > app-insertion-actions,
   .bottom-insert-zone:focus-within > app-insertion-actions {
     opacity: 1;
@@ -281,30 +288,7 @@ textarea.template-input--description {
 }
 
 .delete-dialog {
-  @include dialog-style.surface;
-  max-width: calc(100vw - var(--cedar-space-6));
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--cedar-space-2);
-    @include dialog-style.heading;
-  }
-  p {
-    margin-block: var(--cedar-space-4);
-  }
-  form {
-    @include dialog-style.actions;
-  }
-  button {
-    @include dialog-style.button;
-  }
-  .primary {
-    @include dialog-style.primary;
-  }
+  @include dialog-style.delete-question;
 }
 
 /* The container's own name, version and description, each in its shared text role. */
@@ -342,4 +326,24 @@ textarea.template-input--description {
 }
 .inline-picker {
   margin-block: var(--cedar-space-3);
+}
+
+// Where a dragged card would land in another container: a line in the gap it would take, or the
+// element's own card when its children are not on show.
+.fields-drop-list {
+  position: relative;
+}
+.field-drop-item.drop-before::before,
+.fields-drop-list.drop-last::after {
+  @include drop-line.line;
+}
+.field-drop-item.drop-before::before {
+  top: 0;
+}
+.fields-drop-list.drop-last::after {
+  bottom: 0;
+}
+.field-drag-container.drop-into {
+  background: var(--cedar-surface-selected);
+  box-shadow: 0 0 0 var(--cedar-focus-ring-width) var(--cedar-color-primary);
 }

@@ -79,17 +79,6 @@
                   (ngModelChange)="saveLayout()"
                 />{{ 'fieldSettings.display.hidden' | translate }}</label
               >
-              @if (dynamic) {
-                <label class="check"
-                  ><input
-                    spellcheck="false"
-                    type="checkbox"
-                    name="continue"
-                    [(ngModel)]="continuePreviousLine"
-                    (ngModelChange)="saveLayout()"
-                  />{{ 'fieldSettings.display.continueLine' | translate }}</label
-                >
-              }
             </div>
             <div class="settings-fields configuration-fields configuration-identity-occurrences">
               <div class="configuration-key">
@@ -110,7 +99,7 @@
                 }
               </div>
               @if (offersAllowMultiple || offersBounds) {
-                <fieldset [attr.aria-invalid]="boundsInvalid" class="configuration-occurrences">
+                <fieldset class="configuration-occurrences">
                   @if (offersAllowMultiple) {
                     <label class="check configuration-multiple"
                       ><input
@@ -132,6 +121,8 @@
                           type="number"
                           name="min"
                           data-setting="minItems"
+                          [attr.aria-invalid]="!!boundsError"
+                          [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"
                           [disabled]="!multiple || minimumHeld"
@@ -147,6 +138,8 @@
                           type="number"
                           name="max"
                           data-setting="maxItems"
+                          [attr.aria-invalid]="!!boundsError"
+                          [attr.aria-describedby]="boundsError ? 'field-bounds-error-' + field.id : null"
                           min="0"
                           step="1"
                           [disabled]="!multiple"
@@ -157,6 +150,15 @@
                     </div>
                   }
                 </fieldset>
+                @if (boundsError) {
+                  <p
+                    role="alert"
+                    class="ced-field-error configuration-bounds-error"
+                    [id]="'field-bounds-error-' + field.id"
+                  >
+                    {{ boundsError }}
+                  </p>
+                }
               }
             </div>
             @if (dynamic) {
@@ -201,7 +203,7 @@
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
         }
         @if (accepts('textLength')) {
-          <div class="settings">
+          <div class="settings" data-setting="textConstraints">
             <form #textForm (ngSubmit)="saveText(textForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
@@ -256,7 +258,7 @@
           </div>
         }
         @if (accepts('numericBounds')) {
-          <div class="settings">
+          <div class="settings" data-setting="numeric">
             <form #numericForm (ngSubmit)="saveNumeric(numericForm)" class="row">
               <fieldset
                 [attr.aria-invalid]="!!error"
@@ -397,7 +399,7 @@
           </div>
         }
         @if (accepts('temporalPrecision')) {
-          <div class="settings">
+          <div class="settings" data-setting="temporal">
             <form (ngSubmit)="saveTemporal()" class="row">
               <app-temporal-rules
                 [type]="temporal.type"
@@ -445,7 +447,7 @@
         }
 
         @if (accepts('mediaDimensions')) {
-          <div class="settings">
+          <div class="settings" data-setting="media">
             <form #mediaForm (ngSubmit)="saveMedia(mediaForm)" class="row">
               <fieldset [attr.aria-invalid]="!!error" [disabled]="definitionLocked" class="settings-fields">
                 <label
@@ -563,12 +565,16 @@
             autocomplete="off"
             [id]="'field-identifier-' + field.id"
             name="schemaIdentifier"
+            data-setting="identifier"
             [(ngModel)]="schemaIdentifier"
             (ngModelChange)="saveIdentifier()"
             [disabled]="definitionLocked"
           />
         </dd>
       </dl>
+      @if (error) {
+        <p role="alert">{{ error }}</p>
+      }
     </section>
     <section
       class="settings"
@@ -581,6 +587,9 @@
     </section>
   }
 </div>
+@for (reason of reasons; track reason) {
+  <p class="settings-reason">{{ reason }}</p>
+}
 <div class="settings-toggle-row">
   <button
     type="button"

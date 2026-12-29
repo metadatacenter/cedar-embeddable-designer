@@ -1,3 +1,4 @@
+import { focusDropped } from '../../shared/focus-dropped';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectorRef,
@@ -123,9 +124,24 @@ export class ChildPickerComponent implements OnDestroy {
     // The Tab stop follows focus at once, so a Tab pressed before the next render leaves from here.
     this.changeDetector.detectChanges();
   }
-  remove(row: CedChildResult): void {
+  remove(row: CedChildResult, index?: number): void {
     if (this.saving()) return;
+    const before = this.selected();
+    const pos = index ?? before.findIndex((item) => this.key(item) === this.key(row));
     this.selected.update((items) => items.filter((item) => this.key(item) !== this.key(row)));
+    afterNextRender(
+      () => {
+        const dialog = this.dialog().nativeElement;
+        const buttons = dialog.querySelectorAll<HTMLButtonElement>('.remove-selected-row');
+        const next = buttons[Math.min(Math.max(0, pos), buttons.length - 1)];
+        (
+          next ??
+          dialog.querySelector<HTMLElement>('#child-search') ??
+          dialog.querySelector<HTMLElement>('.icon-button')
+        )?.focus();
+      },
+      { injector: this.injector },
+    );
   }
   reorder(event: CdkDragDrop<CedChildResult[]>): void {
     this.move(event.previousIndex, event.currentIndex);
@@ -165,7 +181,7 @@ export class ChildPickerComponent implements OnDestroy {
     if (focused)
       afterNextRender(
         () => {
-          if (button.isConnected && !button.matches(':focus')) button.focus();
+          if (button.isConnected && focusDropped(button)) button.focus();
         },
         { injector: this.injector },
       );
@@ -215,6 +231,7 @@ export class ChildPickerComponent implements OnDestroy {
       this.lastQuery = this.query.trim();
       this.results.set([]);
       this.nextCursor.set(undefined);
+      this.searched.set(false);
     }
     try {
       const page = await source.search(this.lastQuery, {

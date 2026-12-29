@@ -19,6 +19,8 @@ export function childKeyError(
   const key = value;
   if (isBlank(key)) return t('validation.key.required');
   if (['__proto__', 'prototype', 'constructor'].includes(key)) return t('validation.key.objectInternals');
+  // JSON Schema forbids periods in the keys of _ui.propertyLabels and _ui.propertyDescriptions.
+  if (key.includes('.')) return t('validation.key.period');
   if (ReservedNames.isReservedName(key)) return t('validation.key.cedarMetadata');
   if ([...key].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127))
     return t('validation.key.controlCharacters');
@@ -73,7 +75,7 @@ export function freshChildKey(
 ): string {
   const candidate = trimInputPadding(name)
     .toLowerCase()
-    .replace(/[\t\n\r ]+/g, '_');
+    .replace(/[.\t\n\r ]+/g, '_');
   const base = candidate.startsWith('@') || controlCharacter(candidate) ? child.kind : candidate || child.kind;
   return suffixed(base, (key) => !taken(key) && !childKeyError(key, child.attributeValue, english, parent));
 }

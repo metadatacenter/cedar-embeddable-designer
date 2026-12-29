@@ -128,6 +128,7 @@ async function designerShowing(
     const before = remaining;
     await expect(async () => {
       await clickCentred(starting.first().getByTitle('Delete field').first());
+      await clickCentred(starting.first().locator('dialog.delete-dialog[open] .primary'));
       await expect.poll(async () => starting.count(), { timeout: 2_000 }).toBeLessThan(before);
     }).toPass({ timeout: 10_000 });
   }
@@ -244,7 +245,9 @@ test.describe('the designer', () => {
       await expect(element.locator('app-field-card')).toHaveCount(1);
       await page.mouse.move(0, 0);
       await expect(element).toHaveScreenshot(`element-expanded-${width}.png`, SHOT);
-      const settings = element.locator(':scope > .template-header-card > app-element-card');
+      const settings = element.locator(
+        ':scope > .template-header-card > .template-header-card__content > app-element-card',
+      );
       await settings.getByRole('button', { name: 'Expand element settings', exact: true }).click();
       await page.mouse.move(0, 0);
       await expect(element).toHaveScreenshot(`element-settings-${width}.png`, SHOT);

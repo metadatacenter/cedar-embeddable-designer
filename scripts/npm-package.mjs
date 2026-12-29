@@ -81,6 +81,26 @@ export function packageMetadata(rootPackage = readJson(join(ROOT, 'package.json'
   };
 }
 
+/**
+ * Refuse a host-fonts bundle that is not one.
+ *
+ * Both bundles are built from the same sources and differ only in the font registrar, so the
+ * host-fonts bundle must declare no face, embed no font data and be the smaller of the two. The
+ * designer draws its icons as inline SVG, so that bundle has no face of any kind to keep.
+ */
+export function assertHostFontsBundle(bundle, hostFontsBundle) {
+  for (const marker of ['@font-face', 'font/woff2']) {
+    if (hostFontsBundle.includes(Buffer.from(marker))) {
+      throw new Error(`the host-fonts bundle embeds a font (${marker}).\n  Run: npm run build && npm run bundle`);
+    }
+  }
+  if (hostFontsBundle.length >= bundle.length) {
+    throw new Error(
+      'the host-fonts bundle is no smaller than the default one.\n  Run: npm run build && npm run bundle',
+    );
+  }
+}
+
 const FORBIDDEN_PACKAGE_METADATA_MARKERS = [
   '"devDependencies"',
   'devDependencies:',
@@ -143,6 +163,7 @@ export function assertSourceBundle() {
     throw new Error('the published declaration is missing.\n  Run: npm run types:public');
   }
   const [standalone, hosted] = bundles;
+  assertHostFontsBundle(standalone.bundle, hosted.bundle);
   return { ...standalone, hosted };
 }
 

@@ -1,5 +1,15 @@
 import { isBlank, trimInputPadding } from '../../core/model/cedar-model/text-policy';
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../i18n/i18n';
 import { CedLanguageService } from '../../i18n/ced-language.service';
@@ -27,6 +37,8 @@ export class AlternateQuestionsComponent {
   readonly error = signal<string | null>(null);
   readonly questions = computed(() => this.field()?.alternateLabels ?? this.container()?.alternateLabels ?? []);
   private readonly service = inject(TemplateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   /** Whether the artifact's own definition is locked: it is published, or inside a published element. */
   readonly disabled = computed(() => {
     const id = this.field()?.id ?? this.container()?.id;
@@ -74,5 +86,13 @@ export class AlternateQuestionsComponent {
   remove(index: number): void {
     if (this.disabled()) return;
     this.error.set(this.save(this.questions().filter((_, i) => i !== index)));
+    afterNextRender(
+      () => {
+        const buttons = this.host.nativeElement.querySelectorAll<HTMLButtonElement>('button.remove');
+        const next = buttons[Math.min(index, buttons.length - 1)];
+        (next ?? this.host.nativeElement.querySelector<HTMLElement>('.add-row input'))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 }

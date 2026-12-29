@@ -18,10 +18,11 @@ import { TemplateService } from '../services/template.service';
  *
  * Some of those rules are about the artifacts rather than about CED, and they are the
  * more interesting half. Real templates are not all well formed: one names a child in
- * `_ui.order` that its `properties` does not contain, one stores a default that violates
- * its own regular expression, and two store a choice default that disagrees with their
- * options. These are defects of the kind the CEDAR production audits look for, and
- * none is CED's to fix. What is CED's is behaving predictably in their presence, and
+ * `_ui.order` that its `properties` does not contain and omits one it does declare,
+ * one stores a default that violates its own regular expression, and two store a
+ * choice default that disagrees with their options. These are defects of the kind
+ * the CEDAR production audits look for, and none is CED's to fix.
+ * What is CED's is behaving predictably in their presence, and
  * saying so here is what stops someone reading a red test as a regression.
  */
 import { describe, expect, it } from 'vitest';
@@ -45,7 +46,7 @@ type Json = Record<string, unknown>;
 interface CorpusTemplate {
   readonly id: string;
   readonly source: Json;
-  /** Children `_ui.order` names, split by what `properties` actually holds for each. */
+  /** Definitions in display order followed by any that the order left out. */
   readonly declaredChildren: string[];
   readonly declaredElements: string[];
   readonly orphanedOrder: string[];
@@ -55,23 +56,17 @@ interface CorpusTemplate {
 function describeSource(id: string, source: Json): CorpusTemplate {
   const order = ((source['_ui'] as { order?: string[] } | undefined)?.order ?? []) as string[];
   const properties = (source['properties'] ?? {}) as Record<string, Json | undefined>;
-  const declaredChildren: string[] = [];
-  const declaredElements: string[] = [];
-  const orphanedOrder: string[] = [];
-
-  for (const key of order) {
-    const property = properties[key];
-    if (!property) {
-      orphanedOrder.push(key);
-      continue;
-    }
+  const children = new Map<string, string>();
+  for (const [key, property] of Object.entries(properties)) {
+    if (!property) continue;
     // A child taking several values is written as an array whose `items` hold it.
     const definition = (property['items'] as Json) ?? property;
     const type = String(definition['@type'] ?? '');
-    if (type.includes('TemplateElement')) declaredElements.push(key);
-    if (type.includes('TemplateElement') || type.includes('TemplateField')) declaredChildren.push(key);
-    else orphanedOrder.push(key);
+    if (type.includes('TemplateElement') || type.includes('TemplateField')) children.set(key, type);
   }
+  const orphanedOrder = order.filter((key) => !children.has(key));
+  const declaredChildren = [...new Set([...order, ...children.keys()])].filter((key) => children.has(key));
+  const declaredElements = declaredChildren.filter((key) => children.get(key)?.includes('TemplateElement'));
   return { id, source, declaredChildren, declaredElements, orphanedOrder };
 }
 
@@ -218,10 +213,15 @@ describe('what the corpus holds', () => {
     expect(elements).toBe(30);
   });
 
-  it('meets one template whose order names a child it does not define', () => {
+  it('recovers the unlisted field and drops only the undefined order entry on rewrite', async () => {
     const withOrphans = corpus.filter((template) => template.orphanedOrder.length > 0);
 
     expect(withOrphans.map((template) => template.id)).toEqual(['template-003']);
+    const service = await opened(withOrphans[0]);
+    const output = service.templateJson() as { _ui: { order: string[] }; properties: Json };
+    expect(output._ui.order).toEqual(['TextfieldChild', 'TextfieldChildExtra']);
+    expect(output.properties).toHaveProperty('TextfieldChildExtra');
+    expect(output.properties).not.toHaveProperty('TextfieldOrder');
   });
 
   it('meets three published templates and three that disagree with themselves', () => {

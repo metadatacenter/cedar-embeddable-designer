@@ -117,6 +117,39 @@ describe('applying complete constraints', () => {
     }
 });
 
+describe('the box that says no constraint is chosen', () => {
+  const render = (status?: 'published') => {
+    TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
+    const fixture = TestBed.createComponent(ControlledTermConfigComponent);
+    vi.spyOn(TestBed.inject(TemplateService), 'definitionLocked').mockReturnValue(status === 'published');
+    fixture.componentRef.setInput('field', {
+      id: 1,
+      name: 'Test',
+      type: 'controlledTerms',
+      status: 'optional',
+      options: [],
+      allowMultiple: false,
+      defaultValue: { kind: 'none' },
+    } as Field);
+    fixture.componentInstance.pickerAvailable.set(true);
+    TestBed.inject(TerminologyService).baseUrl.set('https://terms.example/');
+    fixture.detectChanges();
+    return { fixture, box: fixture.nativeElement.querySelector('.empty-constraint') as HTMLElement };
+  };
+
+  it('opens the picker, and is not a second stop for Tab', () => {
+    const { fixture, box } = render();
+    expect(box.tagName).toBe('BUTTON');
+    expect(box.tabIndex).toBe(-1);
+    box.click();
+    expect(fixture.componentInstance.pickerOpen()).toBe(true);
+  });
+
+  it('is plain text where the constraints cannot be edited', () => {
+    expect(render('published').box.tagName).toBe('SPAN');
+  });
+});
+
 describe('displaying composed controlled-term constraints', () => {
   it('identifies a current-only source inside a composed rule', () => {
     TestBed.configureTestingModule({ providers: [...provideCedTranslations()] });
@@ -194,6 +227,18 @@ describe('displaying composed controlled-term constraints', () => {
               termLabel: 'Nevus simplex',
               termIri: 'http://purl.example.org/ISSVA_103',
             },
+            {
+              type: 'class',
+              sourceAcronym: 'LOCAL',
+              termLabel: 'ALIVE',
+              termIri: 'https://repo.metadatacenter.org/cadsr/value-domains/2015151/codes/Alive',
+            },
+            {
+              type: 'class',
+              sourceAcronym: 'LOCAL',
+              termLabel: 'Other',
+              termIri: 'https://example.org/values/other',
+            },
           ],
         },
       },
@@ -203,10 +248,13 @@ describe('displaying composed controlled-term constraints', () => {
     expect(el.querySelector('.empty-constraint')).toBeNull();
     const text = el.querySelector('.composed-rules')?.textContent ?? '';
     expect(text).toContain('Included');
-    expect(text).toContain('Branch: Capillary malformation (ISSVA, descendant-of, depth 1)');
+    expect(text).toContain('Branch: Capillary malformation (ISSVA, descendant of, depth 1)');
     expect(text).toContain('Ontology: ISSVA ∩ Value constraint (v1.0.0)');
     expect(text).toContain('Excluded');
     expect(text).toContain('Term: Nevus simplex (ISSVA)');
+    expect(text).toContain('Term: ALIVE (caDSR)');
+    expect(text).toContain('Term: Other');
+    expect(text).not.toContain('LOCAL');
     expect(text).toContain('Includes inactive terms');
   });
 });

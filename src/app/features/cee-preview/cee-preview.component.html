@@ -25,11 +25,23 @@
     @if (previewError()) {
       <p role="status" class="cee-preview__missing">{{ 'ceePreview.invalidDocument' | translate }}</p>
     }
-    <div class="cee-preview__mount" #mount [hidden]="!!previewError()"></div>
+    <div
+      class="cee-preview__mount"
+      [class.cee-preview__mount--field]="service.fieldDocumentMode()"
+      #mount
+      [hidden]="!!previewError()"
+    ></div>
   } @else {
     <p class="cee-preview__missing">
-      {{ 'ceePreview.missing.before' | translate }} <code>&lt;cedar-embeddable-editor&gt;</code
-      >{{ 'ceePreview.missing.after' | translate }}
+      {{
+        (service.fieldDocumentMode()
+          ? 'ceePreview.missing.beforeField'
+          : service.session.document().kind === 'element'
+            ? 'ceePreview.missing.beforeElement'
+            : 'ceePreview.missing.before'
+        ) | translate
+      }}
+      <code>&lt;cedar-embeddable-editor&gt;</code>{{ 'ceePreview.missing.after' | translate }}
     </p>
   }
 </div>

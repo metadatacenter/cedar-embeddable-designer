@@ -42,7 +42,7 @@ export class HeaderToggleDirective {
       if (
         node instanceof Element &&
         node.matches(
-          'input, textarea, select, button, a, [contenteditable], [role="button"], [role="checkbox"], [role="combobox"], [tabindex], .cdk-drag-handle',
+          'dialog, input, textarea, select, button, a, [contenteditable], [role="button"], [role="checkbox"], [role="combobox"], [tabindex], .cdk-drag-handle',
         )
       )
         return true;

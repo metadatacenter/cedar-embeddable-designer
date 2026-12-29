@@ -48,20 +48,22 @@ const same = (stored: unknown, projected: unknown) =>
 
 const supported = (value: unknown) => typeof value === 'string' && NumberType.forValue(value) !== NumberType.NULL;
 
-/** Every field definition in a stored artifact, with its pointer, through elements and repeated children. */
-function* fieldDefinitions(node: unknown, path: string): Generator<[string, JsonObject]> {
+/** Every schema artifact in a stored artifact, with its pointer, through elements and repeated children. */
+function* definitions(node: unknown, path: string): Generator<[string, JsonObject]> {
   if (!isObject(node)) return;
   if (isObject(node['items'])) {
-    yield* fieldDefinitions(node['items'], step(path, 'items'));
+    yield* definitions(node['items'], step(path, 'items'));
     return;
   }
   if (node['@type'] === FIELD || node['@type'] === STATIC_FIELD) {
     yield [path, node];
     return;
   }
-  if (!CONTAINERS.has(node['@type']) || !isObject(node['properties'])) return;
+  if (!CONTAINERS.has(node['@type'])) return;
+  yield [path, node];
+  if (!isObject(node['properties'])) return;
   for (const [key, child] of Object.entries(node['properties']))
-    yield* fieldDefinitions(child, step(step(path, 'properties'), key));
+    yield* definitions(child, step(step(path, 'properties'), key));
 }
 
 /**
@@ -80,7 +82,19 @@ export function supersededShapes(stored: unknown, projection: unknown): CedSuper
     if (same(at(source, location), replacement)) return;
     shapes.push(replacement === ABSENT ? { location, code } : { location, code, value: replacement as CedJsonValue });
   };
-  for (const [path, field] of fieldDefinitions(source, '')) {
+  for (const [path, field] of definitions(source, '')) {
+    const annotations = field['_annotations'];
+    const context = field['@context'];
+    const location = step(step(path, '@context'), '_annotations');
+    if (
+      isObject(annotations) &&
+      Object.keys(annotations).length &&
+      isObject(context) &&
+      !Object.hasOwn(context, '_annotations') &&
+      at(projection, location) === '@nest'
+    )
+      supersede(location, 'annotationNest');
+    if (CONTAINERS.has(field['@type'])) continue;
     const ui = isObject(field[UI]) ? field[UI] : {};
     if (Object.hasOwn(ui, ORDER)) supersede(step(step(path, UI), ORDER), 'fieldOrder');
     if (field['@type'] !== FIELD) continue;
