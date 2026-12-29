@@ -213,10 +213,13 @@ export class AppComponent {
     this.userMenuTrigger()?.nativeElement.focus();
   }
 
-  /** Escape closes the user menu and gives focus back to the button that opened it. */
-  @HostListener('keydown', ['$event'])
+  /** Escape inside the user menu closes it and gives focus back to the button that opened it. */
   onUserMenuKeydown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || event.defaultPrevented || !this.service.showUserMenu()) return;
+    const inMenu = event
+      .composedPath()
+      .some((node) => node instanceof Element && node.classList.contains('user-menu-container'));
+    if (!inMenu) return;
     event.preventDefault();
     event.stopPropagation();
     this.service.showUserMenu.set(false);
@@ -416,6 +419,7 @@ export class AppComponent {
   /** One listener per event on a host: Angular binds only one of two that name the same event. */
   @HostListener('keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
+    this.onUserMenuKeydown(event);
     this.closePhonePreview(event);
     this.closeOverviewOverlay(event);
     this.navigateCards(event);
