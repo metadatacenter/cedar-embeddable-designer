@@ -101,7 +101,8 @@ const KEYS: { key: string; accepted: (kind: Kind, parent: ContainerDraft['kind']
   { key: '@id', accepted: () => false },
   { key: 'schema:name', accepted: () => false },
   { key: '__proto__', accepted: () => false },
-  { key: 'annotations', accepted: (kind, parent) => kind !== 'an attribute-value field' || parent === 'element' },
+  { key: 'annotations', accepted: (kind) => kind !== 'an attribute-value field' },
+  { key: 'isBasedOn', accepted: (kind, parent) => kind !== 'an attribute-value field' || parent === 'element' },
   { key: 'name', accepted: (kind) => kind !== 'an attribute-value field' },
 ];
 

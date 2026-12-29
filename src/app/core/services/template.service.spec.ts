@@ -215,9 +215,10 @@ describe('TemplateService', () => {
     service.updateContainerDefinition(element.id, { name: 'Section' });
     service.addField('attributeValue', 0, element.id);
     const field = findContainer(service.session.document(), element.id)!.children[0];
-    // annotations belongs to the template envelope, but neither element envelope.
-    expect(service.updateFieldSettings(field.id, { deploymentName: 'annotations' })).toBeNull();
+    // isBasedOn belongs to the template envelope, but neither element envelope.
+    expect(service.updateFieldSettings(field.id, { deploymentName: 'isBasedOn' })).toBeNull();
     expect(service.updateFieldSettings(field.id, { displayLabel: 'Details' })).toBeNull();
+    expect(service.updateFieldSettings(field.id, { deploymentName: 'annotations' })).not.toBeNull();
     expect(service.updateFieldSettings(field.id, { deploymentName: 'name' })).not.toBeNull();
   });
 

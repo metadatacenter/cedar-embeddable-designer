@@ -67,10 +67,10 @@ describe('container mutations', () => {
       name: 'Notes',
       defaultValue: { kind: 'none' },
     });
-    value.placement = { ...value.placement, deploymentName: 'annotations' };
+    value.placement = { ...value.placement, deploymentName: 'isBasedOn' };
     a.children.push(value);
-    // An element may hold an attribute-value field keyed annotations; a template reserves the name.
-    expect(() => moveChild(root, value.id, root.id, 0)).toThrow(/“annotations” is reserved in the destination/);
+    // An element may hold an attribute-value field keyed isBasedOn; a template reserves the name.
+    expect(() => moveChild(root, value.id, root.id, 0)).toThrow(/“isBasedOn” is reserved in the destination/);
     expect(findContainer(moveChild(root, value.id, a.id, 0), a.id)?.children[0].id).toBe(value.id);
   });
   it('rejects page breaks inside elements', () => {

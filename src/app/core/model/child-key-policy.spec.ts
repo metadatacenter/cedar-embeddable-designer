@@ -19,9 +19,9 @@ describe('serialized child keys', () => {
     }
   });
   it('protects nested and standalone element metadata', () => {
-    for (const key of ['type', 'id', 'children', 'name', 'description', 'createdOn'])
+    for (const key of ['type', 'id', 'children', 'name', 'description', 'createdOn', 'annotations'])
       expect(childKeyError(key, true, undefined, 'element')).not.toBeNull();
-    for (const key of ['annotations', 'isBasedOn', 'derivedFrom']) {
+    for (const key of ['isBasedOn', 'derivedFrom']) {
       expect(childKeyError(key, true, undefined, 'element')).toBeNull();
       expect(childKeyError(key, true, undefined, 'template')).not.toBeNull();
     }
@@ -53,8 +53,9 @@ describe('derived child keys', () => {
     expect(freshChildKey('', child('', { kind: 'element' }), 'template', none)).toBe('element');
     expect(freshChildKey('schema:name', child(''), 'template', none)).toBe('schema:name_2');
     expect(freshChildKey('name', child('', { attributeValue: true }), 'template', none)).toBe('name_2');
-    expect(freshChildKey('annotations', child('', { attributeValue: true }), 'element', none)).toBe('annotations');
+    expect(freshChildKey('annotations', child('', { attributeValue: true }), 'element', none)).toBe('annotations_2');
     expect(freshChildKey('annotations', child('', { attributeValue: true }), 'template', none)).toBe('annotations_2');
+    expect(freshChildKey('isBasedOn', child('', { attributeValue: true }), 'element', none)).toBe('isbasedon');
   });
 
   it('keeps a usable name as written, and derives a key for a name the policy refuses', () => {
