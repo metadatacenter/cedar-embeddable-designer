@@ -471,7 +471,10 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
     expect(params.inputText).toBe('cancer');
     // The field repeats one pin; it is searched once, and the second release stays a release of its own.
     // The stored constraints state no service address, so none is derived and none is sent.
-    expect(params.valueConstraints).toEqual({
+    // The reserved JSON array may be absent or empty. It cannot supply search operands.
+    const { valueSets = [], ...constraints } = params.valueConstraints;
+    expect(valueSets).toEqual([]);
+    expect(constraints).toEqual({
       ontologies: [
         {
           acronym: 'DOID',
@@ -486,7 +489,6 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
       ],
       branches: [],
       classes: [],
-      valueSets: [],
       actions: [
         { action: 'delete', termUri: 'urn:excluded', type: 'OntologyClass', source: 'DOID', sourceUri: 'urn:doid' },
       ],
