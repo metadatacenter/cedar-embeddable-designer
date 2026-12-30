@@ -40,8 +40,9 @@ th {
 th:nth-child(1) {
   width: 28%;
 }
+// The heading stays on one line, so its column widens with text that a browser enlarges on its own.
 th:nth-child(2) {
-  width: spacing.$designer-annotation-type-column-width;
+  width: max(#{spacing.$designer-annotation-type-column-width}, 6.5em);
   white-space: nowrap;
 }
 th:nth-child(4) {

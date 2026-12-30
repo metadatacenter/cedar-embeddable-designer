@@ -29,6 +29,9 @@ import { ContainerEditorComponent } from './features/container-editor/container-
 import { ContainerOutlineComponent } from './features/container-outline/container-outline.component';
 import { LiveRegionComponent } from './shared/components/live-region/live-region.component';
 
+/** The width `.user-menu-dropdown` is drawn at, in CSS px. */
+const USER_MENU_WIDTH = 224;
+
 @Component({
   selector: 'app-root',
   standalone: true,
@@ -207,6 +210,19 @@ export class AppComponent {
   private scrollAnchor: number | null = null;
 
   private readonly userMenuTrigger = viewChild<ElementRef<HTMLElement>>('userMenuTrigger');
+
+  /** Whether the user menu starts under its button rather than ending under it, for want of room to the left. */
+  readonly userMenuFromStart = signal(false);
+
+  toggleUserMenu(): void {
+    const trigger = this.userMenuTrigger()?.nativeElement;
+    const header = trigger?.closest('.app-header');
+    if (trigger && header)
+      this.userMenuFromStart.set(
+        trigger.getBoundingClientRect().right - header.getBoundingClientRect().left < USER_MENU_WIDTH,
+      );
+    this.service.showUserMenu.set(!this.service.showUserMenu());
+  }
 
   /** A settings dialog the user menu opened gives focus back to the menu's button when it closes. */
   focusUserMenu(): void {

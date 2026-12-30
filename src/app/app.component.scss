@@ -99,6 +99,12 @@
   animation: fade-in var(--cedar-motion-duration-normal) var(--cedar-motion-ease-standard);
 }
 
+/* A wrapped header puts the button at the left edge, where a menu ending under it would leave the designer. */
+.user-menu-dropdown--start {
+  right: auto;
+  left: 0;
+}
+
 .user-menu-item app-icon {
   color: var(--cedar-color-primary);
 }

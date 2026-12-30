@@ -58,7 +58,7 @@
           <button
             #userMenuTrigger
             type="button"
-            (click)="service.showUserMenu.set(!service.showUserMenu())"
+            (click)="toggleUserMenu()"
             [attr.aria-expanded]="service.showUserMenu()"
             class="user-menu-trigger"
             [title]="'app.userMenu.title' | translate"
@@ -69,7 +69,7 @@
           </button>
 
           @if (service.showUserMenu()) {
-            <div class="user-menu-dropdown">
+            <div class="user-menu-dropdown" [class.user-menu-dropdown--start]="userMenuFromStart()">
               <button
                 (click)="service.showPreferencesModal.set(true); service.showUserMenu.set(false)"
                 class="user-menu-item"

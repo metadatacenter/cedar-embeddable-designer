@@ -217,6 +217,46 @@ test.describe('reflow', () => {
     });
 });
 
+/**
+ * The window 400% zoom leaves of a 1280 by 900 one. `VIEWPORTS.reflow` is as narrow but 640 px tall, and a
+ * panel that keeps its header and buttons in view fits there while leaving no room for its content here.
+ */
+const SHORT_WINDOW = { width: 320, height: 225 };
+
+/** `page` as the shared reflow check reads it, which measures the window as it stands but asks for its own height. */
+const asReflow = (page: Page): Page =>
+  new Proxy(page, {
+    get: (target, name) => {
+      if (name === 'viewportSize') return () => VIEWPORTS.reflow;
+      const member = Reflect.get(target, name);
+      return typeof member === 'function' ? member.bind(target) : member;
+    },
+  });
+
+test.describe('short window', () => {
+  for (const state of ['user menu', 'Preferences', 'Define Presets'])
+    test(`${state} reflows in the window 400% zoom leaves`, async ({ page }) => {
+      const entry = STATES[state];
+      await page.setViewportSize(SHORT_WINDOW);
+      await entry.reach(page);
+      await check(asReflow(page), expect, {
+        check: 'reflow',
+        state,
+        overlays: entry.overlays,
+        exceptions: EXCEPTIONS,
+        scrollsInPlace: TABLE_SCROLLERS.map(({ target, holds }) => ({ selector: target, why: holds })),
+      });
+    });
+
+  test('the user menu opens within the designer where its header wraps', async ({ page }) => {
+    await page.setViewportSize(SHORT_WINDOW);
+    await STATES['user menu'].reach(page);
+    const menu = await page.locator(DESIGNER).locator('.user-menu-dropdown').boundingBox();
+    expect(menu?.x).toBeGreaterThanOrEqual(0);
+    expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(SHORT_WINDOW.width);
+  });
+});
+
 test.describe('resize', () => {
   for (const [state, entry] of Object.entries(STATES))
     test(title(state, 'resize'), async ({ page }) => {
@@ -289,4 +329,18 @@ test.describe('settings dialogs fit their panel', () => {
           'header, body and footer against the panel',
         ).toBeLessThanOrEqual(2);
       });
+});
+
+// A browser's text-only zoom enlarges a heading and leaves its column's width in pixels.
+test('annotation headings stay in their columns when only text is enlarged', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await STATES['field selected, Annotations tab'].reach(page);
+  const headings = page.locator(DESIGNER).locator('app-annotations-editor th');
+  await expect(headings.filter({ hasText: 'Value type' })).toBeVisible();
+  const overhangs = await headings.evaluateAll((cells) => {
+    for (const cell of cells as HTMLElement[])
+      cell.style.fontSize = `${2 * parseFloat(getComputedStyle(cell).fontSize)}px`;
+    return cells.filter((cell) => cell.scrollWidth > cell.clientWidth + 1).map((cell) => cell.textContent?.trim());
+  });
+  expect(overhangs, 'headings wider than their columns').toEqual([]);
 });

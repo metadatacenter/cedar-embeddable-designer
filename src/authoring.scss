@@ -71,6 +71,23 @@ app-annotations-editor table caption {
     min-height: 0;
     overflow-y: auto;
   }
+
+  /*
+    A window zoomed to 400% is too short for the header and footer to stay in view beside the content,
+    so there the whole panel scrolls. This follows the rules above because it replaces them.
+  */
+  .settings-dialog-panel {
+    @include patterns.dialog-short-viewport('.settings-dialog-content');
+  }
+  @media (max-height: #{patterns.$short-viewport-height}) {
+    .settings-dialog-panel {
+      // The presets table is wider than a 320px window, and scrolls sideways with the panel.
+      overflow-x: auto;
+    }
+    .settings-dialog-header {
+      position: static;
+    }
+  }
 }
 
 // Framework-neutral surface; each picker owns its content, bounds and scrolling.

@@ -6,6 +6,9 @@
 .preferences-footer {
   position: sticky;
   bottom: 0;
+  @media (max-height: #{patterns.$short-viewport-height}) {
+    position: static;
+  }
 }
 .preferences-title {
   @include patterns.artifact-title;
