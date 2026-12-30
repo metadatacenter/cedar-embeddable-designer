@@ -101,7 +101,6 @@ describe('controlled-term constraints as written', () => {
         { sourceType: 'ontology', ontologyId: '' },
         { sourceType: 'ontology-branch', branchRootId: '' },
         { sourceType: 'ontology-term', sourceId: '' },
-        { sourceType: 'value-set', sourceId: '' },
       ),
     );
     expect([written['ontologies'], written['branches'], written['classes'], written['valueSets']]).toEqual([
@@ -112,35 +111,22 @@ describe('controlled-term constraints as written', () => {
     ]);
   });
 
-  it('preserves per-source exclusions on ontologies and value sets across write and read', () => {
-    const field = terms(
-      {
-        sourceType: 'ontology',
-        ontologyId: 'DOID',
-        ontologyName: 'Human Disease Ontology',
-        exclusions: ['http://purl.obolibrary.org/obo/DOID_4'],
-      },
-      {
-        sourceType: 'value-set',
-        sourceId: 'http://vs/sex',
-        ontologyId: 'CEDARVS',
-        sourceName: 'Sex',
-        exclusions: ['http://vs/unknown'],
-      },
-    );
+  it('preserves per-source exclusions on ontologies across write and read', () => {
+    const field = terms({
+      sourceType: 'ontology',
+      ontologyId: 'DOID',
+      ontologyName: 'Human Disease Ontology',
+      exclusions: ['http://purl.obolibrary.org/obo/DOID_4'],
+    });
     const written = fieldToJson(field);
     const constraints = written['_valueConstraints'] as Record<string, unknown>;
     expect(constraints['ontologies']).toEqual([
       expect.objectContaining({ acronym: 'DOID', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
     ]);
-    expect(constraints['valueSets']).toEqual([
-      expect.objectContaining({ uri: 'http://vs/sex', exclusions: ['http://vs/unknown'] }),
-    ]);
 
     const reread = readField(JSON.stringify(written));
     expect(reread.controlledTermConstraints?.constraints).toEqual([
       expect.objectContaining({ sourceType: 'ontology', exclusions: ['http://purl.obolibrary.org/obo/DOID_4'] }),
-      expect.objectContaining({ sourceType: 'value-set', exclusions: ['http://vs/unknown'] }),
     ]);
   });
 

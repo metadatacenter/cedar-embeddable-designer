@@ -511,31 +511,6 @@ describe('controlled-term constraints', () => {
     expect(built.valueConstraints.classes[0].prefLabel).toBe('cancer');
   });
 
-  it('carries a value-set constraint', () => {
-    const built = buildTemplate(
-      templateOf(
-        field({
-          type: 'controlledTerms',
-          name: 'F',
-          controlledTermConstraints: {
-            constraints: [
-              {
-                sourceType: 'value-set',
-                sourceId: 'https://cadsr.nci.nih.gov/metadata/CADSR-VS/Delivery',
-                sourceName: 'Delivery Procedures',
-                ontologyId: 'CADSR-VS',
-              },
-            ],
-            actions: [],
-          },
-        }),
-      ),
-    ).getField('F') as ControlledTermField;
-
-    expect(built.valueConstraints.valueSets).toHaveLength(1);
-    expect(built.valueConstraints.valueSets[0].name).toBe('Delivery Procedures');
-  });
-
   it('keeps an empty controlled-term field IRI-valued through JSON and YAML', () => {
     const state = templateOf(field({ type: 'controlledTerms', name: 'F' }));
     const built = child(state, 'F');
@@ -1147,22 +1122,23 @@ describe('complete controlled-term constraints', () => {
       })),
       classes: [0, 1].map((i) => ({
         ...common,
-        source: `C${i}`,
+        source: i ? 'LOCAL' : 'C0',
         uri: `urn:term:${i}`,
         label: `Label ${i}`,
         prefLabel: `Preferred ${i}`,
         type: i ? 'Value' : 'OntologyClass',
       })),
-      valueSets: [0, 1].map((i) => ({
-        ...common,
-        uri: `urn:set:${i}`,
-        vsCollection: `VS${i}`,
-        name: `Set ${i}`,
-        numTerms: i + 5,
-      })),
+      valueSets: [],
       actions: [
         { action: 'delete', termUri: 'urn:term:0', sourceUri: 'urn:branch:0', source: 'B0', type: 'OntologyClass' },
-        { action: 'move', termUri: 'urn:term:1', sourceUri: 'urn:set:1', source: 'VS1', type: 'Value', to: 0 },
+        {
+          action: 'move',
+          termUri: 'urn:term:1',
+          sourceUri: 'urn:branch:1',
+          source: 'B1',
+          type: 'OntologyClass',
+          to: 0,
+        },
       ],
     };
     initial.properties.Terms._valueConstraints = constraints;
@@ -1170,12 +1146,12 @@ describe('complete controlled-term constraints', () => {
     customUriSource.properties.Terms._valueConstraints.ontologies[0].uri = 'https://custom.example/ontology/0';
     const customUriModel = readTemplate(JSON.stringify(customUriSource));
     expect(templateToJson(customUriModel)).toEqual(customUriSource);
-    // YAML keeps an ontology address outside BioPortal as its sourceUri, so the template survives it.
+    // YAML keeps an ontology address outside BioPortal as its sourceServiceUri, so the template survives it.
     expect(templateToJson(readTemplate(templateToYaml(customUriModel)))).toEqual(customUriSource);
     const imported = readTemplate(JSON.stringify(initial));
     for (const source of [templateToJson(imported), templateToYaml(imported)]) {
       const opened = toDesignerTemplate(readTemplate(source));
-      expect(opened.fields[0].controlledTermConstraints?.constraints).toHaveLength(8);
+      expect(opened.fields[0].controlledTermConstraints?.constraints).toHaveLength(6);
       const saved = templateToJson(buildTemplate(opened)) as unknown as typeof initial;
       expect(saved.properties.Terms._valueConstraints).toEqual(constraints);
       const again = toDesignerTemplate(readTemplate(templateToYaml(buildTemplate(opened))));

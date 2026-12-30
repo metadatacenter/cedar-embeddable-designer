@@ -12,7 +12,6 @@ import {
   ControlledTermField,
   ControlledTermFieldBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   JsonNode,
@@ -168,23 +167,6 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
         );
       }
       break;
-    case 'value-set':
-      if (config.sourceId) {
-        controlled.addValueSet(
-          new ControlledTermValueSetBuilder()
-            .withVersion(version)
-            .withLinks(config.links ?? null)
-            .withIri(config.iri ? new Iri(config.iri) : null)
-            .withSourceSystem(config.sourceSystem ?? null)
-            .withUri(new Iri(config.sourceId))
-            .withNumTerms(config.numTerms ?? null)
-            .withVsCollection(config.ontologyId ?? '')
-            .withName(config.sourceName ?? '')
-            .withExclusions(config.exclusions ?? [])
-            .build(),
-        );
-      }
-      break;
   }
 }
 
@@ -257,13 +239,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
       composed: { values, ...(exclude ? { exclude } : {}) },
     };
   }
-  const common = (
-    entry:
-      | (typeof c.ontologies)[number]
-      | (typeof c.branches)[number]
-      | (typeof c.classes)[number]
-      | (typeof c.valueSets)[number],
-  ) => ({
+  const common = (entry: (typeof c.ontologies)[number] | (typeof c.branches)[number] | (typeof c.classes)[number]) => ({
     iri: entry.iri?.getValue() ?? undefined,
     sourceSystem: entry.sourceSystem ?? undefined,
     version: versionRefOf(entry),
@@ -301,15 +277,6 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         label: t.label,
         sourceName: t.prefLabel,
         termType: t.type.getJsonValue() as 'OntologyClass' | 'Value',
-      })),
-      ...c.valueSets.map((v): ControlledTermConfig => ({
-        ...common(v),
-        sourceType: 'value-set',
-        sourceId: v.uri.getValue() ?? '',
-        ontologyId: v.vsCollection,
-        sourceName: v.name,
-        numTerms: v.numTerms,
-        ...(v.exclusions.length ? { exclusions: [...v.exclusions] } : {}),
       })),
     ],
     actions: c.actions.map((a) => ({

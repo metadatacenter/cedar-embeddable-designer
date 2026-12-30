@@ -28,11 +28,11 @@ export interface ControlledTermVersionRef {
 }
 
 /**
- * A vocabulary constraint, discriminated on `sourceType` across the four constraint kinds.
+ * A vocabulary constraint, discriminated on `sourceType` across the three constraint kinds.
  *
  * The field names match the wire contract exchanged with `<cedar-embeddable-term-picker>`
  * through its `constraintSet` input. Note that `sourceId` carries different meanings across
- * variants: the term IRI on a term, the value-set IRI on a value set, and the ontology acronym
+ * variants: the term IRI on a term, and the ontology acronym
  * on a branch.
  *
  * Required properties are those the writer cannot build the entry without; writers still check
@@ -98,19 +98,7 @@ export interface ClassConstraint extends ControlledTermCommon {
 }
 
 /** A curated list of values, which CEDAR treats as its own kind of source. */
-export interface ValueSetConstraint extends ControlledTermCommon {
-  sourceType: 'value-set';
-  /** The value set's IRI. */
-  sourceId: string;
-  sourceName?: string;
-  /** The collection the value set belongs to. */
-  ontologyId?: string;
-  ontologyName?: string;
-  numTerms?: number | null;
-  exclusions?: string[];
-}
-
-export type ControlledTermConfig = OntologyConstraint | BranchConstraint | ClassConstraint | ValueSetConstraint;
+export type ControlledTermConfig = OntologyConstraint | BranchConstraint | ClassConstraint;
 
 export interface ControlledTermAction {
   action: string;

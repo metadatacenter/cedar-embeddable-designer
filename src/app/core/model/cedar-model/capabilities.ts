@@ -70,7 +70,7 @@ export const PARAMETER_SETTERS: Record<FieldParameter, readonly string[]> = {
   temporalTimezone: ['withTimezoneEnabled'],
   temporalTimeFormat: ['withInputTimeFormat'],
   mediaDimensions: ['withWidth', 'withHeight'],
-  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'addValueSet', 'withIncludeInactive'],
+  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'withIncludeInactive'],
 };
 
 interface FieldDescriptor {

@@ -56,13 +56,7 @@ export interface PickedOntology extends HitBase {
   readonly type: 'ontology';
 }
 
-export interface PickedValueSet extends HitBase {
-  readonly type: 'valueSet';
-  readonly termBaseIri: string;
-  readonly termBaseLabel?: string;
-}
-
-export type PickedConstraint = PickedClass | PickedBranch | PickedOntology | PickedValueSet;
+export type PickedConstraint = PickedClass | PickedBranch | PickedOntology;
 
 /** Whether a host has loaded the picker, which decides whether it can be offered. */
 export function termPickerAvailable(registry: Pick<CustomElementRegistry, 'get'> = customElements): boolean {
