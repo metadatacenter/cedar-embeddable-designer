@@ -90,7 +90,9 @@ button:disabled {
 :host {
   container-type: inline-size;
 }
-@container (max-width: 680px) {
+// The widths in em are close to the pixel ones at the ordinary text size and never exceed them. They
+// grow with text that a browser enlarges on its own, so a box has room for its example.
+@container (max-width: 680px) or (max-width: 48em) {
   .add-row {
     grid-template-columns: minmax(0, 1fr) spacing.$designer-annotation-type-column-width;
   }
@@ -102,7 +104,7 @@ button:disabled {
     justify-self: start;
   }
 }
-@container (max-width: 340px) {
+@container (max-width: 340px) or (max-width: 24em) {
   .add-row {
     grid-template-columns: minmax(0, 1fr);
   }
