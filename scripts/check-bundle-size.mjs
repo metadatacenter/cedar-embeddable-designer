@@ -91,9 +91,16 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2,077,351 to 2,100,087 (451,510 to 453,276 gzip-9). The compiled schema validators account for
 // 19,388 of the extra 22,736 bytes. Both raw ceilings rise by 24,000 bytes and gzip by 3,000.
 // Both Angular budgets now match the standalone ceiling, including room for the standalone app.
+// 2026-12-30: moving cedar-model-typescript-library to 64488bce alongside CED 92838bc (terminology
+// roundtrip) and 01697cf (high-zoom dialog scroll, wrapped-header user menu, and text-only heading
+// width, +1,028 raw / +190 gzip-9) takes standalone to 2,234,599 raw bytes (547,779 gzip-9),
+// host-fonts to 2,111,959 (454,273 gzip-9), Angular production initial JS to 2,235,434, and the
+// standalone app to 2,238,607. Both raw ceilings and both Angular initial budgets rise by 16,000
+// bytes (preserving ~8.4 KB headroom above the standalone app and the 122 KB host-fonts offset),
+// and both gzip ceilings rise by 1,000 bytes to keep Linux CI zlib headroom.
 const LIMITS = {
-  [OUT]: { raw: 2_231_000, gzip: 550_000 },
-  [HOST_FONTS_OUT]: { raw: 2_109_000, gzip: 457_000 },
+  [OUT]: { raw: 2_247_000, gzip: 551_000 },
+  [HOST_FONTS_OUT]: { raw: 2_125_000, gzip: 458_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;
