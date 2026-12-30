@@ -774,15 +774,16 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
-  it('marks repeated inline dates in YAML and leaves legacy dates unmarked', () => {
-    for (const legacyTemporal of [undefined, 'ui'] as const) {
-      const built = buildTemplate(
-        templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal })),
-      );
-      const yaml = templateToYaml(built);
-      expect(yaml.includes('temporalRules: true')).toBe(!legacyTemporal);
-      expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(built));
-    }
+  it('round-trips repeated inline dates in YAML without legacy markers and refuses legacy UI-profile dates', () => {
+    const inline = buildTemplate(templateOf(field({ type: 'date', name: 'Published', allowMultiple: true })));
+    const yaml = templateToYaml(inline);
+    expect(yaml).not.toContain('temporalRules');
+    expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(inline));
+
+    const legacy = buildTemplate(
+      templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal: 'ui' })),
+    );
+    expect(() => templateToYaml(legacy)).toThrow(/Export JSON/);
   });
 
   it('reads back the YAML it wrote', () => {
