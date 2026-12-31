@@ -33,16 +33,77 @@ export const VARIANTS = [
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /**
+ * Angular emits a fresh copy of each shared stylesheet in every component that
+ * uses it. These copies can be further apart than gzip's 32 KiB window. Share
+ * only identical string literals, keeping each component's own ordered array
+ * and Angular's scoping placeholders. esbuild keeps the bindings in the IIFE.
+ */
+async function shareComponentStyles(source) {
+  const { default: ts } = await import('typescript');
+  const file = ts.createSourceFile('main.js', source, ts.ScriptTarget.Latest);
+  const occurrences = new Map();
+  function visit(node) {
+    if (
+      ts.isPropertyAssignment(node) &&
+      node.name.getText(file) === 'styles' &&
+      ts.isArrayLiteralExpression(node.initializer)
+    ) {
+      for (const style of node.initializer.elements) {
+        if (!ts.isStringLiteralLike(style) || style.text.length < 1024) continue;
+        const literal = style.getText(file);
+        if (!occurrences.has(literal)) occurrences.set(literal, []);
+        occurrences.get(literal).push(style);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+
+  let prefix = '__cedStyle';
+  while (source.includes(prefix)) prefix += '_';
+  const declarations = [];
+  const edits = [];
+  for (const [literal, nodes] of occurrences) {
+    if (nodes.length < 2) continue;
+    const name = prefix + declarations.length;
+    declarations.push(`const ${name}=${literal};`);
+    for (const node of nodes) edits.push({ start: node.getStart(file), end: node.end, name });
+  }
+  if (!edits.length) return source;
+  // Keep directive prologues (in particular "use strict") at the start.
+  const start = file.statements
+    .find((node) => !ts.isExpressionStatement(node) || !ts.isStringLiteral(node.expression))
+    .getStart(file);
+  const parts = [source.slice(0, start), ...declarations];
+  let cursor = start;
+  for (const edit of edits.sort((a, b) => a.start - b.start)) {
+    parts.push(source.slice(cursor, edit.start), edit.name);
+    cursor = edit.end;
+  }
+  return parts.join('') + source.slice(cursor);
+}
+
+/**
  * Flatten one ES module and its chunks into a classic script.
  *
  * `iife` matters: the file is loaded with a plain `<script>` by embedders who
  * are not obliged to use `type="module"`, and a top-level `import` would fail
  * there.
  */
-async function flatten(entry) {
+async function flatten({ path, role }) {
   const esbuild = await import('esbuild');
+  const input =
+    role === 'entry'
+      ? {
+          stdin: {
+            contents: await shareComponentStyles(readFileSync(path, 'utf8')),
+            sourcefile: path,
+            resolveDir: dirname(path),
+          },
+        }
+      : { entryPoints: [path] };
   const result = await esbuild.build({
-    entryPoints: [entry],
+    ...input,
     bundle: true,
     format: 'iife',
     // Minify the final IIFE, including the bindings generated when flattening
@@ -60,7 +121,7 @@ export async function produceBundle(dist = DEFAULT_DIST) {
 
   const parts = [];
   for (const input of inputs) {
-    parts.push(await flatten(input.path));
+    parts.push(await flatten(input));
   }
   const bundle = Buffer.concat(parts);
 

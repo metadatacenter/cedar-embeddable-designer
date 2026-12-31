@@ -5,9 +5,43 @@
  * is not an action anyone can take back.
  */
 import { strict as assert } from 'node:assert';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { produceBundle } from './make-bundle.mjs';
 import { assertHostFontsBundle, assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
+
+test('bundling shares repeated CSS without changing style values, order or array ownership', async (t) => {
+  const dist = mkdtempSync(join(tmpdir(), 'ced-styles-'));
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
+  const css = '.shared[_ngcontent-%COMP%]{content:"example"}'.repeat(30);
+  const literal = JSON.stringify(css);
+  writeFileSync(join(dist, 'chunk.js'), 'export const extra = ".extra{}";');
+  writeFileSync(
+    join(dist, 'main.js'),
+    `
+    "use strict";
+    import { extra } from './chunk.js';
+    const __cedStyle0 = ".local{}";
+    globalThis.first = { styles: [${literal}, __cedStyle0] };
+    globalThis.second = { styles: [extra, ${literal}] };
+    globalThis.third = { styles: [${literal}, __cedStyle0] };
+  `,
+  );
+  const { bundle } = await produceBundle(dist);
+  const code = bundle.toString();
+  assert.equal(code.split('.shared[').length - 1, 30);
+  const context = {};
+  runInNewContext(code, context);
+  assert.deepEqual([...context.first.styles], [css, '.local{}']);
+  assert.deepEqual([...context.second.styles], ['.extra{}', css]);
+  assert.deepEqual([...context.third.styles], [css, '.local{}']);
+  assert.notEqual(context.first.styles, context.third.styles);
+  assert.deepEqual(Object.keys(context).sort(), ['first', 'second', 'third']);
+});
 
 test('the packaged model exposes the same annotation policy to Node and the shared browser runtime', async () => {
   const require = createRequire(import.meta.url);
