@@ -138,6 +138,28 @@ for (const [label, type] of [
     await expect(page.getByRole('tab', { name: 'Presentation', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Metadata', exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill(`My ${label}`);
+    if (label === 'Controlled Terms') {
+      await expect
+        .poll(() =>
+          page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),
+        )
+        .toBe(false);
+      const findings = await page.evaluate(
+        () => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).validationReport.issues,
+      );
+      expect(findings).toEqual([
+        expect.objectContaining({ setting: 'controlledTerms', severity: 'error', tab: 'Constraints' }),
+      ]);
+      // A named draft still needs a constraint. Supply a listed answer through the host contract.
+      await page.evaluate(() => {
+        const editor = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
+        const draft = structuredClone(editor.currentArtifact!);
+        Object.assign(draft['_valueConstraints'] as object, {
+          classes: [{ type: 'Value', source: 'Study', uri: 'urn:test:other', label: 'Other', prefLabel: 'Other' }],
+        });
+        editor.loadArtifact(draft);
+      });
+    }
     await expect
       .poll(() =>
         page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),

@@ -78,7 +78,14 @@ function holding(definition: Field, kind: 'template' | 'element', depth: number,
   let parent = root;
   for (let level = 0; level < depth; level++) {
     const child = newContainer('element', `Level ${level}`);
-    parent.children = [{ id: child.id, kind: 'element', definition: child, placement: { allowMultiple: multiple } }];
+    parent.children = [
+      {
+        id: child.id,
+        kind: 'element',
+        definition: child,
+        placement: { allowMultiple: multiple, propertyIri: newFieldIdentity().propertyIri },
+      },
+    ];
     parent = child;
   }
   parent.children = [fieldNode(definition)];
@@ -86,7 +93,20 @@ function holding(definition: Field, kind: 'template' | 'element', depth: number,
 }
 function document(type: string, kind: 'template' | 'element', depth: number, multiple: boolean) {
   return holding(
-    { ...field(type), allowMultiple: multiple && FIELD_DESCRIPTORS[type].deployment === 'plain' },
+    {
+      ...field(type),
+      allowMultiple: multiple && FIELD_DESCRIPTORS[type].deployment === 'plain',
+      ...(type === 'controlledTerms'
+        ? {
+            controlledTermConstraints: {
+              constraints: [
+                { sourceType: 'ontology' as const, sourceId: 'CL', ontologyId: 'CL', ontologyName: 'Cell Ontology' },
+              ],
+              actions: [],
+            },
+          }
+        : {}),
+    },
     kind,
     depth,
     multiple,

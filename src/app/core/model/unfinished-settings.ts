@@ -37,7 +37,7 @@ function imageAddress(content: string): boolean {
   }
 }
 
-function termsChosen(field: Field): boolean {
+export function termsChosen(field: Field): boolean {
   if (field.valueConstraintBinding) return true;
   const terms = field.controlledTermConstraints;
   return !!terms && (terms.constraints.length > 0 || !!terms.composed);

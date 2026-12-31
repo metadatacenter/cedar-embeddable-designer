@@ -16,6 +16,7 @@ function setup() {
     name: 'Disease',
     status: 'optional',
     options: [],
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     defaultValue: { kind: 'none' },
     controlledTermConstraints: {

@@ -501,13 +501,15 @@ describe('a stored template whose children have no property IRIs', () => {
     ['Part/Inner/Leaf', undefined],
   ];
 
-  it.each(['JSON', 'YAML'])('opens from %s unchanged, with nothing to save and no IRI minted', async (format) => {
-    const artifact = unmapped();
-    if (format === 'JSON') service.loadTemplate(artifact);
-    else {
-      service.loadTemplate(artifact);
-      service.loadTemplate(templateToYaml(service.template()));
-    }
+  it('refuses to export expanded YAML that lacks property IRIs and keeps the loaded document unchanged', () => {
+    service.loadTemplate(unmapped());
+    expect(() => templateToYaml(service.template())).toThrow(/Missing propertyIri.*Title/);
+    expect(mappings()).toEqual(none);
+    expect(service.isDirty()).toBe(false);
+  });
+
+  it('opens from JSON unchanged, with nothing to save and no IRI minted', async () => {
+    service.loadTemplate(unmapped());
     const opened = structuredClone(saved());
     expect(mappings()).toEqual(none);
     expect(service.isDirty()).toBe(false);

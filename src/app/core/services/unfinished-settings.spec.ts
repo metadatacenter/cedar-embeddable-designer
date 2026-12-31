@@ -104,15 +104,17 @@ describe('content', () => {
     }
   });
 
-  it('points out a video without an address and terms without a source, and lets both be saved', () => {
+  it('allows an unfinished video and blocks an unbound controlled field with no source', () => {
     const video = started('youtube');
     expect(listed(video.service)).toEqual([['content', 'warning', 'No YouTube video ID has been entered.']]);
     expect(video.service.validationReport()).toMatchObject({ valid: true, canSave: true });
     const terms = started('controlledTerms');
-    expect(listed(terms.service)).toEqual([['controlledTerms', 'warning', 'No source of terms has been chosen.']]);
-    expect(terms.service.validationReport()).toMatchObject({ valid: true, canSave: true });
-    // Nothing is marked on the card, since nothing stands in the way of a save.
-    expect(terms.service.visibleIssuesFor(terms.id)).toEqual([]);
+    expect(listed(terms.service)).toEqual([['controlledTerms', 'error', 'No source of terms has been chosen.']]);
+    // An IRI field needs a source or a binding to meet the stored field schema.
+    expect(terms.service.validationReport()).toMatchObject({ valid: false, canSave: false });
+    expect(terms.service.validationReport().issues).toEqual([
+      expect.objectContaining({ source: 'model', tab: 'Constraints', severity: 'error' }),
+    ]);
   });
 
   it('says nothing of a new field until its author has named it', () => {

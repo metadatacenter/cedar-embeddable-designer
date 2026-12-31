@@ -33,6 +33,7 @@ function field(overrides: Partial<Field> = {}): Field {
     status: 'optional',
     options: [],
     defaultValue: { kind: 'none' },
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     ...overrides,
   };
@@ -119,7 +120,7 @@ describe('documents the designer cannot edit', () => {
         kind: 'element',
         id: definition.id,
         definition,
-        placement: { deploymentName: name, allowMultiple: false },
+        placement: { propertyIri: 'urn:test:part', deploymentName: name, allowMultiple: false },
       };
     };
     const root: ContainerDraft = {
@@ -156,7 +157,12 @@ describe('documents the designer cannot edit', () => {
 describe('a document its author has not finished naming', () => {
   const element = (id: number, child: Field): ChildNode => {
     const definition: ContainerDraft = { ...newContainer('element'), id, children: [fieldNode(child)] };
-    return { kind: 'element', id, definition, placement: { deploymentName: 'Part', allowMultiple: false } };
+    return {
+      kind: 'element',
+      id,
+      definition,
+      placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: false },
+    };
   };
   const unnamed = (): ContainerDraft => ({
     ...newContainer('template'),
@@ -241,6 +247,7 @@ describe('what a template reads as', () => {
           id: part.id,
           definition: part,
           placement: {
+            propertyIri: 'urn:test:part',
             deploymentName: 'Part',
             allowMultiple: false,
             displayLabel: 'Shown label',
@@ -323,7 +330,7 @@ describe('supplied defaults the readers would refuse', () => {
             kind: 'element',
             id: part.id,
             definition: part,
-            placement: { deploymentName: 'Part', allowMultiple: true },
+            placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
           },
         ],
       };
@@ -419,7 +426,12 @@ describe('supplied defaults the readers would refuse', () => {
       ...newContainer('template', 'Root'),
       children: [
         fieldNode(field({ id: 8, type })),
-        { kind: 'element', id: part.id, definition: part, placement: { deploymentName: 'Part', allowMultiple: true } },
+        {
+          kind: 'element',
+          id: part.id,
+          definition: part,
+          placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
+        },
       ],
     };
     const conflictingJson = (document: JsonObject, ...paths: string[][]) => {
@@ -514,7 +526,12 @@ describe('supplied defaults the readers would refuse', () => {
     const root: ContainerDraft = {
       ...newContainer('template', 'Root'),
       children: [
-        { kind: 'element', id: part.id, definition: part, placement: { deploymentName: 'Part', allowMultiple: true } },
+        {
+          kind: 'element',
+          id: part.id,
+          definition: part,
+          placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
+        },
       ],
     };
     const document = writtenJson(root);

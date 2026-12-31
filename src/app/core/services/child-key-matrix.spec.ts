@@ -48,7 +48,7 @@ function element(name: string, ...children: ChildNode[]): ChildNode {
     kind: 'element',
     id: definition.id,
     definition,
-    placement: { deploymentName: name.toLowerCase(), allowMultiple: false },
+    placement: { propertyIri: 'urn:test:part', deploymentName: name.toLowerCase(), allowMultiple: false },
   };
 }
 /** Study holds Taken and Group; Group holds Taken and Inner; Inner holds Taken. Elsewhere is empty. */

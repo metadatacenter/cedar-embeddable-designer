@@ -38,6 +38,7 @@ function field(type: string, id = 1): Field {
     type,
     name: 'Value',
     status: 'optional',
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     options: [],
     defaultValue: { kind: 'none' },
@@ -56,7 +57,14 @@ function sourceFor(
   for (let level = 1; level <= depth; level++) {
     const definition = newContainer('element');
     definition.name = `Level ${level}`;
-    container.children = [{ id: definition.id, kind: 'element', definition, placement: { allowMultiple: multiple } }];
+    container.children = [
+      {
+        id: definition.id,
+        kind: 'element',
+        definition,
+        placement: { propertyIri: 'urn:test:part', allowMultiple: multiple },
+      },
+    ];
     container = definition;
   }
   container.children = [fieldNode({ ...value, allowMultiple: multiple })];
@@ -77,7 +85,17 @@ function deepest(root: ContainerDraft): ContainerDraft {
 }
 function supplied(type: string, iri: string, depth: number) {
   return sourceFor(
-    field(type),
+    type === 'controlledTerms'
+      ? {
+          ...field(type),
+          controlledTermConstraints: {
+            constraints: [
+              { sourceType: 'ontology' as const, sourceId: 'CL', ontologyId: 'CL', ontologyName: 'Cell Ontology' },
+            ],
+            actions: [],
+          },
+        }
+      : field(type),
     type === 'controlledTerms' ? { termUri: iri, 'rdfs:label': 'Supplied label' } : iri,
     depth,
   );

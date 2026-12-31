@@ -25,6 +25,7 @@ it.each<[string, Translate]>([
           type: 'text',
           name: 'Value',
           status: 'optional',
+          propertyIri: 'urn:test:value',
           allowMultiple: false,
           options: [],
           textConstraints: { minLength: 2, maxLength: 4, regex: null },
@@ -192,6 +193,7 @@ describe('central editing validation', () => {
         field.id === id
           ? {
               ...field,
+              propertyIri: 'urn:test:value',
               allowMultiple: true,
               minItems: 2,
               maxItems: 1,
@@ -353,6 +355,7 @@ describe('validation efficiency and input isolation', () => {
             type: 'text',
             name: 'Title',
             status: 'optional',
+            propertyIri: 'urn:test:value',
             allowMultiple: false,
             options: [],
             defaultValue: { kind: 'none' },

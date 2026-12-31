@@ -95,6 +95,7 @@ describe('recursive container codec', () => {
           minItems: 1,
           maxItems: 3,
           status: 'required',
+          propertyIri: 'urn:test:value',
           allowMultiple: true,
           options: [],
           defaultValue: { kind: 'literal', value: 'Default' },

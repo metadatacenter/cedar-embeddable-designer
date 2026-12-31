@@ -19,6 +19,7 @@ const field: Field = {
   helpText: 'Was the specimen frozen?',
   preferredLabel: 'Frozen before extraction',
   status: 'required',
+  propertyIri: 'urn:test:value',
   allowMultiple: true,
   options: [],
   defaultValue: { kind: 'boolean', value: false },

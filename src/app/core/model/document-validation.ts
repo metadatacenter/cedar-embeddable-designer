@@ -16,6 +16,7 @@ import {
 } from './cedar-template';
 import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import { hostFindings } from './host-findings';
+import { termsChosen } from './unfinished-settings';
 import { Translate, describeError, english, translationLocale } from '../../i18n/messages';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 
@@ -159,6 +160,7 @@ function inspectDocumentDual(
   const langKey = translationLocale(t);
   const modelIssues: (CedValidationIssue & { rule: ValidationRule })[] = [];
   const combinedIssues: (CedValidationIssue & { rule: ValidationRule })[] = [];
+  const missingTermSources = new Set<number>();
   let modelInvalid = false;
   let pendingValidation = false;
   const visit = (container: ContainerDraft, ancestors: number[]) => {
@@ -339,6 +341,7 @@ function inspectDocumentDual(
       }
       const field = fieldView(node);
       const nodePath = [...path, node.id];
+      if (field.type === 'controlledTerms' && !termsChosen(field)) missingTermSources.add(node.id);
       const nameError = artifactNameError(field.name, 'field', t);
       if (nameError) add(node.id, t('validation.unnamed.field'), nodePath, 'name', nameError, 'Display', 'model');
       pending(node.id, issueLabel(node), nodePath, field.name);
@@ -440,12 +443,33 @@ function inspectDocumentDual(
           })),
           fieldDocument,
         );
+        const reported = new Set<number>();
         mapped.forEach((issue, index) => {
+          // An unbound controlled field without terms is checked as a literal field.
+          // Explain its three shape errors once at the control that can fix them.
+          // Keep every other finding, including a missing property IRI on the same child.
+          const { code, path } = findings[index];
+          const missingSource =
+            missingTermSources.has(issue.nodeId) &&
+            issue.setting === 'artifact' &&
+            ((code === 'schema.required' && (path.endsWith('/required') || path.endsWith('/properties/@value'))) ||
+              (code === 'schema.additionalProperties' && path.endsWith('/properties/@id')));
+          if (missingSource) {
+            if (reported.has(issue.nodeId)) return;
+            reported.add(issue.nodeId);
+            issue = {
+              ...issue,
+              setting: 'controlledTerms',
+              tab: SETTINGS_TABS.constraints,
+              message: t('validation.unfinished.terms'),
+              unmapped: false,
+            };
+          }
           const structural: CedValidationIssue & { rule: ValidationRule } = {
             ...issue,
             source: 'model',
-            code: findings[index].code,
-            rule: { code: findings[index].code, parameters: { path: findings[index].path } },
+            code: missingSource ? 'controlledTerms.missingSource' : code,
+            rule: missingSource ? { code: 'controlledTerms.missingSource' } : { code, parameters: { path } },
           };
           if (collectModel) modelIssues.push(structural);
           combinedIssues.push(structural);

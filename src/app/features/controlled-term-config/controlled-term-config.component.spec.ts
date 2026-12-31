@@ -34,6 +34,7 @@ describe('applying complete constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
     } as Field;
@@ -128,6 +129,7 @@ describe('the box that says no constraint is chosen', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
     } as Field);
@@ -160,6 +162,7 @@ describe('displaying composed controlled-term constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
       controlledTermConstraints: {
@@ -187,6 +190,7 @@ describe('displaying composed controlled-term constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
       valueConstraintBinding: {
@@ -229,12 +233,14 @@ describe('displaying composed controlled-term constraints', () => {
             },
             {
               type: 'class',
-              sourceAcronym: 'LOCAL',
+              termType: 'value',
+              sourceAcronym: 'caDSR',
               termLabel: 'ALIVE',
               termIri: 'https://repo.metadatacenter.org/cadsr/value-domains/2015151/codes/Alive',
             },
             {
               type: 'class',
+              termType: 'value',
               sourceAcronym: 'LOCAL',
               termLabel: 'Other',
               termIri: 'https://example.org/values/other',

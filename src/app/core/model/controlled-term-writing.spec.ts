@@ -223,7 +223,9 @@ describe('controlled-term constraints as written', () => {
       description: '',
       identifier: 'https://repo.metadatacenter.org/templates/11111111-1111-4111-8111-111111111111',
       version: '0.0.1',
-      fields: [{ ...rereadField, displayLabel: rereadField.name, displayDescription: '' }],
+      fields: [
+        { ...rereadField, propertyIri: 'urn:test:organism', displayLabel: rereadField.name, displayDescription: '' },
+      ],
     });
     const templateJson = templateToJson(template);
     const reopened = toDesignerTemplate(readTemplate(templateJson)).fields[0];

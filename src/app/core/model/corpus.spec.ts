@@ -19,7 +19,7 @@ import { TemplateService } from '../services/template.service';
  * Some of those rules are about the artifacts rather than about CED, and they are the
  * more interesting half. Real templates are not all well formed: one names a child in
  * `_ui.order` that its `properties` does not contain and omits one it does declare,
- * one stores a default that violates its own regular expression, and two store a
+ * the same template lacks child property IRIs, one stores a default that violates its own regular expression, and two store a
  * choice default that disagrees with their options. These are defects of the kind
  * the CEDAR production audits look for, and none is CED's to fix.
  * What is CED's is behaving predictably in their presence, and
@@ -122,7 +122,21 @@ function choiceDefaultDisagrees(definition: Json): boolean {
 /** Why the designer must refuse to save a template, as read from the template itself. */
 function refusals(template: CorpusTemplate): string[] {
   const definitions = fieldDefinitions(template.source);
+  const properties = template.source['properties'] as Record<string, Json>;
+  const mappings = properties['@context']['properties'] as Json;
+  const noValue = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube', 'attribute-value']);
+  const unbound = template.declaredChildren.some((key) => {
+    const property = properties[key];
+    const field = (property['items'] as Json) ?? property;
+    const input = (field['_ui'] as Json)?.['inputType'];
+    return (
+      !noValue.has(String(input)) &&
+      !String(field['@type']).endsWith('StaticTemplateField') &&
+      !Object.hasOwn(mappings, key)
+    );
+  });
   return [
+    ...(unbound ? ['missing child property'] : []),
     ...(template.source['bibo:status'] === 'bibo:published' ? ['published'] : []),
     ...(definitions.some(textDefaultContradictsConstraints) ? ['text default'] : []),
     ...(definitions.some(choiceDefaultDisagrees) ? ['choice default'] : []),
@@ -224,12 +238,13 @@ describe('what the corpus holds', () => {
     expect(output.properties).not.toHaveProperty('TextfieldOrder');
   });
 
-  it('meets three published templates and three that disagree with themselves', () => {
+  it('meets three published templates and four that disagree with themselves', () => {
     const refusing = corpus
       .map((template) => [template.id, refusals(template)] as const)
       .filter(([, reasons]) => reasons.length > 0);
 
     expect(Object.fromEntries(refusing)).toEqual({
+      'template-003': ['missing child property'],
       'template-008': ['text default'],
       'template-020': ['choice default'],
       'template-027': ['published'],

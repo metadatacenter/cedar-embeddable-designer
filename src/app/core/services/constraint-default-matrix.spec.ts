@@ -34,6 +34,7 @@ function field(type: string, settings: Partial<Field>, defaultValue: FieldDefaul
     type,
     name: 'Value',
     status: 'optional',
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     options: [],
     defaultValue,
@@ -262,7 +263,7 @@ function templateHolding(value: Field, depth: number): object {
         id: definition.id,
         kind: 'element',
         definition,
-        placement: { deploymentName: `Level ${level}`, allowMultiple: true },
+        placement: { propertyIri: 'urn:test:part', deploymentName: `Level ${level}`, allowMultiple: true },
       },
     ];
     container = definition;

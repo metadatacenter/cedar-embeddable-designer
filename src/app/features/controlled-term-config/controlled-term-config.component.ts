@@ -338,8 +338,12 @@ export class ControlledTermConfigComponent implements OnChanges {
       });
     }
     const name = str('termDisplayLabel') || str('termLabel') || str('termIri');
-    // A list defines an answer whose source is LOCAL itself, so there is no vocabulary to name.
-    const source = acronym !== 'LOCAL' ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
+    const listed =
+      str('termType') === 'value' &&
+      !release &&
+      !str('sourceIri') &&
+      (str('sourceSystem') || 'bioportal').toLowerCase() === 'bioportal';
+    const source = !listed ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
     const details = [source, release].filter(Boolean);
     return this.i18n.t('controlledTerms.composed.term', {
       label: details.length ? `${name} (${details.join(', ')})` : name,

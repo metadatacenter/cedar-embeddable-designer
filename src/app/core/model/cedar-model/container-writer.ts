@@ -246,6 +246,23 @@ function verifyBoundPins(
   return result;
 }
 
+// Only the export comparison expands the implicit JSON default. Preserve list provenance,
+// explicit systems, release pins and all other properties in the comparison.
+function explicitVocabularySystems(value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const rules: Record<string, unknown> = { ...value };
+  for (const group of ['ontologies', 'branches', 'classes']) {
+    const entries = rules[group];
+    if (!Array.isArray(entries)) continue;
+    rules[group] = entries.map((entry: unknown) => {
+      if (!entry || typeof entry !== 'object' || 'sourceSystem' in entry) return entry;
+      if (group === 'classes' && (!('type' in entry) || entry.type !== 'OntologyClass')) return entry;
+      return { ...entry, sourceSystem: 'bioportal' };
+    });
+  }
+  return rules;
+}
+
 /**
  * The template as YAML, or a refusal.
  *
@@ -285,7 +302,12 @@ export function templateToYaml(template: Template | TemplateElement): string {
           '{' +
           Object.entries(value)
             .sort(([a], [b]) => a.localeCompare(b))
-            .map(([key, item]) => JSON.stringify(key) + ':' + canonical(item))
+            .map(
+              ([key, item]) =>
+                JSON.stringify(key) +
+                ':' +
+                canonical(key === '_valueConstraints' ? explicitVocabularySystems(item) : item),
+            )
             .join(',') +
           '}'
         );

@@ -707,7 +707,10 @@ export class ValidationCoordinator {
       );
     const before = ownIssues(node).issues;
     const after = ownIssues(next);
+    // As with a blank name, a missing source may remain in a draft while the
+    // author edits it. The full document check still blocks saving.
     const error = after.issues
+      .filter((issue) => issue.rule.code !== 'controlledTerms.missingSource')
       .filter((issue) => issue.setting !== 'name' && !issue.setting.startsWith('option-'))
       .find((issue) => !before.some((old) => old.setting === issue.setting && sameRule(old.rule, issue.rule)));
     // Grouped edits still own their errors; a malformed pattern identifies its exact repair control.

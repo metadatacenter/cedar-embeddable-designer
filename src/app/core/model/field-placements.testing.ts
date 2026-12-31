@@ -44,7 +44,7 @@ function element(name: string, placement: Partial<ElementPlacement> = {}) {
       kind: 'element',
       id: definition.id,
       definition,
-      placement: { deploymentName: name, allowMultiple: false, ...placement },
+      placement: { propertyIri: 'urn:test:part', deploymentName: name, allowMultiple: false, ...placement },
     };
   };
 }

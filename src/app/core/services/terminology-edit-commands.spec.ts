@@ -13,6 +13,7 @@ it('owns constraint recovery without a view and commits the cleared default and 
       name: 'Term',
       options: [],
       status: 'optional',
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
     },
@@ -57,6 +58,7 @@ it("checks no default again when Done lists the same constraints in the dialog's
       name: 'Term',
       options: [],
       status: 'optional',
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
       controlledTermConstraints: { constraints: [ontology, branch], actions: [] },
@@ -89,6 +91,7 @@ it('checks the default again when a branch operator or the inactive-term setting
       name: 'Term',
       options: [],
       status: 'optional',
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
       controlledTermConstraints: { constraints: [branch], actions: [], includeInactive: true },
@@ -108,4 +111,35 @@ it('checks the default again when a branch operator or the inactive-term setting
   expect(await service.terminologyEdits.changeConstraints(1, narrower).result).toBe('applied');
   expect(check).toHaveBeenCalledTimes(2);
   expect(service.fields()[0].controlledTermConstraints?.constraints[0]).toMatchObject({ operator: 'descendant-of' });
+});
+
+it('accepts clearing the last term source as an unfinished draft and checks it again on save', async () => {
+  const service = TestBed.inject(TemplateService);
+  service.templateName.set('Study');
+  const original: ControlledTermSet = {
+    constraints: [{ sourceType: 'ontology', ontologyId: 'CL', ontologyName: 'Cell Ontology' }],
+    actions: [],
+  };
+  service.fields.set([
+    {
+      id: 1,
+      type: 'controlledTerms',
+      name: 'Term',
+      options: [],
+      status: 'optional',
+      propertyIri: 'urn:test:term',
+      allowMultiple: false,
+      defaultValue: { kind: 'none' },
+      controlledTermConstraints: original,
+    },
+  ]);
+  expect(service.validationReport().canSave).toBe(true);
+  expect(await service.terminologyEdits.changeConstraints(1, { constraints: [], actions: [] }).result).toBe('applied');
+  expect(service.fields()[0].controlledTermConstraints?.constraints).toEqual([]);
+  expect(service.validationReport().canSave).toBe(false);
+  expect(service.validationReport().issues).toEqual([
+    expect.objectContaining({ setting: 'controlledTerms', tab: 'Constraints', severity: 'error' }),
+  ]);
+  expect(await service.terminologyEdits.changeConstraints(1, original).result).toBe('applied');
+  expect(service.validationReport().canSave).toBe(true);
 });

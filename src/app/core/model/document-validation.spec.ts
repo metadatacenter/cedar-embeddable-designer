@@ -22,6 +22,7 @@ function field(overrides: Partial<Field> = {}): Field {
     status: 'optional',
     options: [],
     defaultValue: { kind: 'none' },
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     ...overrides,
   };
@@ -55,7 +56,7 @@ function elementOf(id: number, children: ChildNode[], placement: Partial<ChildNo
       version: '0.0.1',
       children,
     },
-    placement: { deploymentName: 'Part', allowMultiple: false, ...placement },
+    placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: false, ...placement },
   };
 }
 
@@ -281,6 +282,36 @@ describe('a pattern that is still being checked', () => {
 
 describe('a defect found only in the document as it is written', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it('points to each missing term source once, including in a repeating element', () => {
+    const first = fieldNode(field({ type: 'controlledTerms' }));
+    const other = fieldNode(field({ id: 2, type: 'controlledTerms', allowMultiple: true }));
+    const document = documentOf([first, elementOf(3, [other], { allowMultiple: true })]);
+    const report = validateDocument(document, {});
+    expect(report.canSave).toBe(false);
+    expect(report.issues).toHaveLength(2);
+    for (const nodeId of [1, 2])
+      expect(report.issues).toContainEqual(
+        expect.objectContaining({ nodeId, setting: 'controlledTerms', tab: 'Constraints', severity: 'error' }),
+      );
+  });
+
+  it('keeps unrelated errors on the same controlled field', () => {
+    const findings = [
+      { path: '/required', code: 'schema.required', message: 'Missing required.' },
+      { path: '/properties/@value', code: 'schema.required', message: 'Missing literal.' },
+      { path: '/properties/@id', code: 'schema.additionalProperties', message: 'Unexpected IRI.' },
+      { path: '/properties/@type', code: 'schema.required', message: 'Missing type.' },
+    ];
+    vi.spyOn(SchemaArtifactValidator, 'structure').mockReturnValue({ findings } as unknown as ReturnType<
+      typeof SchemaArtifactValidator.structure
+    >);
+    const document = documentOf([fieldNode(field({ type: 'controlledTerms' }))]);
+    expect(validateDocument(document, {}, english, true).issues).toMatchObject([
+      { code: 'controlledTerms.missingSource', setting: 'controlledTerms', unmapped: false },
+      { code: 'schema.required', message: 'Missing type.' },
+    ]);
+  });
 
   it('is reported in every report, against the field it is in', () => {
     const finding = { path: '/properties/Title', code: 'schema.required', message: 'A key is missing.' };

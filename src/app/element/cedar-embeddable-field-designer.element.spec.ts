@@ -38,6 +38,19 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
     const { editor, service } = create(type);
     expect(editor.isDirty).toBe(false);
     name(editor);
+    if (type === 'controlledTerms') {
+      service.fields.update((fields) =>
+        fields.map((field) => ({
+          ...field,
+          controlledTermConstraints: {
+            constraints: [
+              { sourceType: 'ontology' as const, sourceId: 'CL', ontologyId: 'CL', ontologyName: 'Cell Ontology' },
+            ],
+            actions: [],
+          },
+        })),
+      );
+    }
     if (['image', 'youtube', 'richText'].includes(type)) {
       service.fields.update((fields) =>
         fields.map((field) => ({

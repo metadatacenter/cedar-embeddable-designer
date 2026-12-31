@@ -150,6 +150,7 @@ describe('field types', () => {
                 {
                   sourceType: 'ontology' as const,
                   sourceId: 'DOID',
+                  sourceSystem: 'bioportal',
                   ontologyId: 'DOID',
                   ontologyName: 'Human Disease Ontology',
                 },
@@ -549,6 +550,7 @@ describe('branch operators and inactive terms', () => {
   const branch = (operator?: BranchOperator): BranchConstraint => ({
     sourceType: 'ontology-branch',
     sourceId: 'DOID',
+    sourceSystem: 'bioportal',
     source: 'DOID',
     branchRootId: 'http://purl.obolibrary.org/obo/DOID_4',
     branchRootName: 'disease',
@@ -564,6 +566,18 @@ describe('branch operators and inactive terms', () => {
     [templateToJson(buildTemplate(state)), templateToYaml(buildTemplate(state))].map(
       (source) => toDesignerTemplate(readTemplate(source)).fields[0].controlledTermConstraints,
     );
+
+  it('exports an implicit JSON system explicitly without modifying the original branch', () => {
+    const { sourceSystem, ...implicit } = branch();
+    const state = terms({ constraints: [implicit], actions: [] });
+    const model = buildTemplate(state);
+    const original = templateToJson(model);
+    const [fromJson, fromYaml] = reopened(state);
+    expect(fromJson?.constraints).toEqual([implicit]);
+    expect(fromYaml?.constraints).toEqual([{ ...implicit, sourceSystem }]);
+    expect(templateToYaml(model)).toContain('system: "bioportal"');
+    expect(templateToJson(model)).toEqual(original);
+  });
 
   it.each(['is-a', 'descendant-of', 'descendant-leaf'] as const)(
     'writes and reads back the %s operator',
@@ -1121,8 +1135,8 @@ describe('complete controlled-term constraints', () => {
         maxDepth: i,
       })),
       classes: [0, 1].map((i) => ({
-        ...common,
-        source: i ? 'LOCAL' : 'C0',
+        ...(i ? {} : common),
+        source: i ? 'Study' : 'C0',
         uri: `urn:term:${i}`,
         label: `Label ${i}`,
         prefLabel: `Preferred ${i}`,
@@ -1146,7 +1160,7 @@ describe('complete controlled-term constraints', () => {
     customUriSource.properties.Terms._valueConstraints.ontologies[0].uri = 'https://custom.example/ontology/0';
     const customUriModel = readTemplate(JSON.stringify(customUriSource));
     expect(templateToJson(customUriModel)).toEqual(customUriSource);
-    // YAML keeps an ontology address outside BioPortal as its sourceServiceUri, so the template survives it.
+    // YAML keeps an ontology address outside BioPortal as vocabulary.serviceUri, so the template survives it.
     expect(templateToJson(readTemplate(templateToYaml(customUriModel)))).toEqual(customUriSource);
     const imported = readTemplate(JSON.stringify(initial));
     for (const source of [templateToJson(imported), templateToYaml(imported)]) {

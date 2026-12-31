@@ -231,6 +231,7 @@ describe('a bound child field', () => {
       options: [],
       defaultValue: { kind: 'none' },
       allowMultiple: false,
+      propertyIri: 'urn:test:' + field.id,
       valueConstraintBinding: { id: CONSTRAINT_ID, version: CONSTRAINT_VERSION, fieldType: field.type },
       ...field,
     });

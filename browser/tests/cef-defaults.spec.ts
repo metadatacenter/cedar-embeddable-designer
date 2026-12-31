@@ -39,6 +39,7 @@ async function openField(page: Page, type: string, extra: Partial<Field> = {}, q
           id: 1,
           type,
           name: 'Value',
+          propertyIri: 'urn:test:value',
           status: 'required',
           allowMultiple: false,
           options: ['A', 'B'],

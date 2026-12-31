@@ -97,6 +97,7 @@ test('a document loaded with a defect no control shows is announced by its summa
     fieldNode({
       id: 1,
       name: 'Dose',
+      propertyIri: 'urn:test:dose',
       type: 'number',
       status: 'optional',
       allowMultiple: false,
