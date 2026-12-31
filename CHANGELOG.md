@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Preferences and Define Presets dialogs scroll whole in a window too short to keep their header and **Done** in view, such as one at 400% zoom.
 - The user menu opens within the designer where a narrow window wraps the header.
 - The Annotations table's **Value type** column widens when a browser enlarges only the text, so its heading no longer runs over **Value**.
+- In Safari, a click on the last annotation's Remove button is no longer lost to the scrollbar when a narrow window makes the table scroll sideways.
 
 ## [1.0.15] - 2026-12-28
 

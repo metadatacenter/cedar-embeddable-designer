@@ -172,11 +172,20 @@ for (const width of [1280, 375]) {
     await standalone.getByRole('button', { name: 'Expand element settings' }).click();
     await standalone.getByRole('tab', { name: 'Annotations', exact: true }).click();
     await expect(standalone.locator('tbody tr').nth(1).locator('td').nth(2)).toHaveText('urn:source');
-    // At 375 the table scrolls sideways. After a scroll WebKit briefly draws its scrollbar over the lower
-    // part of the last row, where it takes the click, so the click goes to the top of the button.
-    await standalone
-      .getByRole('button', { name: 'Remove annotation 2', exact: true })
-      .click({ position: { x: 12, y: 4 } });
+    const remove = standalone.getByRole('button', { name: 'Remove annotation 2', exact: true });
+    // At 375 the table scrolls sideways. After a scroll WebKit briefly draws its scrollbar, about 15 pixels
+    // high, over the bottom of the box, where it takes a click. A table that fits leaves no such space.
+    const { scrolls, below } = await remove.evaluate((button) => {
+      const region = button.closest('.table-scroll')!;
+      return {
+        scrolls: region.scrollWidth > region.clientWidth,
+        below: region.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom,
+      };
+    });
+    expect(scrolls).toBe(width === 375);
+    if (scrolls) expect(below).toBeGreaterThanOrEqual(16);
+    else expect(below).toBeLessThan(8);
+    await remove.click();
     expect((await currentTemplate(page))._annotations).toEqual({ 'urn:note': { '@value': 'Reviewed' } });
   });
 }
