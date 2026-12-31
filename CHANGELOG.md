@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- A controlled-term field with no source of terms cannot be saved, since CEDAR no longer stores one. The designer says so once, in words, in place of the validator's own messages. A field's last source can still be removed while its author chooses another.
+
 ### Fixed
 
 - The Preferences and Define Presets dialogs scroll whole in a window too short to keep their header and **Done** in view, such as one at 400% zoom.

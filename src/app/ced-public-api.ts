@@ -289,9 +289,9 @@ export interface CedValidationIssue {
   /** Unsupported paths remain in the report without navigating to an unrelated control. */
   unmapped?: boolean;
   /**
-   * Whether the designer's error summary lists the issue. A name nobody has touched yet, and a new
-   * choice field's blank starter option, block saving without being listed until the author
-   * reaches them.
+   * Whether the designer's error summary lists the issue. A name nobody has touched yet, a new
+   * choice field's blank starter option and a new controlled-terms field's missing source block
+   * saving without being listed until the author reaches them.
    */
   shown: boolean;
 }

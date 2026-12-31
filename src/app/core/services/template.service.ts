@@ -505,9 +505,8 @@ export class TemplateService {
     if (this.validation.readOnly()) return null;
     return (
       this.validation.error(id, setting) ??
-      this.displayedIssues().find(
-        (issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting,
-      )?.message ??
+      this.visibleIssues().find((issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting)
+        ?.message ??
       null
     );
   }
@@ -733,7 +732,7 @@ export class TemplateService {
     this.linkedNames.add(newField.id);
     this.linkedDescriptions.add(newField.id);
     this.insertNode(fieldNode(newField), position, targetId);
-    if (newField.options[0] === '') this.validation.startOption(newField.id);
+    this.validation.startField(newField);
     this.nameFocusRequest.set(newField.id);
 
     this.showPicker.set(null);

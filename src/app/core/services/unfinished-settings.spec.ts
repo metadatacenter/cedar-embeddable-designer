@@ -1,7 +1,8 @@
 /**
  * What the designer holds a new field to beyond the validator: a choice with options, an image address
  * a browser can open, and a maximum that lets the field be answered. A template stored before these
- * rules existed can still be saved after an unrelated edit.
+ * rules existed can still be saved after an unrelated edit. A controlled-terms field needs a source of
+ * terms however it arrived, because the validator itself refuses one without.
  */
 import { TestBed } from '@angular/core/testing';
 import { CedJsonObject } from '../../ced-public-api';
@@ -104,17 +105,12 @@ describe('content', () => {
     }
   });
 
-  it('allows an unfinished video and blocks an unbound controlled field with no source', () => {
+  it('points out a video without an address, and lets it be saved', () => {
     const video = started('youtube');
     expect(listed(video.service)).toEqual([['content', 'warning', 'No YouTube video ID has been entered.']]);
     expect(video.service.validationReport()).toMatchObject({ valid: true, canSave: true });
-    const terms = started('controlledTerms');
-    expect(listed(terms.service)).toEqual([['controlledTerms', 'error', 'No source of terms has been chosen.']]);
-    // An IRI field needs a source or a binding to meet the stored field schema.
-    expect(terms.service.validationReport()).toMatchObject({ valid: false, canSave: false });
-    expect(terms.service.validationReport().issues).toEqual([
-      expect.objectContaining({ source: 'model', tab: 'Constraints', severity: 'error' }),
-    ]);
+    // Nothing is marked on the card, since nothing stands in the way of a save.
+    expect(video.service.visibleIssuesFor(video.id)).toEqual([]);
   });
 
   it('says nothing of a new field until its author has named it', () => {
@@ -123,6 +119,94 @@ describe('content', () => {
     service.templateName.set('Study');
     service.addField('image', 0);
     expect(listed(service)).toEqual([]);
+  });
+});
+
+describe('a controlled-terms field', () => {
+  const MISSING = ['controlledTerms', 'error', 'No source of terms has been chosen.'];
+  const DOID = {
+    constraints: [{ sourceType: 'ontology' as const, ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
+    actions: [],
+  };
+
+  it('cannot be saved until it has a source, and says only that', () => {
+    const { service, id } = started('controlledTerms');
+    expect(listed(service)).toEqual([MISSING]);
+    expect(service.validationReport()).toMatchObject({ valid: false, canSave: false });
+    expect(service.validationReport().issues).toEqual([
+      expect.objectContaining({
+        nodeId: id,
+        code: 'controlledTerms.missingSource',
+        tab: 'Constraints',
+        source: 'model',
+        unmapped: false,
+      }),
+    ]);
+    expect(service.visibleIssuesFor(id)).toHaveLength(1);
+    expect(service.updateFieldSettings(id, { controlledTermConstraints: DOID })).toBeNull();
+    expect(service.validationReport()).toMatchObject({ valid: true, canSave: true, issues: [] });
+  });
+
+  it('gives up its last source at once, and says so', () => {
+    const { service, id } = started('controlledTerms');
+    service.updateFieldSettings(id, { controlledTermConstraints: DOID });
+    expect(service.updateFieldSettings(id, { controlledTermConstraints: { constraints: [], actions: [] } })).toBeNull();
+    expect(service.fields()[0].controlledTermConstraints?.constraints).toEqual([]);
+    expect(service.validation.hasPendingEdits()).toBe(false);
+    expect(listed(service)).toEqual([MISSING]);
+    expect(service.validationReport().canSave).toBe(false);
+    service.updateFieldSettings(id, { controlledTermConstraints: DOID });
+    expect(service.validationReport()).toMatchObject({ canSave: true, issues: [] });
+  });
+
+  it('takes its key from the whole name as it is typed', () => {
+    const service = TestBed.inject(TemplateService);
+    service.resetTemplate('template', false);
+    service.templateName.set('Study');
+    service.addField('controlledTerms', 0);
+    const id = service.fields()[0].id;
+    for (let length = 1; length <= 'Disease'.length; length++) {
+      service.updateFieldName(id, 'Disease'.slice(0, length));
+      // The author is still naming it, so what else it lacks waits, though it blocks a save.
+      expect(listed(service)).toEqual([]);
+      expect(service.settingError(id, 'controlledTerms')).toBeNull();
+      expect(service.validationReport().canSave).toBe(false);
+    }
+    service.touchName(id);
+    expect(service.childKey(id)).toBe('Disease');
+    expect(listed(service)).toEqual([MISSING]);
+    expect(service.settingError(id, 'controlledTerms')).toBe(MISSING[2]);
+  });
+
+  it('is an error whatever else is wrong, and whether it is new, imported or stored', () => {
+    const { service, id } = started('controlledTerms');
+    const code = () =>
+      service
+        .validationReport()
+        .issues.filter((issue) => issue.nodeId === service.fields()[0].id)
+        .map((issue) => [issue.code, issue.severity]);
+    // A document that another error keeps from being built is not judged as a whole.
+    service.templateName.set('');
+    expect(code()).toEqual([['controlledTerms.missingSource', 'error']]);
+    service.templateName.set('Study');
+    service.updateFieldSettings(id, { controlledTermConstraints: DOID });
+    const json = JSON.parse(JSON.stringify(service.templateJson())) as CedJsonObject;
+    const field = (json['properties'] as Record<string, CedJsonObject>)['Asked'];
+    (field['_valueConstraints'] as CedJsonObject)['ontologies'] = [];
+    service.loadTemplate(json);
+    expect(listed(service)).toEqual([MISSING]);
+    expect(service.validationReport().canSave).toBe(false);
+    service.resetTemplate('template', false);
+    service.templateName.set('Study');
+    service.importChildren([{ type: 'field', artifact: field }], service.document().id, 0);
+    expect(listed(service)).toEqual([MISSING]);
+  });
+
+  it('is read as inspection where nothing can be changed', () => {
+    const { service } = started('controlledTerms');
+    service.validation.setReadOnly(true);
+    expect(service.validationReport().issues.map((issue) => issue.message)).toEqual([MISSING[2]]);
+    expect(service.visibleIssues()).toEqual([]);
   });
 });
 

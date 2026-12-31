@@ -19,6 +19,7 @@ import {
   artifactNameError,
   DraftIssues,
   inspectDocument,
+  MISSING_TERMS_SOURCE,
   optionIssue,
   repeatedKeyMessage,
   validateDocumentWithDrafts,
@@ -427,6 +428,11 @@ export class ValidationCoordinator {
   startOption(id: number, index = 0): void {
     this.startBox(id, `option-${index}`);
   }
+  /** Hold back what a new field has yet to be given until its author has named it. */
+  startField(field: Field): void {
+    if (field.options[0] === '') this.startOption(field.id);
+    if (field.type === 'controlledTerms') this.startBox(field.id, 'controlledTerms');
+  }
   /** Keep each held-back option with its box when options are put in at `index`, or taken out for `count` below 0. */
   shiftOptions(id: number, index: number, count: number): void {
     const prefix = keyOf(id, 'option-');
@@ -444,8 +450,9 @@ export class ValidationCoordinator {
   }
   touchName(id: number): void {
     this.touchedNames.update((ids) => new Set([...ids, id]));
-    // Once naming has finished, an unfinished option must explain the save gate.
+    // Once naming has finished, an unfinished option or a missing source of terms must explain the save gate.
     this.touchOption(id, 0);
+    this.touchBox(id, 'controlledTerms');
   }
   nameError(id: number, name: string, kind: ContainerDraft['kind'] | 'field'): string | null {
     return this.touchedNames().has(id) ? artifactNameError(name, kind, this.t) : null;
@@ -707,11 +714,13 @@ export class ValidationCoordinator {
       );
     const before = ownIssues(node).issues;
     const after = ownIssues(next);
-    // As with a blank name, a missing source may remain in a draft while the
-    // author edits it. The full document check still blocks saving.
+    // A blank name, a blank option and a missing source of terms are states an author passes through.
+    // Each keeps the document from being saved without refusing the edit that leaves it so.
     const error = after.issues
-      .filter((issue) => issue.rule.code !== 'controlledTerms.missingSource')
-      .filter((issue) => issue.setting !== 'name' && !issue.setting.startsWith('option-'))
+      .filter(
+        (issue) =>
+          issue.setting !== 'name' && !issue.setting.startsWith('option-') && issue.rule.code !== MISSING_TERMS_SOURCE,
+      )
       .find((issue) => !before.some((old) => old.setting === issue.setting && sameRule(old.rule, issue.rule)));
     // Grouped edits still own their errors; a malformed pattern identifies its exact repair control.
     return {

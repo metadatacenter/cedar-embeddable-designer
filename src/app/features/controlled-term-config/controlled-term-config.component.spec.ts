@@ -48,6 +48,14 @@ describe('applying complete constraints', () => {
     expect(service.fields()[0].defaultValue).toEqual(panel.field.defaultValue);
     expect(service.fields()[0].controlledTermConstraints).toEqual(set);
   });
+  it('says that a source is missing in the panel, and only what an attempt was refused for in the dialog', async () => {
+    const missing = english('validation.unfinished.terms');
+    expect(panel.error()).toBe(missing);
+    expect(panel.dialogError()).toBeNull();
+    allows.mockResolvedValue(false);
+    await panel.applyPicked(new CustomEvent('constraintsSelected', { detail: set }));
+    expect(panel.dialogError()).toBe(english('controlledTerms.defaultNotPermitted'));
+  });
   it('requires explicit clearing of an excluded default before applying', async () => {
     allows.mockResolvedValue(false);
     await panel.applyPicked(new CustomEvent('constraintsSelected', { detail: set }));

@@ -139,26 +139,25 @@ for (const [label, type] of [
     await expect(page.getByRole('tab', { name: 'Metadata', exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill(`My ${label}`);
     if (label === 'Controlled Terms') {
-      await expect
-        .poll(() =>
-          page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),
-        )
-        .toBe(false);
-      const findings = await page.evaluate(
-        () => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).validationReport.issues,
-      );
-      expect(findings).toEqual([
-        expect.objectContaining({ setting: 'controlledTerms', severity: 'error', tab: 'Constraints' }),
+      // Nothing can store it until it states a source, which this host then supplies.
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.validation-summary summary')).toHaveText('1 error — fix before saving');
+      await expect(page.locator('.validation-summary li')).toHaveText([
+        'My Controlled Terms: No source of terms has been chosen.',
       ]);
-      // A named draft still needs a constraint. Supply a listed answer through the host contract.
       await page.evaluate(() => {
-        const editor = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
-        const draft = structuredClone(editor.currentArtifact!);
-        Object.assign(draft['_valueConstraints'] as object, {
-          classes: [{ type: 'Value', source: 'Study', uri: 'urn:test:other', label: 'Other', prefLabel: 'Other' }],
-        });
-        editor.loadArtifact(draft);
+        const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
+        expectBlocked(field.canSave);
+        const artifact = structuredClone(field.currentArtifact) as any;
+        artifact._valueConstraints.ontologies = [
+          { uri: 'https://data.bioontology.org/ontologies/DOID', acronym: 'DOID', name: 'Human Disease Ontology' },
+        ];
+        field.loadArtifact(artifact);
+        function expectBlocked(canSave: boolean): void {
+          if (canSave) throw new Error('A field with no source of terms can be saved');
+        }
       });
+      await expect(page.locator('.validation-summary')).toHaveCount(0);
     }
     await expect
       .poll(() =>

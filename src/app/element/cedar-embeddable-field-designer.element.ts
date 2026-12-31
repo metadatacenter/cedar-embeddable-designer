@@ -289,7 +289,7 @@ export class CedarEmbeddableFieldDesignerElementComponent {
         },
       ]);
       const field = this.service.fields()[0];
-      if (field.options[0] === '') this.service.validation.startOption(field.id);
+      this.service.validation.startField(field);
       this.service.nameFocusRequest.set(field.id);
     }
     this.baseline.set(JsonSourcePolicy.stringify(this.field() ?? null));

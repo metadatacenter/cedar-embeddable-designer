@@ -16,7 +16,7 @@ export interface UnfinishedSetting {
   readonly node: ChildNode;
   /** The document's own container first, then each element down to the child. */
   readonly path: readonly number[];
-  readonly setting: 'options' | 'content' | 'controlledTerms' | 'occurrences' | 'placement';
+  readonly setting: 'options' | 'content' | 'occurrences' | 'placement';
   readonly tab: string;
   readonly message: string;
   readonly severity: 'error' | 'warning';
@@ -37,6 +37,7 @@ function imageAddress(content: string): boolean {
   }
 }
 
+/** Whether a controlled-terms field states where its terms come from, without which CEDAR cannot store it. */
 export function termsChosen(field: Field): boolean {
   if (field.valueConstraintBinding) return true;
   const terms = field.controlledTermConstraints;
@@ -53,18 +54,6 @@ function fieldFindings(field: Field, t: Translate): Finding[] {
             tab: SETTINGS_TABS.constraints,
             message: t('validation.unfinished.options'),
             severity: 'error',
-            state: 'none',
-          },
-        ];
-  if (field.type === 'controlledTerms')
-    return termsChosen(field)
-      ? []
-      : [
-          {
-            setting: 'controlledTerms',
-            tab: SETTINGS_TABS.constraints,
-            message: t('validation.unfinished.terms'),
-            severity: 'warning',
             state: 'none',
           },
         ];

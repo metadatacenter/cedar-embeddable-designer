@@ -38,19 +38,6 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
     const { editor, service } = create(type);
     expect(editor.isDirty).toBe(false);
     name(editor);
-    if (type === 'controlledTerms') {
-      service.fields.update((fields) =>
-        fields.map((field) => ({
-          ...field,
-          controlledTermConstraints: {
-            constraints: [
-              { sourceType: 'ontology' as const, sourceId: 'CL', ontologyId: 'CL', ontologyName: 'Cell Ontology' },
-            ],
-            actions: [],
-          },
-        })),
-      );
-    }
     if (['image', 'youtube', 'richText'].includes(type)) {
       service.fields.update((fields) =>
         fields.map((field) => ({
@@ -62,6 +49,17 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
     }
     if (['multipleChoice', 'checkboxes', 'singleChoiceList', 'multipleChoiceList'].includes(type)) {
       service.fields.update((fields) => fields.map((field) => ({ ...field, options: ['One', 'Two'] })));
+    }
+    if (type === 'controlledTerms') {
+      // It has nothing to offer an answer from until it states a source.
+      expect(editor.validationReport.issues.map((issue) => issue.code)).toEqual(['controlledTerms.missingSource']);
+      expect(editor.canSave).toBe(false);
+      service.updateFieldSettings(editor.field()!.id, {
+        controlledTermConstraints: {
+          constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
+          actions: [],
+        },
+      });
     }
     expect(editor.canSave, JSON.stringify(editor.validationReport)).toBe(true);
     const artifact = editor.currentArtifact;
