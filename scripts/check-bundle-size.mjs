@@ -98,9 +98,14 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // standalone app to 2,238,607. Both raw ceilings and both Angular initial budgets rise by 16,000
 // bytes (preserving ~8.4 KB headroom above the standalone app and the 122 KB host-fonts offset),
 // and both gzip ceilings rise by 1,000 bytes to keep Linux CI zlib headroom.
+// 2026-12-31: Terser minifies the bundles in place of esbuild, and every component stylesheet is stored
+// side by side. The standalone bundle goes from 2,169,513 to 2,157,633 raw bytes (542,846 to 523,770
+// gzip-9) and the host-font bundle from 2,046,873 to 2,035,011 (430,292 gzip-9). Both gzip ceilings fall
+// by 19,000 bytes. The raw ceilings stay, because Angular's budgets share them and measure its output
+// before this step.
 const LIMITS = {
-  [OUT]: { raw: 2_247_000, gzip: 551_000 },
-  [HOST_FONTS_OUT]: { raw: 2_125_000, gzip: 458_000 },
+  [OUT]: { raw: 2_247_000, gzip: 532_000 },
+  [HOST_FONTS_OUT]: { raw: 2_125_000, gzip: 439_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

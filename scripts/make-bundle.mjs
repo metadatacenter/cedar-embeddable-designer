@@ -32,16 +32,22 @@ export const VARIANTS = [
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
+/** Shorter component styles cost less where they are than a binding and its references would. */
+const SHORTEST_COLLECTED_STYLE = 200;
+
 /**
- * Angular emits a fresh copy of each shared stylesheet in every component that
- * uses it. These copies can be further apart than gzip's 32 KiB window. Share
- * only identical string literals, keeping each component's own ordered array
- * and Angular's scoping placeholders. esbuild keeps the bindings in the IIFE.
+ * Store every component stylesheet once, side by side, at the start of the script.
+ *
+ * Angular emits each component's styles beside its code, and the components share many rules.
+ * Those repetitions lie further apart than gzip's 32 KiB window, so gzip cannot use them.
+ * Each component keeps its own ordered array holding the same strings, with Angular's scoping
+ * placeholders, so nothing the browser receives changes. This runs after minification, which
+ * would otherwise move a stylesheet used once back to its component.
  */
-async function shareComponentStyles(source) {
+async function collectComponentStyles(script) {
   const { default: ts } = await import('typescript');
-  const file = ts.createSourceFile('main.js', source, ts.ScriptTarget.Latest);
-  const occurrences = new Map();
+  const file = ts.createSourceFile('bundle.js', script, ts.ScriptTarget.Latest);
+  const styles = [];
   function visit(node) {
     if (
       ts.isPropertyAssignment(node) &&
@@ -49,38 +55,34 @@ async function shareComponentStyles(source) {
       ts.isArrayLiteralExpression(node.initializer)
     ) {
       for (const style of node.initializer.elements) {
-        if (!ts.isStringLiteralLike(style) || style.text.length < 1024) continue;
-        const literal = style.getText(file);
-        if (!occurrences.has(literal)) occurrences.set(literal, []);
-        occurrences.get(literal).push(style);
+        if (ts.isStringLiteralLike(style) && style.text.length >= SHORTEST_COLLECTED_STYLE) styles.push(style);
       }
     }
     ts.forEachChild(node, visit);
   }
   visit(file);
+  if (!styles.length) return script;
 
   let prefix = '__cedStyle';
-  while (source.includes(prefix)) prefix += '_';
-  const declarations = [];
-  const edits = [];
-  for (const [literal, nodes] of occurrences) {
-    if (nodes.length < 2) continue;
-    const name = prefix + declarations.length;
-    declarations.push(`const ${name}=${literal};`);
-    for (const node of nodes) edits.push({ start: node.getStart(file), end: node.end, name });
+  while (script.includes(prefix)) prefix += '_';
+  const names = new Map();
+  for (const style of styles) {
+    const literal = style.getText(file);
+    if (!names.has(literal)) names.set(literal, prefix + names.size);
   }
-  if (!edits.length) return source;
-  // Keep directive prologues (in particular "use strict") at the start.
+  // Keep directive prologues (in particular "use strict") at the start of the script. The block
+  // keeps the bindings out of the host page's global scope.
   const start = file.statements
     .find((node) => !ts.isExpressionStatement(node) || !ts.isStringLiteral(node.expression))
     .getStart(file);
-  const parts = [source.slice(0, start), ...declarations];
+  const declarations = [...names].map(([literal, name]) => `${name}=${literal}`).join(',');
+  const parts = [script.slice(0, start), `{const ${declarations};`];
   let cursor = start;
-  for (const edit of edits.sort((a, b) => a.start - b.start)) {
-    parts.push(source.slice(cursor, edit.start), edit.name);
-    cursor = edit.end;
+  for (const style of styles) {
+    parts.push(script.slice(cursor, style.getStart(file)), names.get(style.getText(file)));
+    cursor = style.end;
   }
-  return parts.join('') + source.slice(cursor);
+  return `${parts.join('')}${script.slice(cursor)}}`;
 }
 
 /**
@@ -92,28 +94,24 @@ async function shareComponentStyles(source) {
  */
 async function flatten({ path, role }) {
   const esbuild = await import('esbuild');
-  const input =
-    role === 'entry'
-      ? {
-          stdin: {
-            contents: await shareComponentStyles(readFileSync(path, 'utf8')),
-            sourcefile: path,
-            resolveDir: dirname(path),
-          },
-        }
-      : { entryPoints: [path] };
+  const { minify } = await import('terser');
   const result = await esbuild.build({
-    ...input,
+    entryPoints: [path],
     bundle: true,
     format: 'iife',
-    // Minify the final IIFE, including the bindings generated when flattening
-    // Angular's chunks. Leave property names intact for the public element API.
-    minify: true,
     write: false,
     logLevel: 'silent',
     platform: 'browser',
   });
-  return Buffer.from(result.outputFiles[0].contents);
+  // Terser compresses the final script about 12 KB smaller than esbuild does. Property names stay
+  // intact for the public element API. ASCII output reads the same on a host page that does not
+  // declare UTF-8.
+  const { code } = await minify(result.outputFiles[0].text, {
+    ecma: 2020,
+    compress: { passes: 2 },
+    format: { ascii_only: true },
+  });
+  return Buffer.from(`${role === 'entry' ? await collectComponentStyles(code) : code}\n`);
 }
 
 export async function produceBundle(dist = DEFAULT_DIST) {

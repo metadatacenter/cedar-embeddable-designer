@@ -14,15 +14,23 @@ import { runInNewContext } from 'node:vm';
 import { produceBundle } from './make-bundle.mjs';
 import { assertHostFontsBundle, assertNoEmbeddedPackageMetadata, packageMetadata } from './npm-package.mjs';
 
-test('bundling shares repeated CSS without changing style values, order or array ownership', async (t) => {
-  const dist = mkdtempSync(join(tmpdir(), 'ced-styles-'));
+/** Bundle `main.js` and whatever it imports as a build would, and run the result as a host page does. */
+async function runBundle(t, files) {
+  const dist = mkdtempSync(join(tmpdir(), 'ced-bundle-'));
   t.after(() => rmSync(dist, { recursive: true, force: true }));
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(dist, name), text);
+  const code = (await produceBundle(dist)).bundle.toString();
+  const context = {};
+  runInNewContext(code, context);
+  return { code, context };
+}
+
+test('bundling shares repeated CSS without changing style values, order or array ownership', async (t) => {
   const css = '.shared[_ngcontent-%COMP%]{content:"example"}'.repeat(30);
   const literal = JSON.stringify(css);
-  writeFileSync(join(dist, 'chunk.js'), 'export const extra = ".extra{}";');
-  writeFileSync(
-    join(dist, 'main.js'),
-    `
+  const { code, context } = await runBundle(t, {
+    'chunk.js': 'export const extra = ".extra{}";',
+    'main.js': `
     "use strict";
     import { extra } from './chunk.js';
     const __cedStyle0 = ".local{}";
@@ -30,17 +38,40 @@ test('bundling shares repeated CSS without changing style values, order or array
     globalThis.second = { styles: [extra, ${literal}] };
     globalThis.third = { styles: [${literal}, __cedStyle0] };
   `,
-  );
-  const { bundle } = await produceBundle(dist);
-  const code = bundle.toString();
+  });
   assert.equal(code.split('.shared[').length - 1, 30);
-  const context = {};
-  runInNewContext(code, context);
   assert.deepEqual([...context.first.styles], [css, '.local{}']);
   assert.deepEqual([...context.second.styles], ['.extra{}', css]);
   assert.deepEqual([...context.third.styles], [css, '.local{}']);
   assert.notEqual(context.first.styles, context.third.styles);
   assert.deepEqual(Object.keys(context).sort(), ['first', 'second', 'third']);
+});
+
+test('bundling stores every component stylesheet side by side, whatever separates the components', async (t) => {
+  const shared = '.row[_ngcontent-%COMP%]{display:flex}'.repeat(20);
+  const [one, two] = ['.one{}', '.two{}'].map((own) => shared + own);
+  const { code, context } = await runBundle(t, {
+    'main.js': `
+    globalThis.one = { styles: [${JSON.stringify(one)}] };
+    globalThis.between = ${JSON.stringify('x'.repeat(40_000))};
+    globalThis.two = { styles: [${JSON.stringify(two)}] };
+  `,
+  });
+  const gap = code.indexOf('.two{}') - code.indexOf('.one{}');
+  assert.ok(gap > 0 && gap < two.length + 40, `the stylesheets are ${gap} characters apart`);
+  assert.deepEqual([...context.one.styles], [one]);
+  assert.deepEqual([...context.two.styles], [two]);
+});
+
+test('a bundle is ASCII, so a host page that declares no encoding reads its text correctly', async (t) => {
+  const css = '.mark[_ngcontent-%COMP%]::after{content:"\u2022"}'.repeat(10);
+  const { code, context } = await runBundle(t, {
+    'main.js': `globalThis.label = "Mégse"; globalThis.view = { styles: [${JSON.stringify(css)}] };`,
+  });
+  // eslint-disable-next-line no-control-regex
+  assert.match(code, /^[\x00-\x7f]*$/);
+  assert.equal(context.label, 'Mégse');
+  assert.deepEqual([...context.view.styles], [css]);
 });
 
 test('the packaged model exposes the same annotation policy to Node and the shared browser runtime', async () => {
