@@ -118,12 +118,16 @@ describe('child issues', () => {
     ]);
   });
 
-  it('applies the attribute-value key policy to an attribute-value field only', () => {
-    const attribute = field({ type: 'attributeValue', deploymentName: 'name', allowMultiple: true });
-    expect(issuesOf(documentOf([fieldNode(attribute)]))).toEqual([
-      expect.objectContaining({ setting: 'key', message: english('validation.key.yamlMetadata') }),
+  it('applies one key policy to every kind of field', () => {
+    const attribute = (deploymentName: string) =>
+      field({ type: 'attributeValue', deploymentName, allowMultiple: true });
+    for (const key of ['name', 'type', 'children', 'isBasedOn']) {
+      expect(issuesOf(documentOf([fieldNode(attribute(key))]))).toEqual([]);
+      expect(issuesOf(documentOf([fieldNode(field({ deploymentName: key }))]))).toEqual([]);
+    }
+    expect(issuesOf(documentOf([fieldNode(attribute('schema:name'))]))).toEqual([
+      expect.objectContaining({ setting: 'key', message: english('validation.key.cedarMetadata') }),
     ]);
-    expect(issuesOf(documentOf([fieldNode(field({ deploymentName: 'name' }))]))).toEqual([]);
   });
 
   it("reports an element's placement on the element", () => {

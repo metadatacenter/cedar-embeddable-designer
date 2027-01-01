@@ -81,7 +81,7 @@ function buildContainerArtifact(
 
   const members = children ?? state.fields.map(fieldNode);
   const views = members.map((node) => (node.kind === 'field' ? fieldView(node) : elementView(node)));
-  const keys = deploymentKeys(members.map(keyedChild), kind);
+  const keys = deploymentKeys(members.map(keyedChild));
   members.forEach((node, index) => {
     const field = views[index];
     const built =

@@ -1434,17 +1434,12 @@ it('preserves genuine description text when loading older artifacts', () => {
 
 /**
  * A field's name is a label, and need not be a key the model accepts. The designer files a field
- * named "@id", or an attribute-value field named "name", under a key derived from the name, so a
- * standalone field with such a name is one the designer writes. Reading it back must not refuse it.
+ * named "@id" under a key derived from the name, so a standalone field with such a name is one the
+ * designer writes. Reading it back must not refuse it.
  */
 describe('a standalone field whose name is not a usable key', () => {
-  const names = (type: string) => [
-    '@id',
-    'schema:name',
-    '__proto__',
-    ...(type === 'attributeValue' ? ['name', 'annotations'] : []),
-  ];
-  const cases = ['text', 'attributeValue'].flatMap((type) => names(type).map((name) => [type, name] as const));
+  const names = ['@id', 'schema:name', '__proto__'];
+  const cases = ['text', 'attributeValue'].flatMap((type) => names.map((name) => [type, name] as const));
 
   it.each(cases)('a %s field named %j reads back from JSON', (type, name) => {
     const original = field({ type, name, allowMultiple: type === 'attributeValue' });

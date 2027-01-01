@@ -364,8 +364,7 @@
     "move": {
       "missing": "The child or destination no longer exists.",
       "intoItself": "An element cannot be moved into itself or one of its descendants.",
-      "nameTaken": "The destination already has a field or element with the key “{{key}}”. Change one of the keys first.",
-      "nameReserved": "The key “{{key}}” is reserved in the destination. Change it first."
+      "nameTaken": "The destination already has a field or element with the key “{{key}}”. Change one of the keys first."
     },
     "attributeGroupProperty": "Only individual attributes can have a property IRI in a new attribute-value group.",
     "pageBreakPlacement": "Page breaks can only be placed in templates.",
@@ -785,7 +784,6 @@
       "cedarMetadata": "This key is reserved for CEDAR metadata.",
       "period": "Key must not contain a period.",
       "controlCharacters": "Key must not contain control characters.",
-      "yamlMetadata": "This key is reserved for CEDAR YAML metadata.",
       "duplicate": "Another field or element here already uses this key.",
       "duplicateName": "“{{name}}” is already the name of another field or element here. Give this one a different name."
     },

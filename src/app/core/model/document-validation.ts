@@ -292,14 +292,13 @@ function inspectDocumentDual(
     }
 
     // A blank or repeated key of a child's own is reported below, so the keys are read leniently.
-    const keys = childKeys(container.children.map(keyedChild), container.kind);
+    const keys = childKeys(container.children.map(keyedChild));
     const keyCounts = new Map<string, number>();
     for (const key of keys) keyCounts.set(key, (keyCounts.get(key) ?? 0) + 1);
     for (const [index, node] of container.children.entries()) {
       const key = keys[index];
       const keyError =
-        childKeyError(key, node.kind === 'field' && fieldView(node).type === 'attributeValue', t, container.kind) ??
-        ((keyCounts.get(key) ?? 0) > 1 ? repeatedKeyMessage(container, node, key, t) : null);
+        childKeyError(key, t) ?? ((keyCounts.get(key) ?? 0) > 1 ? repeatedKeyMessage(container, node, key, t) : null);
       if (keyError)
         add(
           node.id,

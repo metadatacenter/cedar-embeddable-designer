@@ -364,8 +364,7 @@
     "move": {
       "missing": "A gyermekelem vagy a cél már nem létezik.",
       "intoItself": "Egy elem nem helyezhető át önmagába vagy a leszármazottai közé.",
-      "nameTaken": "A célban már van „{{key}}” kulcsú mező vagy elem. Előbb módosítsa az egyik kulcsot.",
-      "nameReserved": "A „{{key}}” kulcs a célban foglalt. Előbb módosítsa."
+      "nameTaken": "A célban már van „{{key}}” kulcsú mező vagy elem. Előbb módosítsa az egyik kulcsot."
     },
     "attributeGroupProperty": "Új attribútum-érték csoportban csak az egyes attribútumokhoz rendelhető tulajdonság-IRI.",
     "pageBreakPlacement": "Oldaltörés csak sablonban helyezhető el.",
@@ -785,7 +784,6 @@
       "cedarMetadata": "Ez a kulcs a CEDAR-metaadatok számára van fenntartva.",
       "period": "A kulcs nem tartalmazhat pontot.",
       "controlCharacters": "A kulcs nem tartalmazhat vezérlőkaraktereket.",
-      "yamlMetadata": "Ez a kulcs a CEDAR YAML-metaadatok számára van fenntartva.",
       "duplicate": "Itt egy másik mező vagy elem már használja ezt a kulcsot.",
       "duplicateName": "„{{name}}” néven itt már van egy másik mező vagy elem. Adjon ennek másik nevet."
     },

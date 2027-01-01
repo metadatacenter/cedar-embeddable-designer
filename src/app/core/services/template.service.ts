@@ -1045,7 +1045,7 @@ export class TemplateService {
     const search = (container: ContainerDraft, prefix: string[]): string[] | null => {
       let keys: string[];
       try {
-        keys = deploymentKeys(container.children.map(keyedChild), container.kind);
+        keys = deploymentKeys(container.children.map(keyedChild));
       } catch {
         return null;
       }
@@ -1065,7 +1065,7 @@ export class TemplateService {
   childKey(id: number): string {
     const parent = parentOf(this.session.document(), id);
     const siblings = parent?.children ?? [];
-    const keys = childKeys(siblings.map(keyedChild), parent?.kind ?? 'template');
+    const keys = childKeys(siblings.map(keyedChild));
     return keys[siblings.findIndex((node) => node.id === id)] ?? '';
   }
 

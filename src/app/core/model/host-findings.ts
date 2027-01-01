@@ -33,7 +33,7 @@ export function hostFindings(
       parts = parts.slice(1);
     }
     while (!node && parts[0] === 'properties' && parts.length > 1) {
-      const keys = childKeys(container.children.map(keyedChild), container.kind);
+      const keys = childKeys(container.children.map(keyedChild));
       if (parts[1] === '@context' && parts[2] === 'properties' && parts[3]) {
         const child = container.children[keys.indexOf(parts[3])];
         if (!child) break;

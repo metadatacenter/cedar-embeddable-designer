@@ -652,15 +652,10 @@ export class ValidationCoordinator {
     if (!parent) return this.t('errors.elementMissing');
     const node = parent.children.find((child) => child.id === id)!;
     const key = trimInputPadding(value);
-    const invalid = childKeyError(
-      key,
-      node.kind === 'field' && node.definition.type === 'attributeValue',
-      this.t,
-      parent.kind,
-    );
+    const invalid = childKeyError(key, this.t);
     if (invalid) return invalid;
     // The parent may already hold a blank or repeated key; that is reported elsewhere, so read leniently.
-    const keys = childKeys(parent.children.map(keyedChild), parent.kind);
+    const keys = childKeys(parent.children.map(keyedChild));
     return parent.children.some((child, index) => child.id !== id && keys[index] === key)
       ? repeatedKeyMessage(parent, node, key, this.t)
       : null;

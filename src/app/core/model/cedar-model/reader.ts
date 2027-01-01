@@ -344,14 +344,12 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
 /**
  * The key a field is filed under while it is read through a template.
  *
- * A field's name need not be a key the model accepts. An author may name a field "@id", or an
- * attribute-value field "name", and the designer files such a field under a key derived from the
- * name instead. Reading it files it the same way, so a field the designer can write is one it can
+ * A field's name need not be a key the model accepts. An author may name a field "@id",
+ * and the designer files such a field under a key derived from the name instead. Reading it files it the same way, so a field the designer can write is one it can
  * read back.
  */
 function readingKey(field: TemplateField): string {
-  const attributeValue = field.cedarFieldType === CedarFieldType.ATTRIBUTE_VALUE;
-  return childKeys([{ name: field.schema_name ?? '', kind: 'field', attributeValue }], 'template')[0];
+  return childKeys([{ name: field.schema_name ?? '', kind: 'field' }])[0];
 }
 
 /** Read a first-class field through the model, then reuse the template field mapping. */

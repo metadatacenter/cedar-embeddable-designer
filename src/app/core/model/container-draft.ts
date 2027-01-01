@@ -1,7 +1,6 @@
 import type { Field } from '../models/types';
 import type { ContainerMetadata, DesignerTemplate } from './cedar-model/types';
 import { LocalizedError, message, type Message } from '../../i18n/messages';
-import { childKeyError } from './child-key-policy';
 
 /** Session identity, independent of reusable CEDAR artifact identifiers. */
 let nextId = 10000;
@@ -266,13 +265,7 @@ export function moveRefusal(root: ContainerDraft, childId: number, targetId: num
   if (key === undefined) return null;
   if (target.children.some((child) => child.id !== childId && child.placement.deploymentName === key))
     return { message: message('errors.move.nameTaken', { key }), repairable: true };
-  // A template reserves more attribute-value keys than an element does, so a key that is valid where
-  // the child sits may not be valid where it is going.
-  const attributeValue = node.kind === 'field' && node.definition.type === 'attributeValue';
-  return !childKeyError(key, attributeValue, undefined, parent.kind) &&
-    childKeyError(key, attributeValue, undefined, target.kind)
-    ? { message: message('errors.move.nameReserved', { key }), repairable: true }
-    : null;
+  return null;
 }
 
 export function moveChild(root: ContainerDraft, childId: number, targetId: number, index: number): ContainerDraft {

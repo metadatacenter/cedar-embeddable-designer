@@ -7,8 +7,8 @@ import { childKeys, keyedChild } from './child-key-policy';
  */
 export function retainSessionIds(previous: ContainerDraft, incoming: ContainerDraft): ContainerDraft {
   if (previous.kind !== incoming.kind) return incoming;
-  const oldKeys = childKeys(previous.children.map(keyedChild), previous.kind);
-  const newKeys = childKeys(incoming.children.map(keyedChild), incoming.kind);
+  const oldKeys = childKeys(previous.children.map(keyedChild));
+  const newKeys = childKeys(incoming.children.map(keyedChild));
   const oldChildren = new Map(oldKeys.map((key, index) => [key, previous.children[index]]));
   return {
     ...incoming,

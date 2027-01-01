@@ -217,11 +217,14 @@ describe('TemplateService', () => {
     service.updateContainerDefinition(element.id, { name: 'Section' });
     service.addField('attributeValue', 0, element.id);
     const field = findContainer(service.session.document(), element.id)!.children[0];
-    // isBasedOn belongs to the template envelope, but neither element envelope.
-    expect(service.updateFieldSettings(field.id, { deploymentName: 'isBasedOn' })).toBeNull();
+    service.addField('text', 1, element.id);
+    const sibling = findContainer(service.session.document(), element.id)!.children[1];
+    expect(service.updateFieldSettings(sibling.id, { deploymentName: 'Notes' })).toBeNull();
+    for (const deploymentName of ['isBasedOn', 'annotations', 'name'])
+      expect(service.updateFieldSettings(field.id, { deploymentName })).toBeNull();
     expect(service.updateFieldSettings(field.id, { displayLabel: 'Details' })).toBeNull();
-    expect(service.updateFieldSettings(field.id, { deploymentName: 'annotations' })).not.toBeNull();
-    expect(service.updateFieldSettings(field.id, { deploymentName: 'name' })).not.toBeNull();
+    expect(service.updateFieldSettings(field.id, { deploymentName: 'Notes' })).not.toBeNull();
+    expect(service.updateFieldSettings(field.id, { deploymentName: '@id' })).not.toBeNull();
   });
 
   it('inserts a mixed reusable batch in order, forking drafts and resolving placement names', () => {
