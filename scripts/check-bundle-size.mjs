@@ -103,9 +103,15 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // gzip-9) and the host-font bundle from 2,046,873 to 2,035,011 (430,292 gzip-9). Both gzip ceilings fall
 // by 19,000 bytes. The raw ceilings stay, because Angular's budgets share them and measure its output
 // before this step.
+// 2027-01-01: the model library's readers refuse more of what Java's refuse, among them repeated
+// controlled-term entries, labels that are not text and an attribute-value minimum above zero. Moving the
+// library from 34dd50f to e139435 takes the standalone application from 2,246,862 to 2,248,837 raw bytes
+// (+1,975), 1,837 over its budget. With it the standalone bundle measures 2,163,439 raw bytes and the
+// host-font bundle 2,040,817. Both raw ceilings and Angular's budgets rise by 8,000 bytes. The gzip
+// ceilings stay.
 const LIMITS = {
-  [OUT]: { raw: 2_247_000, gzip: 532_000 },
-  [HOST_FONTS_OUT]: { raw: 2_125_000, gzip: 439_000 },
+  [OUT]: { raw: 2_255_000, gzip: 532_000 },
+  [HOST_FONTS_OUT]: { raw: 2_133_000, gzip: 439_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;
