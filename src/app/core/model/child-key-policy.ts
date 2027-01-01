@@ -7,8 +7,8 @@ import { LocalizedError, Translate, english, message } from '../../i18n/messages
  * Why a child's key is unusable, rendered through `t`, or null for a usable key.
  *
  * The model library's `ReservedNames` decides which names are reserved. `parent` is the kind of
- * container the child sits in, and matters only for an attribute-value field: the YAML form writes
- * that field beside its parent's metadata, and a template carries more metadata keys than an element.
+ * container the child sits in, and matters only for an attribute-value field: its key may not be one
+ * of its parent's YAML metadata keys, and a template carries more of them than an element.
  */
 export function childKeyError(
   value: string,

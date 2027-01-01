@@ -6,8 +6,8 @@
  * its name as its key once; neither name moves a key that has stopped following; an author's key
  * stays fixed; and a key travels with the child when it moves.
  * A name can give a key the parent refuses: one a sibling already holds, one the model reserves for
- * CEDAR's own metadata, or one an attribute-value field cannot take because its YAML form writes it
- * beside its parent's metadata. Such a key is kept and reported at once, so the author decides.
+ * CEDAR's own metadata, or one an attribute-value field cannot take because it is one of its parent's
+ * YAML metadata keys. Such a key is kept and reported at once, so the author decides.
  *
  * The matrix crosses the kind of child, the container it sits in, the name or key it is given, and
  * the path. Every case asserts the key the path should produce, and then either that the parent
