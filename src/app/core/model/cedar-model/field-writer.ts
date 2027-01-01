@@ -29,6 +29,7 @@ import {
   ControlledTermFieldBuilder,
   Iri,
   JsonNode,
+  JsonSourcePolicy,
   Language,
   MultipleChoiceListFieldBuilder,
   NumberType,
@@ -56,6 +57,7 @@ import { defaultFormatError } from '../field-default';
 import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedTitle } from './metadata';
 import { buildControlledTermSet, readComposedRules } from './terminology';
 import { annotationError } from '../annotations';
+import { takeRefusedLanguage, withHeldLanguage } from './refused-rules';
 
 const INTEGER_RANGES: Record<string, readonly [string, string]> = {
   'xsd:byte': ['-128', '127'],
@@ -267,7 +269,9 @@ function preserveBinding(built: TemplateField, field: Field): TemplateField {
 function buildField(field: Field): TemplateField {
   if (field.publishedDefinition) {
     try {
-      return JsonTemplateFieldReader.getStrict().readFromString(field.publishedDefinition).field;
+      const definition = JsonSourcePolicy.parse(field.publishedDefinition);
+      const language = takeRefusedLanguage((definition['items'] ?? definition) as JsonNode);
+      return withHeldLanguage(JsonTemplateFieldReader.getStrict().readFromObject(definition).field, language);
     } catch {
       // A published field loaded with a deferred invalid default or blank name cannot be
       // re-read strictly; fall through so validation and projection can rebuild it cleanly.

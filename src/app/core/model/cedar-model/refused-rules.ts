@@ -1,7 +1,9 @@
 import {
   ExactDecimal,
   FieldValuePolicy,
+  IdentifierPolicy,
   JsonNode,
+  Language,
   ModelCopies,
   NumericPolicy,
   Template,
@@ -17,6 +19,7 @@ import {
  * Java's do: a choice default that is none of the options, a length or pattern the default does not
  * meet, more decimal places than the field allows. The designer opens such a field so that the author
  * can repair it. It takes the conflicting values out before the read and puts them on the model afterwards.
+ * A JSON template, element or field whose language the reader refuses is opened the same way.
  */
 
 /** Values held back from one field, by the names the model's value constraints give them. */
@@ -138,6 +141,39 @@ export function withHeldRules(field: TemplateField, held: HeldRules): TemplateFi
   );
   if (!Object.keys(changes).length) return field;
   return ModelCopies.withChanges(field, { valueConstraints: ModelCopies.withChanges(constraints, changes) } as object);
+}
+
+/**
+ * The language a JSON template, element or field states in its context, where its reader refuses it. The
+ * readers hold each text entry of a context to `IdentifierPolicy.assertIri`, so the library gives the answer.
+ */
+export function refusedLanguage(artifact: JsonNode): string | undefined {
+  const language: unknown = (artifact['@context'] as JsonNode | null | undefined)?.['@language'];
+  if (typeof language !== 'string') return undefined;
+  try {
+    IdentifierPolicy.assertIri(language, '@language');
+    return undefined;
+  } catch {
+    return language;
+  }
+}
+
+/** Take out of one JSON template, element or field the language its reader would refuse, and return it. */
+export function takeRefusedLanguage(artifact: JsonNode): string | undefined {
+  const language = refusedLanguage(artifact);
+  if (language !== undefined) delete (artifact['@context'] as JsonNode)['@language'];
+  return language;
+}
+
+/** The artifact with the language held back from it, where one was. */
+export function withHeldLanguage<T extends Template | TemplateElement | TemplateField>(
+  artifact: T,
+  language: string | undefined,
+): T {
+  if (language === undefined) return artifact;
+  return ModelCopies.withChanges<Template | TemplateElement | TemplateField>(artifact, {
+    language: Language.forValue(language),
+  }) as T;
 }
 
 /** Take out of a parsed YAML document the values its reader would refuse, and return them. */

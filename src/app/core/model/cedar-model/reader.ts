@@ -55,7 +55,15 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
-import { holdYamlRules, restoreYamlRules, takeRefusedRules, withHeldRules } from './refused-rules';
+import {
+  holdYamlRules,
+  refusedLanguage,
+  restoreYamlRules,
+  takeRefusedLanguage,
+  takeRefusedRules,
+  withHeldLanguage,
+  withHeldRules,
+} from './refused-rules';
 
 /**
  * Whether a YAML document is the compact form, which is the form to refuse.
@@ -472,6 +480,7 @@ export function readContainer(source: string | object): ContainerDraft {
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
  * never change the caller's object or its rules.
+ * The language of a template, element or field that its reader refuses is held back with them.
  *
  * Only an IRI this designer reports as invalid is held back. A valid one is left
  * to the reader, so it is read exactly as the library reads it.
@@ -546,6 +555,7 @@ function isControlledTermField(field: TemplateField): field is ControlledTermFie
 function withoutCheckedDefaults(source: JsonNode): JsonNode {
   const copy = JsonSourcePolicy.clone(source);
   const visit = (node: JsonNode) => {
+    takeRefusedLanguage(node);
     takeRefusedRules(node);
     if (deferredDefault(node) !== undefined) delete (node['_valueConstraints'] as JsonNode)['defaultValue'];
     const properties = node['properties'] as JsonNode | undefined;
@@ -563,6 +573,7 @@ function restoreDeclaredDefaults(
   source: JsonNode,
 ): Template | TemplateElement | TemplateField {
   const definition = (source['items'] ?? source) as JsonNode;
+  model = withHeldLanguage(model, refusedLanguage(definition));
   if (model instanceof Template || model instanceof TemplateElement) {
     const properties = definition['properties'] as JsonNode | undefined;
     for (const child of model.getChildrenInfo().children) {
