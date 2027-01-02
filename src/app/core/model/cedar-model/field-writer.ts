@@ -57,6 +57,7 @@ import { defaultFormatError } from '../field-default';
 import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedTitle } from './metadata';
 import { buildControlledTermSet, readComposedRules } from './terminology';
 import { annotationError } from '../annotations';
+import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
 import { takeRefusedLanguage, withHeldLanguage } from './refused-rules';
 
 const INTEGER_RANGES: Record<string, readonly [string, string]> = {
@@ -271,7 +272,9 @@ function buildField(field: Field): TemplateField {
     try {
       const definition = JsonSourcePolicy.parse(field.publishedDefinition);
       const language = takeRefusedLanguage((definition['items'] ?? definition) as JsonNode);
-      return withHeldLanguage(JsonTemplateFieldReader.getStrict().readFromObject(definition).field, language);
+      replacePrefixedNames(definition);
+      const read = JsonTemplateFieldReader.getStrict().readFromObject(definition).field;
+      return restorePrefixedNames(withHeldLanguage(read, language));
     } catch {
       // A published field loaded with a deferred invalid default or blank name cannot be
       // re-read strictly; fall through so validation and projection can rebuild it cleanly.

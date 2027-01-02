@@ -40,6 +40,7 @@ import {
 } from './metadata';
 import { deploymentKeys, keyedChild } from '../child-key-policy';
 import { buildFieldNaming } from './field-writer';
+import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
 import { holdYamlRules, restoreYamlRules } from './refused-rules';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { annotationError } from '../annotations';
@@ -288,12 +289,13 @@ export function templateToYaml(template: Template | TemplateElement): string {
   {
     const document = YamlSourcePolicy.parse(yaml);
     const held = holdYamlRules(document);
+    replacePrefixedNames(document);
     const read =
       template instanceof Template
         ? YamlTemplateReader.getStrict().readFromObject(document).template
         : YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
             .element;
-    const restored = restoreYamlRules<Template | TemplateElement>(read, held);
+    const restored = restorePrefixedNames(restoreYamlRules<Template | TemplateElement>(read, held));
     const canonical = (value: unknown): string => {
       if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
       if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';

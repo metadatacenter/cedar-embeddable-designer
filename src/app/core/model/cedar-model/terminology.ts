@@ -22,6 +22,7 @@ import {
   TemplateField,
   ValueConstraintReference,
 } from 'cedar-model-typescript-library';
+import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
 
 let composedShell: JsonNode | null = null;
 
@@ -61,8 +62,10 @@ export function readComposedRules(
   if (composed.exclude?.length) {
     vc['exclude'] = JsonSourcePolicy.clone(composed.exclude) as unknown as JsonNode;
   }
-  const field = JsonTemplateFieldReader.getStrict().readFromObject(shell).field as ControlledTermField;
-  return { values: field.valueConstraints.values, exclude: field.valueConstraints.exclude };
+  replacePrefixedNames(shell);
+  const field = restorePrefixedNames(JsonTemplateFieldReader.getStrict().readFromObject(shell).field);
+  const { values, exclude } = (field as ControlledTermField).valueConstraints;
+  return { values, exclude };
 }
 
 export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTermSet | undefined): void {

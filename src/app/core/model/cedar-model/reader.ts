@@ -55,6 +55,7 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
+import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
 import {
   holdYamlRules,
   refusedLanguage,
@@ -97,7 +98,7 @@ export function readTemplate(source: string | object): Template {
     ).template;
     template = restoreDeclaredDefaults(template, json);
     template = restoreStatedNames(template, json);
-    return template;
+    return restorePrefixedNames(template);
   }
 
   if (isCompactYaml(trimmed)) {
@@ -106,7 +107,10 @@ export function readTemplate(source: string | object): Template {
 
   const document = YamlSourcePolicy.parse(trimmed);
   const held = holdYamlRules(document);
-  const template = restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held);
+  replacePrefixedNames(document);
+  const template = restorePrefixedNames(
+    restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held),
+  );
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -383,11 +387,11 @@ export function readField(source: string): Field {
   const reader = YamlTemplateFieldReader.getStrict();
   const document = YamlSourcePolicy.parse(text);
   const held = holdYamlRules(document);
+  replacePrefixedNames(document);
   const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = restoreYamlRules(
-    reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field,
-    held,
+  const field = restorePrefixedNames(
+    restoreYamlRules(reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field, held),
   );
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
   const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build().withChild(field, deployment);
@@ -448,9 +452,9 @@ export function readContainer(source: string | object): ContainerDraft {
         withoutCheckedDefaults(withStandInNames(json)),
       ).element;
       model = restoreDeclaredDefaults(model, json);
-      model = restoreStatedNames(model, json);
+      model = restorePrefixedNames(restoreStatedNames(model, json));
     } else {
-      // `readTemplate` already runs `restoreDeclaredDefaults` and `restoreStatedNames`.
+      // `readTemplate` puts back everything held back from the read.
       model = readTemplate(json);
     }
     return toContainerDraft(model);
@@ -462,12 +466,13 @@ export function readContainer(source: string | object): ContainerDraft {
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
   const held = holdYamlRules(document);
+  replacePrefixedNames(document);
   const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
-  const model = restoreYamlRules<Template | TemplateElement>(read, held);
+  const model = restorePrefixedNames(restoreYamlRules<Template | TemplateElement>(read, held));
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
@@ -478,7 +483,8 @@ export function readContainer(source: string | object): ContainerDraft {
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
  * never change the caller's object or its rules.
- * The language of a template, element or field that its reader refuses is held back with them.
+ * The language of a template, element or field that its reader refuses is held back with them, and a
+ * prefixed name is read through a stand-in.
  *
  * Only an IRI this designer reports as invalid is held back. A valid one is left
  * to the reader, so it is read exactly as the library reads it.
@@ -562,6 +568,7 @@ function withoutCheckedDefaults(source: JsonNode): JsonNode {
     if (node['items'] && typeof node['items'] === 'object') visit(node['items'] as JsonNode);
   };
   visit(copy);
+  replacePrefixedNames(copy);
   return copy;
 }
 
