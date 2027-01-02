@@ -7,19 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
-
-- A controlled-term field with no source of terms cannot be saved, since CEDAR no longer stores one. The designer says so once, in words, in place of the validator's own messages. A field's last source can still be removed while its author chooses another.
-- The bundle is about 22 KB smaller to download, so the designer opens sooner on a slow connection.
-- Several dialogs leave 8px on each side of a window at most 600px wide, in place of 16px.
-
-### Fixed
-
-- The Preferences and Define Presets dialogs scroll whole in a window too short to keep their header and **Done** in view, such as one at 400% zoom.
-- The user menu opens within the designer where a narrow window wraps the header.
-- The Annotations table's **Value type** column widens when a browser enlarges only the text, so its heading no longer runs over **Value**.
-- In Safari, a click on the last annotation's Remove button is no longer lost to the scrollbar when a narrow window makes the table scroll sideways.
-
 ## [1.0.15] - 2026-12-28
 
 Aligns with `cedar-model-typescript-library@1.0.42`.
