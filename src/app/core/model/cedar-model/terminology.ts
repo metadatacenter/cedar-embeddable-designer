@@ -5,7 +5,7 @@ import {
   BioportalTermType,
   CedarBuilders,
   CedarFieldType,
-  CedarWriters,
+  SchemaJsonWriters,
   ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
@@ -45,7 +45,7 @@ function composedFieldShell(): JsonNode {
         valueConstraintResolved: true,
       },
     );
-    composedShell = CedarWriters.json().getStrict().getFieldWriterForField(empty).getAsJsonNode(empty);
+    composedShell = SchemaJsonWriters.getStrict().getFieldWriterForField(empty).getAsJsonNode(empty);
   }
   return JsonSourcePolicy.clone(composedShell);
 }
@@ -217,8 +217,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
   const ct = field as ControlledTermField;
   const c = ct.valueConstraints;
   if (c.isComposed) {
-    const written = CedarWriters.json()
-      .getStrict()
+    const written = SchemaJsonWriters.getStrict()
       .getFieldWriterForField(ct)
       .getAsJsonNode(
         c.defaultValue

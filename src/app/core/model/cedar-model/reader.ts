@@ -17,7 +17,7 @@ import {
   YamlTemplateElementReader,
   YamlTemplateFieldReader,
   YamlTemplateReader,
-  CedarWriters,
+  SchemaJsonWriters,
   ChildDeploymentInfo,
   ControlledTermDefaultValue,
   ControlledTermField,
@@ -238,9 +238,7 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
         info instanceof AbstractFieldChildDeploymentInfo ? info.valueRecommendationEnabled : false,
       publishedDefinition:
         field.bibo_status === BiboStatus.PUBLISHED
-          ? JsonSourcePolicy.stringify(
-              CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field),
-            )
+          ? JsonSourcePolicy.stringify(SchemaJsonWriters.getStrict().getFieldWriterForField(field).getAsJsonNode(field))
           : undefined,
       type: paletteTypeOf(field),
       name: field.schema_name ?? info.name,

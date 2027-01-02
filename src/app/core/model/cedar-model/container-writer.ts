@@ -9,7 +9,7 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
-  CedarWriters,
+  SchemaJsonWriters,
   ChildDeploymentInfoAlwaysMultipleBuilder,
   ChildDeploymentInfoBuilder,
   ChildDeploymentInfoElementBuilder,
@@ -187,8 +187,8 @@ function buildContainerArtifact(
 
 export function templateToJson(template: Template | TemplateElement): JsonNode {
   return template instanceof TemplateElement
-    ? CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template)
-    : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
+    ? SchemaJsonWriters.getStrict().getTemplateElementWriter().getAsJsonNode(template)
+    : SchemaJsonWriters.getStrict().getTemplateWriter().getAsJsonNode(template);
 }
 
 /** Validate a reusable specification, including its deployment settings. */

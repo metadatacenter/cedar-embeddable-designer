@@ -22,7 +22,7 @@ import {
   Annotations,
   BiboStatus,
   JsonTemplateFieldReader,
-  CedarWriters,
+  SchemaJsonWriters,
   CheckboxFieldBuilder,
   ControlledTermDefaultValueBuilder,
   ControlledTermField,
@@ -515,7 +515,7 @@ export function buildFieldNaming(field: Field): TemplateField {
 /** A standalone field artifact, written by the same path used for template children. */
 export function fieldToJson(field: Field): JsonNode {
   const built = buildField(field);
-  return CedarWriters.json().getStrict().getFieldWriterForField(built).getAsJsonNode(built);
+  return SchemaJsonWriters.getStrict().getFieldWriterForField(built).getAsJsonNode(built);
 }
 
 /**
@@ -525,7 +525,7 @@ export function fieldToJson(field: Field): JsonNode {
  */
 export function undescribedFieldToJson(field: Field): JsonNode {
   const built = buildField(field).withChanges({ schema_description: '' });
-  return CedarWriters.json().getStrict().getFieldWriterForField(built).getAsJsonNode(built);
+  return SchemaJsonWriters.getStrict().getFieldWriterForField(built).getAsJsonNode(built);
 }
 
 export function fieldArtifactMetadata(field: Field): ArtifactMetadata {
