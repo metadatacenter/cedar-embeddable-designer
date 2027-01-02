@@ -22,7 +22,7 @@ function terms(...constraints: ControlledTermConfig[]): Field {
     options: [],
     defaultValue: { kind: 'none' },
     allowMultiple: false,
-    controlledTermConstraints: { constraints, actions: [] },
+    controlledTermConstraints: { constraints },
   };
 }
 

@@ -783,6 +783,7 @@
       "objectInternals": "This key is reserved for object internals.",
       "cedarMetadata": "This key is reserved for CEDAR metadata.",
       "period": "Key must not contain a period.",
+      "leadingDollar": "Key must not start with $.",
       "controlCharacters": "Key must not contain control characters.",
       "duplicate": "Another field or element here already uses this key.",
       "duplicateName": "“{{name}}” is already the name of another field or element here. Give this one a different name."

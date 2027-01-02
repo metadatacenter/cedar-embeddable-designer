@@ -234,8 +234,6 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
     fields.push({
       id: index + 1,
       artifact: artifactMetadataOf(field),
-      valueRecommendationEnabled:
-        info instanceof AbstractFieldChildDeploymentInfo ? info.valueRecommendationEnabled : false,
       publishedDefinition:
         field.bibo_status === BiboStatus.PUBLISHED
           ? JsonSourcePolicy.stringify(SchemaJsonWriters.getStrict().getFieldWriterForField(field).getAsJsonNode(field))
@@ -559,6 +557,19 @@ function withoutCheckedDefaults(source: JsonNode): JsonNode {
   const visit = (node: JsonNode) => {
     takeRefusedLanguage(node);
     takeRefusedRules(node);
+    const inputType = (node['_ui'] as JsonNode | undefined)?.['inputType'];
+    const constraints = node['_valueConstraints'] as JsonNode | undefined;
+    if (
+      constraints &&
+      typeof constraints === 'object' &&
+      constraints['defaultValue'] === '' &&
+      (inputType === 'textfield' ||
+        inputType === 'textarea' ||
+        inputType === 'email' ||
+        inputType === 'phone-number' ||
+        (typeof inputType === 'string' && IRI_INPUT_TYPES.has(inputType)))
+    )
+      delete constraints['defaultValue'];
     if (deferredDefault(node) !== undefined) delete (node['_valueConstraints'] as JsonNode)['defaultValue'];
     const properties = node['properties'] as JsonNode | undefined;
     for (const value of Object.values(properties ?? {}))

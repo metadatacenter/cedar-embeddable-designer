@@ -81,7 +81,6 @@ const DOID = {
   constraints: [
     { sourceType: 'ontology' as const, sourceId: 'DOID', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' },
   ],
-  actions: [],
 };
 const field = (type: string, extra: Partial<Field> = {}): Field => ({
   id: 1,

@@ -5,7 +5,18 @@ import { Field } from '../models/types';
 
 describe('serialized child keys', () => {
   it('rejects metadata and unsafe object keys', () => {
-    for (const key of ['', '  ', '@id', '@context', 'schema:name', '__proto__', 'constructor', 'prototype', 'bad\nkey'])
+    for (const key of [
+      '',
+      '  ',
+      '@id',
+      '@context',
+      '$schema',
+      'schema:name',
+      '__proto__',
+      'constructor',
+      'prototype',
+      'bad\nkey',
+    ])
       expect(childKeyError(key)).not.toBeNull();
   });
   it('allows ordinary schema keywords and YAML scalar spellings', () => {
@@ -34,6 +45,9 @@ describe('derived child keys', () => {
     expect(freshChildKey('Sample', 'field', (key) => key === 'sample')).toBe('sample_2');
     expect(freshChildKey('@id', 'field', none)).toBe('field');
     expect(freshChildKey('@id', 'element', none)).toBe('element');
+    expect(freshChildKey('$schema', 'field', none)).toBe('field');
+    expect(freshChildKey('$schema', 'element', none)).toBe('element');
+    expect(childKeyError('$schema', (key) => key)).toBe('validation.key.leadingDollar');
     expect(freshChildKey('', 'element', none)).toBe('element');
     expect(freshChildKey('schema:name', 'field', none)).toBe('schema:name_2');
   });

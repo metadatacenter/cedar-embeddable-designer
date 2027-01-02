@@ -95,7 +95,7 @@ describe('content', () => {
     }
     for (const address of [
       'https://example.org/tide.png',
-      'http://example.org/a b.png',
+      'http://example.org/a%20b.png',
       'data:image/png;base64,AAAA',
     ]) {
       service.updateContent(id, address);
@@ -126,7 +126,6 @@ describe('a controlled-terms field', () => {
   const MISSING = ['controlledTerms', 'error', 'No constraint has been chosen.'];
   const DOID = {
     constraints: [{ sourceType: 'ontology' as const, ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
-    actions: [],
   };
 
   it('cannot be saved until it has a source, and says only that', () => {
@@ -150,7 +149,7 @@ describe('a controlled-terms field', () => {
   it('gives up its last source at once, and says so', () => {
     const { service, id } = started('controlledTerms');
     service.updateFieldSettings(id, { controlledTermConstraints: DOID });
-    expect(service.updateFieldSettings(id, { controlledTermConstraints: { constraints: [], actions: [] } })).toBeNull();
+    expect(service.updateFieldSettings(id, { controlledTermConstraints: { constraints: [] } })).toBeNull();
     expect(service.fields()[0].controlledTermConstraints?.constraints).toEqual([]);
     expect(service.validation.hasPendingEdits()).toBe(false);
     expect(listed(service)).toEqual([MISSING]);
@@ -231,7 +230,7 @@ describe('a maximum of 0', () => {
 describe('a stored artifact', () => {
   function stored(): CedJsonObject {
     const { service, id } = started('image', 'Picture');
-    service.updateContent(id, 'www.example.org/tide.png');
+    service.updateContent(id, 'ftp://example.org/tide.png');
     service.addField('singleChoiceList', 1);
     const list = service.fields()[1].id;
     service.updateFieldName(list, 'State');

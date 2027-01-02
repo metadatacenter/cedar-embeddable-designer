@@ -1553,7 +1553,7 @@ export class TemplateService {
             ? {
                 ...f,
                 valueConstraintBinding: undefined,
-                controlledTermConstraints: { constraints: [], actions: [] },
+                controlledTermConstraints: { constraints: [] },
                 defaultValue: { kind: 'none' },
               }
             : { ...f, valueConstraintBinding: undefined },

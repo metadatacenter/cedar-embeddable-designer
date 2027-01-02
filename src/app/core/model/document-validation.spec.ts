@@ -507,11 +507,10 @@ describe('field setting probes', () => {
         {
           controlledTermConstraints: {
             constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
-            actions: [],
           },
         },
         {
-          controlledTermConstraints: { constraints: [], actions: [], composed },
+          controlledTermConstraints: { constraints: [], composed },
           valueConstraintBinding: {
             id: 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
             version: '1.0.0',

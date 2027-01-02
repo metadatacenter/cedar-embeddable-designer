@@ -3,6 +3,7 @@ import { ChildNode, ContainerDraft, fieldView } from './container-draft';
 import { childKeys, keyedChild } from './child-key-policy';
 import { accepts, allowsDefault, descriptorOf } from './cedar-template';
 import { elementDisplayName, fieldDisplayName } from './field-display-name';
+import { SETTINGS_TABS } from '../../shared/settings-tabs';
 
 /** Resolve schema paths by placement, never by reusable artifact identity or display label. */
 export function hostFindings(
@@ -88,6 +89,9 @@ export function hostFindings(
     } else if (!fieldDocument && ['minItems', 'maxItems'].includes(key) && node) {
       setting = key;
       tab = 'Configuration';
+    } else if (field && parts[0] === '_ui' && parts[1] === '_content') {
+      setting = 'content';
+      tab = SETTINGS_TABS.content;
     } else if (field && parts[0] === '_valueConstraints') {
       tab = 'Constraints';
       const constraint = parts[1];
@@ -105,8 +109,7 @@ export function hostFindings(
       )
         setting = constraint;
       else if (constraint === 'defaultValue') setting = 'defaultValue';
-      else if (['ontologies', 'branches', 'classes', 'valueSets', 'actions'].includes(constraint))
-        setting = 'controlledTerms';
+      else if (['ontologies', 'branches', 'classes', 'valueSets'].includes(constraint)) setting = 'controlledTerms';
       else if (constraint === 'literals' && /^\d+$/.test(parts[2] ?? '')) setting = 'option-' + parts[2];
       else if (!fieldDocument && ['requiredValue', 'recommendedValue'].includes(constraint)) {
         setting = 'layout';
@@ -127,6 +130,7 @@ export function hostFindings(
         setting = undefined;
       if (setting === 'controlledTerms' && view.type !== 'controlledTerms') setting = undefined;
       if (setting === 'defaultValue' && !allowsDefault(view.type)) setting = undefined;
+      if (setting === 'content' && !descriptorOf(view.type).content) setting = undefined;
       if (setting?.startsWith('option-') && Number(setting.slice(7)) >= view.options.length) setting = undefined;
     }
     const label = node

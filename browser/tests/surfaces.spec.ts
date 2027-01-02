@@ -249,7 +249,6 @@ async function termField(page: Page) {
           defaultValue: { kind: 'none' },
           controlledTermConstraints: {
             constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
-            actions: [],
           },
         },
       ],

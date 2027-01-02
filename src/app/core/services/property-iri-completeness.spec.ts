@@ -76,7 +76,6 @@ function essentials(type: string): Partial<Field> {
         constraints: [
           { sourceType: 'ontology', sourceId: 'DOID', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' },
         ],
-        actions: [],
       },
     };
   if (type === 'image') return { content: 'https://example.org/picture.png' };

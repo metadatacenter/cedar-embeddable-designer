@@ -277,7 +277,6 @@ test('controlled default uses the term picker and verifies field membership', as
             uri: 'https://data.bioontology.org/ontologies/DOID',
           },
         ],
-        actions: [],
       },
     },
     '?picker=stub',
@@ -343,7 +342,6 @@ for (const status of ['unavailable', 'notChecked'] as const) {
           ? {
               controlledTermConstraints: {
                 constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
-                actions: [],
               },
             }
           : {},
@@ -427,7 +425,6 @@ test('a known invalid controlled default is rejected by selection and blocks an 
             uri: 'https://data.bioontology.org/ontologies/DOID',
           },
         ],
-        actions: [],
       },
     },
     '?picker=stub',
@@ -490,9 +487,6 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
       ],
       branches: [],
       classes: [],
-      actions: [
-        { action: 'delete', termUri: 'urn:excluded', type: 'OntologyClass', source: 'DOID', sourceUri: 'urn:doid' },
-      ],
     });
     searchedWithin = true;
     // One term in all, so a page after the first holds nothing, as the server's would.
@@ -572,9 +566,6 @@ test('the real picker selects a default within the field vocabulary', { tag: NEE
           ontologyName: 'Disease Ontology',
           version: { id: 'another-release' },
         },
-      ],
-      actions: [
-        { action: 'delete', termUri: 'urn:excluded', sourceUri: 'urn:doid', source: 'DOID', type: 'OntologyClass' },
       ],
     },
   });

@@ -26,7 +26,6 @@ function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | un
   const grouped = (of: ControlledTermSet) =>
     JSON.stringify([
       [...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)),
-      of.actions,
       of.includeInactive === true,
       of.composed ?? null,
     ]);

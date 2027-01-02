@@ -12,8 +12,9 @@ export function childKeyError(value: string, t: Translate = english): string | n
   const key = value;
   if (isBlank(key)) return t('validation.key.required');
   if (['__proto__', 'prototype', 'constructor'].includes(key)) return t('validation.key.objectInternals');
-  // JSON Schema forbids periods in the keys of _ui.propertyLabels and _ui.propertyDescriptions.
+  // JSON Schema and MongoDB forbid periods and leading '$' in property keys.
   if (key.includes('.')) return t('validation.key.period');
+  if (key.startsWith('$')) return t('validation.key.leadingDollar');
   if (ReservedNames.isReservedName(key)) return t('validation.key.cedarMetadata');
   if ([...key].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127))
     return t('validation.key.controlCharacters');
@@ -59,7 +60,8 @@ export function freshChildKey(name: string, kind: KeyedChild['kind'], taken: (ke
   const candidate = trimInputPadding(name)
     .toLowerCase()
     .replace(/[.\t\n\r ]+/g, '_');
-  const base = candidate.startsWith('@') || controlCharacter(candidate) ? kind : candidate || kind;
+  const base =
+    candidate.startsWith('@') || candidate.startsWith('$') || controlCharacter(candidate) ? kind : candidate || kind;
   return suffixed(base, (key) => !taken(key) && !childKeyError(key));
 }
 

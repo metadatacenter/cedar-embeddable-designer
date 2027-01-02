@@ -111,8 +111,7 @@ function buildContainerArtifact(
         .withHidden(field.hidden ?? false)
         .withRequiredValue(field.status === 'required')
         .withRecommendedValue(field.status === 'recommended')
-        .withContinuePreviousLine(field.continuePreviousLine ?? false)
-        .withValueRecommendationEnabled(field.valueRecommendationEnabled ?? false);
+        .withContinuePreviousLine(field.continuePreviousLine ?? false);
     } else if (deployment instanceof ChildDeploymentInfoStaticBuilder) {
       deployment.withHidden(field.hidden ?? false);
     }

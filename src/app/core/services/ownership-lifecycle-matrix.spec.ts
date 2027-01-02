@@ -6,7 +6,6 @@ import type { Field } from '../models/types';
 
 const constraintSet = {
   constraints: [{ sourceType: 'ontology' as const, ontologyId: 'DOID', ontologyName: 'Disease' }],
-  actions: [],
 };
 function setup(kind: 'default' | 'constraints') {
   const service = TestBed.inject(TemplateService);

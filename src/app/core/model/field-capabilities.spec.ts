@@ -71,6 +71,8 @@ const UNADOPTED: Record<string, string> = {
   withSchemaVersion: 'The model schema version is preserved, not edited.',
   withStatus: 'Publication authoring is deferred.',
   withVersion: 'Field version authoring is deferred.',
+  withInstanceTypeSpecification: 'Field instance-type authoring is deferred.',
+  withInstanceTypeSpecifications: 'Field instance-type authoring is deferred.',
   withValueConstraintRef: 'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',
   withBoundValueConstraint:
     'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',

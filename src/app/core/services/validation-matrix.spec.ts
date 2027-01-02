@@ -92,7 +92,6 @@ function supplied(type: string, iri: string, depth: number) {
             constraints: [
               { sourceType: 'ontology' as const, sourceId: 'CL', ontologyId: 'CL', ontologyName: 'Cell Ontology' },
             ],
-            actions: [],
           },
         }
       : field(type),

@@ -23,7 +23,6 @@ test('Cancel stays below the results of the default-term dialog, and leaves with
           defaultValue: { kind: 'none' },
           controlledTermConstraints: {
             constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
-            actions: [],
           },
         },
       ],

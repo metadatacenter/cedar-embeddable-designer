@@ -28,6 +28,7 @@ import {
   ControlledTermField,
   ControlledTermFieldBuilder,
   Iri,
+  IdentifierPolicy,
   JsonNode,
   JsonSourcePolicy,
   Language,
@@ -59,6 +60,17 @@ import { applyArtifactMetadata, artifactMetadataOf, derivedDescription, derivedT
 import { buildControlledTermSet, readComposedRules } from './terminology';
 import { annotationError } from '../annotations';
 import { takeRefusedLanguage, withHeldLanguage } from './refused-rules';
+import { validStandaloneIri } from './iri-syntax';
+
+/** Whether a default value is a legacy prefixed name (such as `ex:default`) kept for authoring repair. */
+function isPrefixedIriDefault(value: FieldDefaultValue): boolean {
+  return (
+    value.kind === 'iri' &&
+    !/^https?:/i.test(value.iri) &&
+    IdentifierPolicy.isValid(value.iri) &&
+    !validStandaloneIri(value.iri)
+  );
+}
 
 const INTEGER_RANGES: Record<string, readonly [string, string]> = {
   'xsd:byte': ['-128', '127'],
@@ -281,7 +293,9 @@ function buildField(field: Field): TemplateField {
     }
   }
   const descriptor = descriptorOf(field.type);
-  const formatError = defaultFormatError(field, field.defaultValue, (key) => key);
+  const formatError = isPrefixedIriDefault(field.defaultValue)
+    ? null
+    : defaultFormatError(field, field.defaultValue, (key) => key);
   if (formatError) throw new LocalizedError(message(formatError));
   const builder = descriptor.build();
   let pattern: string | null = null;
@@ -474,9 +488,14 @@ export function defaultValueError(field: Field, value: FieldDefaultValue, t: Tra
 }
 
 /** The diagnostic stays structured until the presentation boundary renders it. */
-export function defaultValueFailure(field: Field, value: FieldDefaultValue): unknown | null {
+export function defaultValueFailure(
+  field: Field,
+  value: FieldDefaultValue,
+  options?: { allowPrefixed?: boolean },
+): unknown | null {
   try {
-    const formatError = defaultFormatError(field, value, (key) => key);
+    const formatError =
+      options?.allowPrefixed && isPrefixedIriDefault(value) ? null : defaultFormatError(field, value, (key) => key);
     if (formatError) return new LocalizedError(message(formatError));
     if (allowsOptions(field.type)) {
       const values = value.kind === 'literal' ? [value.value] : value.kind === 'literals' ? value.values : [];

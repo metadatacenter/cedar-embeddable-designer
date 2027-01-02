@@ -227,7 +227,6 @@ describe('what a template reads as', () => {
     expect(fields[1].textConstraints).toBeUndefined();
     for (const read of fields) {
       expect(read).not.toHaveProperty('width');
-      expect(read.valueRecommendationEnabled).toBe(false);
       expect(read.continuePreviousLine).toBe(false);
     }
   });

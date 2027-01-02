@@ -5,6 +5,7 @@ import { childLocks } from './child-locks';
 import { ChildNode, ContainerDraft, fieldView } from './container-draft';
 import { allowsOptions, contentKindOf, descriptorOf } from './cedar-template';
 import { isBlank } from './cedar-model/text-policy';
+import { validStandaloneIri } from './cedar-model/iri-syntax';
 
 /**
  * A setting CEDAR would store as it is, although nobody could answer the field or see what it shows.
@@ -28,10 +29,10 @@ type Finding = Pick<UnfinishedSetting, 'setting' | 'tab' | 'message' | 'severity
 
 /** An address a browser can load an image from. */
 function imageAddress(content: string): boolean {
-  if (/^data:image\//i.test(content)) return true;
+  if (/^data:image\//i.test(content)) return validStandaloneIri(content);
   try {
     const url = new URL(content);
-    return /^https?:$/.test(url.protocol) && /^https?:\/\/[^/\s]/i.test(content);
+    return /^https?:$/.test(url.protocol) && /^https?:\/\/[^/\s]/i.test(content) && validStandaloneIri(content);
   } catch {
     return false;
   }

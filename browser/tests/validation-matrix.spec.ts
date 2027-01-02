@@ -59,7 +59,6 @@ function source(type: string, depth: number, kind: 'template' | 'element' = 'tem
   if (type === 'controlledTerms')
     field.controlledTermConstraints = {
       constraints: [{ sourceType: 'ontology', ontologyId: 'CL', ontologyName: 'Cell Ontology' }],
-      actions: [],
     };
   parent.children = [fieldNode(field)];
   const artifact = templateToJson(buildContainer(root)) as Record<string, unknown>;

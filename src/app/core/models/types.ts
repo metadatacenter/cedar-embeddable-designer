@@ -100,15 +100,6 @@ export interface ClassConstraint extends ControlledTermCommon {
 /** A curated list of values, which CEDAR treats as its own kind of source. */
 export type ControlledTermConfig = OntologyConstraint | BranchConstraint | ClassConstraint;
 
-export interface ControlledTermAction {
-  action: string;
-  termUri: string;
-  sourceUri: string;
-  source: string;
-  type: 'OntologyClass' | 'Value';
-  to?: number;
-}
-
 /**
  * Composed coded rules on a field bound to a value constraint, in the model's wire shape
  * (`values` and optional `exclude`, each reference carrying its `resolved` snapshot).
@@ -120,7 +111,6 @@ export interface ComposedCodedRules {
 
 export interface ControlledTermSet {
   constraints: ControlledTermConfig[];
-  actions: ControlledTermAction[];
   /** Whether the set admits terms their source marks obsolete or retired. Absent means `false`. */
   includeInactive?: boolean;
   /** Composed rules carried by a bound controlled-term field (mutually exclusive with `constraints`). */
@@ -199,8 +189,6 @@ export interface Field {
   /** Model-written definition retained intact while published fields are read-only. */
   publishedDefinition?: string;
   artifact?: ArtifactMetadata;
-  /** Retained for legacy artifacts; value recommendation is retired. */
-  valueRecommendationEnabled?: boolean;
   deploymentName?: string;
   propertyIri?: string;
   /** Only an existing attribute group read with a property mapping can retain one. */

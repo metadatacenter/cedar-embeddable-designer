@@ -226,7 +226,7 @@ export class TypesPickerComponent {
         (this.container().metadata?.instanceType ? [this.container().metadata!.instanceType!] : []),
     ),
   ]);
-  readonly emptySelection: ControlledTermSet = { constraints: [], actions: [] };
+  readonly emptySelection: ControlledTermSet = { constraints: [] };
   readonly baseUrl = inject(TerminologyService).baseUrl;
   private readonly i18n = inject(CedLanguageService);
   /** The designer's language, which the term picker renders in. */

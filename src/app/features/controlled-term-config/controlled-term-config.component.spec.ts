@@ -13,9 +13,6 @@ describe('applying complete constraints', () => {
       { sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' },
       { sourceType: 'ontology', ontologyId: 'NCIT', ontologyName: 'Cancer' },
     ],
-    actions: [
-      { action: 'delete', termUri: 'urn:excluded', sourceUri: 'urn:source', source: 'DOID', type: 'OntologyClass' },
-    ],
   };
   let fixture: import('@angular/core/testing').ComponentFixture<ControlledTermConfigComponent>;
   let panel: ControlledTermConfigComponent;
@@ -44,7 +41,6 @@ describe('applying complete constraints', () => {
   it('validates the whole set and keeps a permitted default', async () => {
     await panel.applyPicked(new CustomEvent('constraintsSelected', { detail: set }));
     expect(allows.mock.calls[0][0]._valueConstraints.ontologies).toHaveLength(2);
-    expect(allows.mock.calls[0][0]._valueConstraints.actions).toEqual(set.actions);
     expect(service.fields()[0].defaultValue).toEqual(panel.field.defaultValue);
     expect(service.fields()[0].controlledTermConstraints).toEqual(set);
   });
@@ -175,7 +171,6 @@ describe('displaying composed controlled-term constraints', () => {
       defaultValue: { kind: 'none' },
       controlledTermConstraints: {
         constraints: [],
-        actions: [],
         composed: {
           values: [
             { type: 'ontology', sourceAcronym: 'GAZ', sourceSystem: 'bioportal-current', sourceName: 'Gazetteer' },
@@ -208,7 +203,6 @@ describe('displaying composed controlled-term constraints', () => {
       },
       controlledTermConstraints: {
         constraints: [],
-        actions: [],
         includeInactive: true,
         composed: {
           values: [

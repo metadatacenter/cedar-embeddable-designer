@@ -20,7 +20,6 @@ const placementKeys = [
   'maxItems',
   'propertyIri',
   'legacyGroupMapping',
-  'valueRecommendationEnabled',
 ] as const;
 type PlacementKey = (typeof placementKeys)[number];
 /** Whether a field property belongs to its placement in a parent rather than to its definition. */
@@ -35,10 +34,7 @@ export type Placement = Pick<Field, PlacementKey>;
  * order, property labels and property descriptions, and an element has no `_valueConstraints` — so
  * the model library's element deployment builder has none of those setters to call.
  */
-export type ElementPlacement = Omit<
-  Placement,
-  'continuePreviousLine' | 'valueRecommendationEnabled' | 'hidden' | 'status'
->;
+export type ElementPlacement = Omit<Placement, 'continuePreviousLine' | 'hidden' | 'status'>;
 export type FieldDefinition = Omit<Field, PlacementKey | 'id'>;
 export interface FieldNode {
   kind: 'field';

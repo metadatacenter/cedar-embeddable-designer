@@ -155,7 +155,6 @@ describe('field types', () => {
                   ontologyName: 'Human Disease Ontology',
                 },
               ],
-              actions: [],
             },
           }
         : {}),
@@ -422,7 +421,6 @@ describe('controlled-term constraints', () => {
                 sourceId: 'DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -451,7 +449,6 @@ describe('controlled-term constraints', () => {
                 searchDepth: 3,
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -477,7 +474,6 @@ describe('controlled-term constraints', () => {
                 branchRootName: 'disease',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -502,7 +498,6 @@ describe('controlled-term constraints', () => {
                 ontologyId: 'DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -536,7 +531,6 @@ describe('controlled-term constraints', () => {
                 ontologyName: 'Human Disease Ontology',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -569,7 +563,7 @@ describe('branch operators and inactive terms', () => {
 
   it('exports an implicit JSON system explicitly without modifying the original branch', () => {
     const { sourceSystem, ...implicit } = branch();
-    const state = terms({ constraints: [implicit], actions: [] });
+    const state = terms({ constraints: [implicit] });
     const model = buildTemplate(state);
     const original = templateToJson(model);
     const [fromJson, fromYaml] = reopened(state);
@@ -582,7 +576,7 @@ describe('branch operators and inactive terms', () => {
   it.each(['is-a', 'descendant-of', 'descendant-leaf'] as const)(
     'writes and reads back the %s operator',
     (operator) => {
-      const state = terms({ constraints: [branch(operator)], actions: [] });
+      const state = terms({ constraints: [branch(operator)] });
 
       expect((stored(state)['branches'] as Record<string, unknown>[])[0]['operator']).toBe(operator);
       for (const set of reopened(state)) {
@@ -608,7 +602,7 @@ describe('branch operators and inactive terms', () => {
     ],
   ])("writes a new branch's ontology as %s, and reads its name back", (_what, named, source, name) => {
     const added = { ...branch(), source: undefined, ...named };
-    const state = terms({ constraints: [added], actions: [] });
+    const state = terms({ constraints: [added] });
 
     expect((stored(state)['branches'] as Record<string, unknown>[])[0]).toMatchObject({ source, acronym: 'DOID' });
     for (const set of reopened(state)) {
@@ -619,7 +613,7 @@ describe('branch operators and inactive terms', () => {
   });
 
   it('writes a branch that states no operator without one, and reads it back without one', () => {
-    const state = terms({ constraints: [branch()], actions: [] });
+    const state = terms({ constraints: [branch()] });
 
     expect((stored(state)['branches'] as Record<string, unknown>[])[0]).not.toHaveProperty('operator');
     for (const set of reopened(state)) {
@@ -629,18 +623,17 @@ describe('branch operators and inactive terms', () => {
   });
 
   it('writes and reads back a set that admits inactive terms', () => {
-    const state = terms({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+    const state = terms({ constraints: [branch('descendant-of')], includeInactive: true });
 
     expect(stored(state)['includeInactive']).toBe(true);
     for (const set of reopened(state)) {
-      expect(set).toEqual({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+      expect(set).toEqual({ constraints: [branch('descendant-of')], includeInactive: true });
     }
   });
 
   it.each([undefined, false])('writes nothing for includeInactive %s, and reads it back absent', (includeInactive) => {
     const state = terms({
       constraints: [branch()],
-      actions: [],
       ...(includeInactive === undefined ? {} : { includeInactive }),
     });
 
@@ -856,7 +849,6 @@ describe('typed field defaults', () => {
         type === 'controlledTerms'
           ? {
               constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
-              actions: [],
             }
           : undefined,
     });
@@ -1138,17 +1130,6 @@ describe('complete controlled-term constraints', () => {
         type: i ? 'Value' : 'OntologyClass',
       })),
       valueSets: [],
-      actions: [
-        { action: 'delete', termUri: 'urn:term:0', sourceUri: 'urn:branch:0', source: 'B0', type: 'OntologyClass' },
-        {
-          action: 'move',
-          termUri: 'urn:term:1',
-          sourceUri: 'urn:branch:1',
-          source: 'B1',
-          type: 'OntologyClass',
-          to: 0,
-        },
-      ],
     };
     initial.properties.Terms._valueConstraints = constraints;
     const customUriSource = JSON.parse(JSON.stringify(initial));
@@ -1167,25 +1148,6 @@ describe('complete controlled-term constraints', () => {
       expect(
         (templateToJson(buildTemplate(again)) as unknown as typeof initial).properties.Terms._valueConstraints,
       ).toEqual(constraints);
-    }
-  });
-  it('retains unrelated actions after removing the last vocabulary entry', () => {
-    const actions = [
-      {
-        action: 'delete',
-        termUri: 'urn:term',
-        sourceUri: 'urn:source',
-        source: 'DOID',
-        type: 'OntologyClass' as const,
-      },
-    ];
-    const model = buildTemplate(
-      templateOf(field({ type: 'controlledTerms', controlledTermConstraints: { constraints: [], actions } })),
-    );
-    for (const source of [templateToJson(model), templateToYaml(model)]) {
-      const opened = toDesignerTemplate(readTemplate(source));
-      expect(opened.fields[0].type).toBe('controlledTerms');
-      expect(opened.fields[0].controlledTermConstraints).toEqual({ constraints: [], actions });
     }
   });
 });
@@ -1208,7 +1170,6 @@ describe('complete field specification transfer', () => {
             hidden: true,
             displayLabel: 'Display',
             displayDescription: 'Display help',
-            valueRecommendationEnabled: true,
           }),
         ),
       );

@@ -429,7 +429,7 @@ describe('the setting an edit reports under', () => {
     [{ propertyIri: 'https://example.org/p' }, 'propertyIri', 'Configuration'],
     [{ displayLabel: 'Shown' }, 'displayName', 'Configuration'],
     [{ displayDescription: 'Shown' }, 'display', 'Configuration'],
-    [{ controlledTermConstraints: { constraints: [], actions: [] } }, 'controlledTerms', 'Constraints'],
+    [{ controlledTermConstraints: { constraints: [] } }, 'controlledTerms', 'Constraints'],
     [{ annotations: [] }, 'annotations', 'Annotations'],
     [{ numeric: undefined }, 'numeric', 'Constraints'],
     [{ textConstraints: undefined }, 'textConstraints', 'Constraints'],

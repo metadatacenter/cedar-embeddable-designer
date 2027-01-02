@@ -6,7 +6,6 @@ import {
   CedarBuilders,
   CedarFieldType,
   SchemaJsonWriters,
-  ControlledTermActionBuilder,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermField,
@@ -73,18 +72,6 @@ export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTer
   // Composed rules live in `values` and `exclude` on the bound field; the grouped arrays stay empty.
   if (!set.composed) {
     for (const config of set.constraints) buildControlledTerm(builder, config);
-    for (const action of set.actions) {
-      (builder as ControlledTermFieldBuilder).addAction(
-        new ControlledTermActionBuilder()
-          .withAction(action.action)
-          .withTo(action.to ?? null)
-          .withTermUri(new Iri(action.termUri))
-          .withSourceUri(new Iri(action.sourceUri))
-          .withSource(action.source)
-          .withType(BioportalTermType.forJsonValue(action.type))
-          .build(),
-      );
-    }
   }
   // Only a set that admits inactive terms says so; the model library writes nothing for false.
   if (set.includeInactive === true) (builder as ControlledTermFieldBuilder).withIncludeInactive(true);
@@ -236,7 +223,6 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         : undefined;
     return {
       constraints: [],
-      actions: [],
       ...(c.includeInactive ? { includeInactive: true } : {}),
       composed: { values, ...(exclude ? { exclude } : {}) },
     };
@@ -281,14 +267,6 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         termType: t.type.getJsonValue() as 'OntologyClass' | 'Value',
       })),
     ],
-    actions: c.actions.map((a) => ({
-      action: a.action,
-      termUri: a.termUri.getValue() ?? '',
-      sourceUri: a.sourceUri.getValue() ?? '',
-      source: a.source,
-      type: a.type.getJsonValue() as 'OntologyClass' | 'Value',
-      ...(a.to === null ? {} : { to: a.to }),
-    })),
     ...(c.includeInactive ? { includeInactive: true } : {}),
   };
 }

@@ -70,7 +70,7 @@ async function applyNoConstraints(designer: Locator): Promise<void> {
     .evaluate((picker) =>
       picker.dispatchEvent(
         new CustomEvent('constraintsSelected', {
-          detail: { constraints: [], actions: [] },
+          detail: { constraints: [] },
           bubbles: true,
           composed: true,
         }),

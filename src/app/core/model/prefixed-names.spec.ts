@@ -48,15 +48,6 @@ const terms: Field = {
         termType: 'OntologyClass',
       },
     ],
-    actions: [
-      {
-        action: 'delete',
-        termUri: FULL + 'action',
-        sourceUri: 'https://example.org/DOID',
-        source: 'DOID',
-        type: 'OntologyClass',
-      },
-    ],
   },
 };
 

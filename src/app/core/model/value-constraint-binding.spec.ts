@@ -268,7 +268,6 @@ describe('a bound child field', () => {
                 uri: 'https://data.bioontology.org/ontologies/DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),

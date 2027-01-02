@@ -85,7 +85,7 @@ function projectIriRules(vc: ValueConstraint, referenced: readonly (object | str
   const rules = vc.rules;
   // Drafts cannot bind; identity reads pass no registry and leave referenced rules unprojected.
   if (!vc.isPublished() || (rulesReferences(rules).length > 0 && referenced === undefined)) {
-    return { constraints: [], actions: [], ...(rules.includeInactive ? { includeInactive: true } : {}) };
+    return { constraints: [], ...(rules.includeInactive ? { includeInactive: true } : {}) };
   }
   const byKey = new Map<string, ValueConstraint>();
   for (const item of referenced ?? []) {
@@ -139,7 +139,7 @@ export function readValueConstraint(
     finestGranularity: durRules?.finestGranularity ?? null,
     durationMin: durRules?.minValue ?? null,
     durationMax: durRules?.maxValue ?? null,
-    controlledTermSet: dt.isIri() ? projectIriRules(vc, referenced) : { constraints: [], actions: [] },
+    controlledTermSet: dt.isIri() ? projectIriRules(vc, referenced) : { constraints: [] },
     composed: rules.isComposed,
   };
 }

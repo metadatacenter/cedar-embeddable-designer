@@ -57,7 +57,6 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
       service.updateFieldSettings(editor.field()!.id, {
         controlledTermConstraints: {
           constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
-          actions: [],
         },
       });
     }
@@ -138,7 +137,6 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const id = editor.field()!.id;
   await service.terminologyEdits.changeConstraints(id, {
     constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' }],
-    actions: [],
   }).result;
   fixture.detectChanges();
   const control = fixture.debugElement.query(By.directive(FieldDefaultValueComponent))
@@ -159,7 +157,7 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const before = editor.currentArtifact;
   service.updateDefaultValue(id, { kind: 'iri', iri: 'urn:other', label: 'Other' });
   service.updateFieldName(id, 'Changed while locked');
-  await service.terminologyEdits.changeConstraints(id, { constraints: [], actions: [] }).result;
+  await service.terminologyEdits.changeConstraints(id, { constraints: [] }).result;
   expect(editor.currentArtifact).toEqual(before);
   if (restore) editor.readOnly = false;
   resolve(true);

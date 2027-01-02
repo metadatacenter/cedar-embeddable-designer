@@ -95,7 +95,7 @@ export class ControlledTermConfigComponent implements OnChanges {
   get field(): Field {
     return this.fieldSignal()!;
   }
-  pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
+  pickerConstraints: ControlledTermSet = { constraints: [] };
 
   get pickerTermTypes(): readonly ('ontology' | 'class' | 'branch')[] {
     return ['ontology', 'class', 'branch'];
@@ -208,9 +208,7 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   ngOnChanges(): void {
-    this.pickerConstraints = this.orderedConstraints(
-      this.field.controlledTermConstraints ?? { constraints: [], actions: [] },
-    );
+    this.pickerConstraints = this.orderedConstraints(this.field.controlledTermConstraints ?? { constraints: [] });
   }
 
   openPicker(): void {

@@ -235,6 +235,16 @@ export class ValidationCoordinator {
     );
     pendingValidation ||= !!report.pendingValidation;
     const unfinished = readOnly ? [] : this.unfinished(document, report.issues);
+    const supersededContent = new Set(
+      unfinished
+        .filter((issue) => issue.setting === 'content' && issue.severity === 'error')
+        .map((issue) => issue.nodeId),
+    );
+    const baseIssues = supersededContent.size
+      ? report.issues.filter(
+          (issue) => !(issue.source === 'model' && issue.setting === 'content' && supersededContent.has(issue.nodeId)),
+        )
+      : report.issues;
     const refused = unfinished.some((issue) => issue.severity === 'error');
     return {
       draftIssues,
@@ -245,7 +255,7 @@ export class ValidationCoordinator {
         valid: report.valid && !refused && !pendingValidation,
         canSave: !readOnly && report.canSave && !refused && !pendingValidation,
         ...(pendingValidation ? { pendingValidation: true } : {}),
-        issues: [...report.issues, ...unfinished].map((issue) => ({ ...issue, shown: this.shown(issue) })),
+        issues: [...baseIssues, ...unfinished].map((issue) => ({ ...issue, shown: this.shown(issue) })),
       },
     };
   }
@@ -265,7 +275,15 @@ export class ValidationCoordinator {
   private unfinished(document: ContainerDraft, issues: readonly CedValidationIssue[]): CedValidationIssue[] {
     const inherited = this.inherited();
     return unfinishedSettings(document, this.t, this.session.access.fieldDocument())
-      .filter(({ node, setting }) => !issues.some((issue) => issue.nodeId === node.id && issue.setting === setting))
+      .filter(
+        ({ node, setting, severity }) =>
+          !issues.some(
+            (issue) =>
+              issue.nodeId === node.id &&
+              issue.setting === setting &&
+              !(setting === 'content' && severity === 'error' && issue.source === 'model'),
+          ),
+      )
       .map(({ node, path, setting, tab, message, severity, mark }) => ({
         nodeId: node.id,
         path: [...path],

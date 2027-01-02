@@ -706,7 +706,7 @@ describe('ValueConstraintBindingComponent picker', () => {
       buttonNamed(fixture.nativeElement, 'Detach binding')!.click();
       fixture.detectChanges();
       expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
-      expect(service.fields()[0].controlledTermConstraints).toEqual({ constraints: [], actions: [] });
+      expect(service.fields()[0].controlledTermConstraints).toEqual({ constraints: [] });
 
       // Missing referenced constraint blocks binding with an error.
       service.valueConstraintSource.set({

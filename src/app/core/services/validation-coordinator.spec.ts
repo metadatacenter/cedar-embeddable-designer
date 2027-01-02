@@ -393,7 +393,6 @@ describe('validation efficiency and input isolation', () => {
           ontologyName: 'Human Disease Ontology',
         },
       ],
-      actions: [],
     };
     expect(await service.terminologyEdits.changeConstraints(id, constraints).result).toBe('applied');
     constraints.constraints[0].ontologyName = 'Mutated';

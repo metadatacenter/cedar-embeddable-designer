@@ -377,7 +377,7 @@ const pickConstraints = (page: Page, constraints: object[]) =>
     .locator('cedar-embeddable-term-picker')
     .evaluate(
       (picker, constraints) =>
-        picker.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints, actions: [] } })),
+        picker.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints } })),
       constraints,
     );
 

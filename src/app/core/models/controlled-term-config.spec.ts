@@ -69,10 +69,10 @@ describe('the constraint union', () => {
   });
 
   it('says whether a set admits inactive terms with a boolean, or not at all', () => {
-    const admitting: ControlledTermSet = { constraints: [], actions: [], includeInactive: true };
-    const silent: ControlledTermSet = { constraints: [], actions: [] };
+    const admitting: ControlledTermSet = { constraints: [], includeInactive: true };
+    const silent: ControlledTermSet = { constraints: [] };
     // @ts-expect-error includeInactive is a boolean, not its spelling
-    const spelled: ControlledTermSet = { constraints: [], actions: [], includeInactive: 'true' };
+    const spelled: ControlledTermSet = { constraints: [], includeInactive: 'true' };
 
     expect([admitting.includeInactive, silent.includeInactive, spelled.includeInactive]).toEqual([
       true,
@@ -167,10 +167,9 @@ describe('the constraint union', () => {
     // The set itself: the picker publishes whether it admits inactive terms beside the constraints.
     type PublishedSet = {
       constraints: PublishedConfig[];
-      actions: ControlledTermSet['actions'];
       includeInactive?: boolean;
     };
-    const ourSet: ControlledTermSet = { constraints: ours, actions: [], includeInactive: true };
+    const ourSet: ControlledTermSet = { constraints: ours, includeInactive: true };
     const setAsPublished: PublishedSet = ourSet;
     const setAsOurs: ControlledTermSet = setAsPublished;
     expect(setAsOurs.includeInactive).toBe(true);

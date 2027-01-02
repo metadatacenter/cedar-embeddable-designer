@@ -70,7 +70,6 @@ function withTypeEssentials(paletteType: string): Partial<Field> {
           ontologyName: 'Human Disease Ontology',
         },
       ],
-      actions: [],
     },
   };
 }
@@ -378,7 +377,6 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
             operator: 'descendant-of' as const,
           },
         ],
-        actions: [],
         includeInactive: true,
       },
     }),

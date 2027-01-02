@@ -212,7 +212,6 @@ describe('host finding locations', () => {
     ['/properties/Term/_valueConstraints/branches/0', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Term/_valueConstraints/classes', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Term/_valueConstraints/valueSets', 4, 'controlledTerms', 'Constraints'],
-    ['/properties/Term/_valueConstraints/actions', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Choice/_valueConstraints/literals/1', 3, 'option-1', 'Constraints'],
     ['/properties/Title/_valueConstraints/requiredValue', 1, 'layout', 'Configuration'],
     ['/properties/Title/_valueConstraints/recommendedValue', 1, 'layout', 'Configuration'],

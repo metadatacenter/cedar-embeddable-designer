@@ -265,7 +265,7 @@ describe('what an author sees of a constraint', () => {
       coarsestGranularity: null,
       durationMin: null,
       timezoneEnabled: null,
-      controlledTermSet: { constraints: [], actions: [] },
+      controlledTermSet: { constraints: [] },
     });
   });
 
@@ -273,10 +273,9 @@ describe('what an author sees of a constraint', () => {
     const rules = { datatype: 'iri', values: [neuron] };
     const draft = (extra: CedJsonObject) =>
       readValueConstraint({ ...published({ ...rules, ...extra }), 'bibo:status': 'bibo:draft' });
-    expect(draft({}).controlledTermSet).toEqual({ constraints: [], actions: [] });
+    expect(draft({}).controlledTermSet).toEqual({ constraints: [] });
     expect(draft({ includeInactive: true }).controlledTermSet).toEqual({
       constraints: [],
-      actions: [],
       includeInactive: true,
     });
   });

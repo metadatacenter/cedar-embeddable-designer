@@ -783,6 +783,7 @@
       "objectInternals": "Ez a kulcs az objektumok belső használatára van fenntartva.",
       "cedarMetadata": "Ez a kulcs a CEDAR-metaadatok számára van fenntartva.",
       "period": "A kulcs nem tartalmazhat pontot.",
+      "leadingDollar": "A kulcs nem kezdődhet $ jellel.",
       "controlCharacters": "A kulcs nem tartalmazhat vezérlőkaraktereket.",
       "duplicate": "Itt egy másik mező vagy elem már használja ezt a kulcsot.",
       "duplicateName": "„{{name}}” néven itt már van egy másik mező vagy elem. Adjon ennek másik nevet."

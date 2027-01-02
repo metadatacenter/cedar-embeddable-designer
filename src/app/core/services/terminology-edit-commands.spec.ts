@@ -21,7 +21,6 @@ it('owns constraint recovery without a view and commits the cleared default and 
   vi.spyOn(TestBed.inject(TerminologyService), 'allowsDefault').mockResolvedValue(false);
   const constraints: ControlledTermSet = {
     constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' }],
-    actions: [],
   };
   const edit = service.terminologyEdits.changeConstraints(1, constraints);
   constraints.constraints.length = 0;
@@ -61,14 +60,14 @@ it("checks no default again when Done lists the same constraints in the dialog's
       propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
-      controlledTermConstraints: { constraints: [ontology, branch], actions: [] },
+      controlledTermConstraints: { constraints: [ontology, branch] },
     },
   ]);
   const check = vi.spyOn(TestBed.inject(TerminologyService), 'allowsDefault').mockResolvedValue(true);
-  const reordered: ControlledTermSet = { constraints: [branch, ontology], actions: [] };
+  const reordered: ControlledTermSet = { constraints: [branch, ontology] };
   expect(await service.terminologyEdits.changeConstraints(1, reordered).result).toBe('applied');
   expect(check).not.toHaveBeenCalled();
-  const deeper: ControlledTermSet = { constraints: [{ ...branch, searchDepth: 2 }, ontology], actions: [] };
+  const deeper: ControlledTermSet = { constraints: [{ ...branch, searchDepth: 2 }, ontology] };
   expect(await service.terminologyEdits.changeConstraints(1, deeper).result).toBe('applied');
   expect(check).toHaveBeenCalledOnce();
 });
@@ -94,20 +93,20 @@ it('checks the default again when a branch operator or the inactive-term setting
       propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
-      controlledTermConstraints: { constraints: [branch], actions: [], includeInactive: true },
+      controlledTermConstraints: { constraints: [branch], includeInactive: true },
     },
   ]);
   const check = vi.spyOn(TestBed.inject(TerminologyService), 'allowsDefault').mockResolvedValue(true);
-  const same: ControlledTermSet = { constraints: [branch], actions: [], includeInactive: true };
+  const same: ControlledTermSet = { constraints: [branch], includeInactive: true };
   expect(await service.terminologyEdits.changeConstraints(1, same).result).toBe('applied');
   expect(check).not.toHaveBeenCalled();
   // Excluding inactive terms can exclude the default.
-  const active: ControlledTermSet = { constraints: [branch], actions: [] };
+  const active: ControlledTermSet = { constraints: [branch] };
   expect(await service.terminologyEdits.changeConstraints(1, active).result).toBe('applied');
   expect(check).toHaveBeenCalledTimes(1);
   expect(service.fields()[0].controlledTermConstraints).not.toHaveProperty('includeInactive');
   // Excluding the root can exclude the default too.
-  const narrower: ControlledTermSet = { constraints: [{ ...branch, operator: 'descendant-of' }], actions: [] };
+  const narrower: ControlledTermSet = { constraints: [{ ...branch, operator: 'descendant-of' }] };
   expect(await service.terminologyEdits.changeConstraints(1, narrower).result).toBe('applied');
   expect(check).toHaveBeenCalledTimes(2);
   expect(service.fields()[0].controlledTermConstraints?.constraints[0]).toMatchObject({ operator: 'descendant-of' });
@@ -118,7 +117,6 @@ it('accepts clearing the last term source as an unfinished draft and checks it a
   service.templateName.set('Study');
   const original: ControlledTermSet = {
     constraints: [{ sourceType: 'ontology', ontologyId: 'CL', ontologyName: 'Cell Ontology' }],
-    actions: [],
   };
   service.fields.set([
     {
@@ -134,7 +132,7 @@ it('accepts clearing the last term source as an unfinished draft and checks it a
     },
   ]);
   expect(service.validationReport().canSave).toBe(true);
-  expect(await service.terminologyEdits.changeConstraints(1, { constraints: [], actions: [] }).result).toBe('applied');
+  expect(await service.terminologyEdits.changeConstraints(1, { constraints: [] }).result).toBe('applied');
   expect(service.fields()[0].controlledTermConstraints?.constraints).toEqual([]);
   expect(service.validationReport().canSave).toBe(false);
   expect(service.validationReport().issues).toEqual([
