@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.16] - 2027-01-02
+
+Aligns with `cedar-model-typescript-library@1.0.43`.
+
+### Added
+
+- Authors can select published value constraints through a resource picker with category, rule-kind, and datatype filters.
+
+### Changed
+
+- A controlled-term field with no source of terms cannot be saved, since CEDAR no longer stores one. The designer says so once, in words, in place of the validator's own messages. A field's last source can still be removed while its author chooses another.
+- The bundle is about 22 KB smaller to download, so the designer opens sooner on a slow connection.
+- Several dialogs leave 8px on each side of a window at most 600px wide, in place of 16px.
+- Removes retired value-constraint actions and value-recommendation controls, rejects leading-`$` child keys, and refuses prefixed names typed in IRI inputs while still opening legacy artifacts with prefixed names or refused schema languages so authors can repair them.
+- Allows attribute-value fields to take any non-reserved key another child may use.
+
+### Fixed
+
+- The Preferences and Define Presets dialogs scroll whole in a window too short to keep their header and **Done** in view, such as one at 400% zoom.
+- The user menu opens within the designer where a narrow window wraps the header and closes on Escape.
+- The Annotations table's **Value type** column widens when a browser enlarges only the text, so its heading no longer runs over **Value**.
+- In Safari, a click on the last annotation's Remove button is no longer lost to the scrollbar when a narrow window makes the table scroll sideways.
+- Keeps keyboard focus inside filters, keeps value constraint choices visible, and improves search recovery in the value constraint picker.
+
 ## [1.0.15] - 2026-12-28
 
 Aligns with `cedar-model-typescript-library@1.0.42`.
