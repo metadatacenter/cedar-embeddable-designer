@@ -109,9 +109,13 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // (+1,975), 1,837 over its budget. With it the standalone bundle measures 2,163,439 raw bytes and the
 // host-font bundle 2,040,817. Both raw ceilings and Angular's budgets rise by 8,000 bytes. The gzip
 // ceilings stay.
+// 2027-01-01: the published constraint picker's searchable categories, rule kinds and numeric
+// datatypes, including the Workspace popovers and both languages, take the standalone application
+// from 2,253,663 to 2,274,666 bytes (+21,003). Both Angular initial budgets and the paired raw
+// ceilings rise by 24,000 bytes, leaving 4,334 bytes for the application. Gzip limits stay fixed.
 const LIMITS = {
-  [OUT]: { raw: 2_255_000, gzip: 532_000 },
-  [HOST_FONTS_OUT]: { raw: 2_133_000, gzip: 439_000 },
+  [OUT]: { raw: 2_279_000, gzip: 532_000 },
+  [HOST_FONTS_OUT]: { raw: 2_157_000, gzip: 439_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

@@ -801,7 +801,7 @@
     "optionRepeated": "„{{option}}” kétszer szerepel.",
     "unfinished": {
       "options": "Még nincs lehetősége. Adjon hozzá legalább egyet.",
-      "terms": "Nincs kiválasztva kifejezésforrás.",
+      "terms": "Nincs kiválasztva megkötés.",
       "image": "Nincs megadva a kép webcíme.",
       "video": "Nincs megadva a YouTube-videó azonosítója.",
       "address": "Ez nem webcím. A webcím így kezdődik: https://.",
@@ -917,6 +917,37 @@
   "valueConstraint": {
     "versionBadge": "Verzió: {{version}}"
   },
+  "constraintFilter": {
+    "category": "Kategória",
+    "rule": "Szabálytípus",
+    "datatype": "Adattípus",
+    "named": "{{name}}: {{choice}}",
+    "clear": "Szűrő törlése: {{name}}",
+    "clearAll": "Összes törlése",
+    "apply": "Alkalmaz",
+    "find": "Kategória keresése",
+    "noMatches": "Nincs megfelelő kategória.",
+    "empty": "Még nincsenek kategóriák.",
+    "failed": "Nem sikerült betölteni a kategóriákat. Új próbálkozáshoz nyissa meg újra a szűrőt.",
+    "any": "Ezek bármelyikében",
+    "all": "Ezek mindegyikében",
+    "options": {
+      "enumerated": "Felsorolt fogalmak",
+      "branch": "Ág",
+      "ontology": "Ontológia",
+      "reference": "Hivatkozott értékkorlát",
+      "intersection": "Metszet",
+      "date": "Dátum",
+      "dateTime": "Dátum és idő",
+      "decimal": "Tizedes tört",
+      "long": "Hosszú egész",
+      "int": "32 bites egész",
+      "short": "Rövid egész",
+      "byte": "Bájt",
+      "double": "Dupla pontosságú",
+      "float": "Lebegőpontos"
+    }
+  },
   "valueConstraintBinding": {
     "cardLabel": "Értékmegkötés",
     "datatypeFamily": "Értékmegkötés típusa",
@@ -949,9 +980,7 @@
     "close": "Bezárás",
     "pickerTitle": "Közzétett értékmegkötés kiválasztása",
     "searchLabel": "Közzétett értékmegkötések keresése",
-    "searchPlaceholder": "Értékmegkötések keresése név alapján",
     "loading": "Betöltés…",
-    "bind": "Kötés",
     "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
     "publishedOnlyHint": "Itt csak közzétett értékmegkötések jelennek meg. Kötéshez előbb tegye közzé a vázlatot a Munkaterületen.",
     "loadMore": "Továbbiak betöltése",

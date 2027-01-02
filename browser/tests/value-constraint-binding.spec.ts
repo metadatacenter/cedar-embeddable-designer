@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
-import { openDesigner, openSettings, currentTemplate, child } from './support';
+import { expectAccessible } from './accessibility-gate';
+import { openDesigner, openSettings, currentTemplate, child, tabKey } from './support';
 import { buildTemplate, templateToJson } from '../../src/app/core/model/cedar-template';
+import type { CedConstraintSearchFilters } from '../../src/app/ced-public-api';
 import type { Field } from '../../src/app/core/models/types';
 
 /**
@@ -24,6 +26,7 @@ const composedConstraints = [
     n: 7,
     name: 'Vascular subset',
     datatype: 'iri',
+    ruleKinds: ['branch'],
     rules: {
       includeInactive: true,
       values: [
@@ -61,42 +64,73 @@ const field = (overrides: Partial<Field>): Field =>
     ...overrides,
   }) as Field;
 
-/**
- * Give the designer `fields` and a host source over `constraints` that pages two results at a time
- * and ignores the datatypes it is asked for, so the designer's own filter is what hides the rest.
- */
+type SearchCall = CedConstraintSearchFilters & { query: string; cursor?: string };
+
+/** Page two results at a time. Legacy sources ignore datatypes so the picker must still check them.
+ * Filter-aware sources apply all criteria before paging, like the Designer host. */
 async function withSource(
   page: Page,
   fields: Field[],
   sourceConstraints: readonly {
     n: number;
     name: string;
+    description?: string;
     datatype: string | null;
     rules: Record<string, unknown>;
+    categories?: string[];
+    ruleKinds?: string[];
   }[] = constraints,
+  filters = false,
 ): Promise<void> {
   const doc = templateToJson(
     buildTemplate({ name: 'Bindings', description: '', identifier: 'urn:bindings', version: '0.0.1', fields }),
   );
   await page.evaluate(
-    ({ doc, constraints, VC }) => {
+    ({ doc, constraints, VC, filters }) => {
       const id = (n: number) => `${VC}${n}0000000-0000-4000-8000-000000000000`;
-      const calls: { query: string; cursor?: string; datatypes?: readonly string[] }[] = [];
+      const calls: SearchCall[] = [];
       (window as unknown as { __vcCalls: typeof calls }).__vcCalls = calls;
       const host = document.querySelector('cedar-embeddable-designer') as unknown as Record<string, unknown>;
       host['valueConstraintSource'] = {
-        search: async (query: string, options: { cursor?: string; datatypes?: readonly string[] }) => {
-          calls.push({ query, cursor: options.cursor, datatypes: options.datatypes });
-          const matching = constraints.filter((c) => c.name.toLowerCase().includes(query.toLowerCase()));
+        ...(filters
+          ? {
+              categoryTree: async () => [
+                {
+                  id: 'lab',
+                  name: 'Laboratory science',
+                  children: [
+                    { id: 'samples', name: 'Biospecimens' },
+                    { id: 'culture', name: 'Culture' },
+                  ],
+                },
+                { id: 'other', name: 'Other' },
+              ],
+              ruleKinds: ['enumerated', 'branch', 'ontology', 'reference', 'intersection'],
+            }
+          : {}),
+        search: async (query: string, options: Omit<SearchCall, 'query'>) => {
+          const { cursor, datatypes, category, ruleKinds } = options;
+          calls.push({ query, cursor, datatypes, category, ruleKinds });
+          const matching = constraints.filter((c) => {
+            if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
+            if (!filters) return true;
+            if (ruleKinds && !ruleKinds.some((rule) => c.ruleKinds?.includes(rule))) return false;
+            if (datatypes && !datatypes.includes(c.datatype ?? '')) return false;
+            if (!category) return true;
+            const belongs = (id: string) => !!c.categories?.includes(id);
+            return category.match === 'all' ? category.ids.every(belongs) : category.ids.some(belongs);
+          });
           const offset = Number(options.cursor ?? 0);
           const page = matching.slice(offset, offset + 2);
           return {
             results: page.map((c) => ({
               id: id(c.n),
               name: c.name,
+              description: c.description,
               version: '1.0.0',
               status: 'bibo:published',
               datatype: c.datatype,
+              ruleKinds: c.ruleKinds,
             })),
             ...(offset + 2 < matching.length ? { nextCursor: String(offset + 2) } : {}),
           };
@@ -117,16 +151,11 @@ async function withSource(
       };
       host['template'] = doc;
     },
-    { doc, constraints: sourceConstraints, VC },
+    { doc, constraints: sourceConstraints, VC, filters },
   );
 }
 
-const calls = (page: Page) =>
-  page.evaluate(
-    () =>
-      (window as unknown as { __vcCalls: { query: string; cursor?: string; datatypes?: readonly string[] }[] })
-        .__vcCalls,
-  );
+const calls = (page: Page) => page.evaluate(() => (window as unknown as { __vcCalls: SearchCall[] }).__vcCalls);
 
 test('an unbound field offers no published value constraint when the host provides no source', async ({ page }) => {
   const designer = await openDesigner(page);
@@ -146,8 +175,17 @@ test('an unbound text field binds to a published value constraint chosen in the 
   const search = dialog.getByRole('searchbox', { name: 'Search published value constraints' });
   await expect(search).toBeFocused();
   const names = dialog.locator('.vc-candidate-meta strong');
+  await expect(dialog.locator('app-constraint-filter')).toHaveCount(0);
   await expect(names).toHaveText(['Specimen code', 'Specimen label']);
   expect((await calls(page))[0]).toMatchObject({ query: '', datatypes: ['xsd:string'] });
+
+  const done = dialog.getByRole('button', { name: 'Done' });
+  await expect(dialog.getByRole('button', { name: 'Bind', exact: true })).toHaveCount(0);
+  await expect(done).toBeDisabled();
+  const label = dialog.getByRole('row', { name: 'Select Specimen label' });
+  await label.click();
+  await expect(label).toHaveAttribute('aria-selected', 'true');
+  await expect(done).toBeEnabled();
 
   // The next pages hold only constraints a text field cannot bind, and one stating no datatype.
   await dialog.getByRole('button', { name: 'Load more' }).click();
@@ -156,12 +194,16 @@ test('an unbound text field binds to a published value constraint chosen in the 
   await expect(names).toHaveText(['Specimen code', 'Specimen label', 'Specimen legacy']);
   await expect(dialog.getByRole('button', { name: 'Load more' })).toHaveCount(0);
 
+  await expect(label).toHaveAttribute('aria-selected', 'true');
   await search.pressSequentially('code');
+  await expect(done).toBeDisabled();
   await expect(names).toHaveText(['Specimen code']);
   expect((await calls(page)).at(-1)).toMatchObject({ query: 'code', datatypes: ['xsd:string'] });
   await expect(dialog.locator('.vc-candidate-row .vc-badge')).toHaveText(['Version 1.0.0', 'Text']);
 
-  await dialog.getByRole('button', { name: 'Bind' }).click();
+  await dialog.getByRole('row', { name: 'Select Specimen code' }).click();
+  await expect(panel.locator('.vc-identity')).toHaveCount(0);
+  await done.click();
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
   const card = panel.locator('.vc-identity');
   await expect(card.locator('.vc-identity-name')).toHaveText('Specimen code');
@@ -183,17 +225,130 @@ test('an unbound text field binds to a published value constraint chosen in the 
   await expect(reopened.getByRole('button', { name: 'Use published value constraint…' })).toHaveCount(0);
 });
 
+for (const width of [1280, 375]) {
+  test(`at ${width}: the published constraint grid keeps metadata and its actions accessible`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const designer = await openDesigner(page, '?picker=stub');
+    const name = 'Vascular subset';
+    const description = 'Terms for describing capillary malformations.';
+    await withSource(
+      page,
+      [field({ type: 'controlledTerms', name: 'Diagnosis' })],
+      [
+        { ...composedConstraints[0], name, description },
+        {
+          ...composedConstraints[0],
+          n: 8,
+          name: 'Constraint'.repeat(8),
+          ruleKinds: ['enumerated', 'reference', 'intersection'],
+        },
+      ],
+    );
+    const panel = await openSettings(designer.locator('app-field-card').first());
+    const trigger = panel.getByRole('button', { name: 'Use published value constraint…' });
+    const defaultValue = panel.getByRole('group', { name: 'Default value', exact: true });
+    await expect(defaultValue).toBeVisible();
+    const box = (await defaultValue.boundingBox())!;
+    const button = (await trigger.boundingBox())!;
+    expect(button.y).toBeGreaterThanOrEqual(box.y + box.height);
+    expect(Math.abs(button.x + button.width - (box.x + box.width))).toBeLessThan(1);
+    await panel.getByRole('button', { name: 'Select controlled-term constraints' }).focus();
+    await page.keyboard.press(tabKey(page));
+    await expect(trigger).toBeFocused();
+    await page.keyboard.press('Enter');
+    const dialog = panel.getByRole('dialog', { name: 'Choose a published value constraint' });
+    const search = dialog.getByRole('searchbox', { name: 'Search published value constraints' });
+    await expect(search).toBeFocused();
+    await expect(search).toHaveAttribute('placeholder', 'Search by name');
+    const table = dialog.getByRole('grid', { name: 'Search results' });
+    const row = table.getByRole('row').filter({ hasText: name });
+    await expect(row.getByText(description)).toBeVisible();
+    await expect(table.locator('.type-cell')).toHaveText([
+      'Branch',
+      'Listed terms, Referenced value constraint, Intersection',
+    ]);
+    await expect(row.locator('.version-cell')).toContainText('1.0.0');
+    const cancel = dialog.getByRole('button', { name: 'Cancel' });
+    const done = dialog.getByRole('button', { name: 'Done' });
+    await expect(cancel).toBeInViewport();
+    await expect(done).toBeInViewport();
+    await expect(done).toBeDisabled();
+    await row.getByText(description).click();
+    await expect(row).toHaveAttribute('aria-selected', 'true');
+    await expect(row.locator('[key="check"]')).toBeVisible();
+    await expect(done).toBeEnabled();
+    if (width > 600) {
+      for (const heading of ['Name', 'Version', 'Rule kind'])
+        await expect(table.getByRole('columnheader', { name: heading, exact: true })).toBeVisible();
+    }
+    for (const region of [dialog, dialog.locator('.table-scroll')])
+      expect(await region.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expectAccessible(page, 'published value constraints');
+    await search.fill('no match');
+    await expect(done).toBeDisabled();
+    await expect(table.getByRole('status')).toHaveText('No compatible published value constraints found.');
+    await dialog.getByRole('button', { name: 'Close' }).click();
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test('the grid stages one choice and Cancel discards it without touching the field', async ({ page }) => {
+  const designer = await openDesigner(page);
+  await withSource(page, [field({})]);
+  const panel = await openSettings(designer.locator('app-field-card').first());
+  const before = await currentTemplate(page);
+  const trigger = panel.getByRole('button', { name: 'Use published value constraint…' });
+  await trigger.click();
+  const dialog = panel.getByRole('dialog', { name: 'Choose a published value constraint' });
+  const rows = dialog.getByRole('row', { name: /^Select / });
+  const done = dialog.getByRole('button', { name: 'Done' });
+  await expect(rows).toHaveCount(2);
+  await page.keyboard.press(tabKey(page));
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowDown');
+  await expect(rows.last()).toBeFocused();
+  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Space');
+  await expect(rows.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(rows.first()).toHaveAttribute('aria-selected', 'false');
+  await expect(done).toBeEnabled();
+  expect(await currentTemplate(page)).toEqual(before);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(trigger).toBeFocused();
+  expect(await currentTemplate(page)).toEqual(before);
+  await trigger.click();
+  await expect(rows).toHaveCount(2);
+  await expect(done).toBeDisabled();
+  await rows.first().click();
+  await rows.last().click();
+  await expect(dialog.getByRole('row', { selected: true })).toHaveCount(1);
+  await done.click();
+  await expect(panel.locator('.vc-identity-name')).toHaveText('Specimen label');
+});
+
 test('a default the chosen constraint refuses is cleared only when the author says so', async ({ page }) => {
   const designer = await openDesigner(page);
   await withSource(page, [field({ defaultValue: { kind: 'literal', value: 'SP' } })]);
   const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
   await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
   const dialog = panel.locator('dialog.vc-bind-picker-dialog[open]');
-  await dialog.locator('.vc-candidate-row', { hasText: 'Specimen code' }).getByRole('button', { name: 'Bind' }).click();
+  const code = dialog.getByRole('row', { name: 'Select Specimen code' });
+  const done = dialog.getByRole('button', { name: 'Done' });
+  await code.click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await done.click();
   await expect(dialog.getByRole('alert')).toContainText(
     "The field's current default value is not valid under Specimen code.",
   );
   await expect(panel.locator('.vc-identity')).toHaveCount(0);
+  await expect(done).toBeDisabled();
+  await dialog.getByRole('row', { name: 'Select Specimen label' }).click();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(done).toBeEnabled();
+  await code.click();
+  await done.click();
   await dialog.getByRole('button', { name: 'Clear default and bind' }).click();
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
   await expect(panel.locator('.vc-identity .vc-identity-name')).toHaveText('Specimen code');
@@ -202,7 +357,7 @@ test('a default the chosen constraint refuses is cleared only when the author sa
   expect((stored['_valueConstraints'] as Record<string, unknown>)['defaultValue']).toBeUndefined();
 });
 
-test('a date field is offered date and date-time constraints only, and Escape closes the picker', async ({ page }) => {
+test('a date field filters by Date and Date Time, and Escape closes the picker', async ({ page }) => {
   const designer = await openDesigner(page);
   await withSource(page, [
     field({
@@ -221,8 +376,37 @@ test('a date field is offered date and date-time constraints only, and Escape cl
   await expect(dialog.getByRole('button', { name: 'Load more' })).toHaveCount(0);
   await expect(dialog.locator('.vc-candidate-meta strong')).toHaveText(['Collection date', 'Collection moment']);
   expect((await calls(page)).at(-1)).toMatchObject({ datatypes: ['xsd:date', 'xsd:dateTime'] });
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  const types = dialog.locator('.type-cell');
+  await expect(dialog.getByRole('columnheader', { name: 'Datatype', exact: true })).toBeVisible();
+  await expect(types).toHaveText(['Date', 'Date Time']);
+  await expect(button('Rule kind')).toHaveCount(0);
+  await button('Datatype').click();
+  const options = dialog.getByRole('dialog', { name: 'Datatype' });
+  await expect(options.getByRole('checkbox')).toHaveCount(2);
+  const date = options.getByRole('checkbox', { name: 'Date', exact: true });
+  const dateTime = options.getByRole('checkbox', { name: 'Date Time', exact: true });
+  await expect(date).toBeFocused();
+  await dateTime.check();
+  await button('Apply').click();
+  await expect(button('Datatype: Date Time')).toBeVisible();
+  await expect(types).toHaveText(['Date Time']);
+  expect((await calls(page)).at(-1)).toMatchObject({ query: 'collection', datatypes: ['xsd:dateTime'] });
+  await button('Datatype: Date Time').click();
+  await dateTime.uncheck();
+  await date.check();
+  await button('Apply').click();
+  await expect(button('Datatype: Date')).toBeVisible();
+  await expect(types).toHaveText(['Date']);
+  expect((await calls(page)).at(-1)?.datatypes).toEqual(['xsd:date']);
+  await button('Clear Datatype filter').click();
+  await expect(types).toHaveText(['Date', 'Date Time']);
+  expect((await calls(page)).at(-1)?.datatypes).toEqual(['xsd:date', 'xsd:dateTime']);
 
+  const before = await currentTemplate(page);
+  await dialog.getByRole('row', { name: 'Select Collection date' }).click();
   await page.keyboard.press('Escape');
+  expect(await currentTemplate(page)).toEqual(before);
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
@@ -236,7 +420,8 @@ test('a controlled-term field binds a composed value constraint, displays its ru
   await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
   const dialog = panel.locator('dialog.vc-bind-picker-dialog[open]');
   await expect(dialog.locator('.vc-candidate-meta strong')).toHaveText(['Vascular subset']);
-  await dialog.getByRole('button', { name: 'Bind' }).click();
+  await dialog.getByRole('row', { name: 'Select Vascular subset' }).click();
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
 
   await expect(panel.locator('.vc-identity-name')).toHaveText('Vascular subset');
@@ -259,4 +444,136 @@ test('a controlled-term field binds a composed value constraint, displays its ru
   }, saved);
   const reopened = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
   await expect(reopened.locator('.composed-rules')).toContainText('Term: Nevus simplex (ISSVA)');
+});
+
+for (const width of [1280, 375]) {
+  test(`at ${width}: filter controlled terms by category and rule, page, clear, and confirm`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const designer = await openDesigner(page, '?picker=stub');
+    const rows = ['Other', 'Site', 'Blood', 'Cells', 'Tissue'].map((name, index) => ({
+      ...composedConstraints[0],
+      n: index + 1,
+      name,
+      categories: index === 0 ? ['other'] : index === 1 ? ['samples'] : ['samples', 'culture'],
+      ruleKinds: index === 1 ? ['ontology'] : ['branch'],
+    }));
+    await withSource(page, [field({ type: 'controlledTerms' })], rows, true);
+    const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+    await panel.getByRole('button', { name: /Use published value/ }).click();
+    const dialog = panel.getByRole('dialog', { name: 'Choose a published value constraint' });
+    const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+    const category = dialog.getByRole('dialog', { name: 'Category', exact: true });
+    const search = dialog.getByRole('searchbox');
+    const names = dialog.locator('.vc-candidate-meta strong');
+    await expect(names).toHaveText(['Other', 'Site']);
+    await expect(dialog.locator('.type-cell')).toHaveText(['Branch', 'Ontology']);
+    await expect(button('Datatype')).toHaveCount(0);
+    const top = (await search.boundingBox())!;
+    const pill = (await dialog.locator('app-constraint-filter[kind=category] .chip').boundingBox())!;
+    const primaryColor = await button('Cancel').evaluate((el) => getComputedStyle(el).color);
+    expect(pill.y).toBeGreaterThan(top.y + top.height);
+    expect(pill.x).toBeCloseTo(top.x, 0);
+    await dialog.getByRole('row', { name: 'Select Other' }).click();
+    await button('Category').click();
+    const find = category.getByRole('textbox', { name: 'Find a category' });
+    await expect(find).toBeFocused();
+    await find.fill('missing');
+    await expect(category.getByRole('status')).toHaveText('No matching categories.');
+    await find.fill('bio');
+    await category.getByRole('checkbox', { name: 'Biospecimens' }).check();
+    await page.keyboard.press('Escape');
+    await expect(category).toBeHidden();
+    await expect(dialog).toBeVisible();
+    await expect(button('Done')).toBeEnabled();
+    await button('Category').click();
+    await button('Expand Laboratory science').click();
+    const bio = category.getByRole('checkbox', { name: 'Biospecimens' });
+    await expect(bio).not.toBeChecked();
+    await bio.check();
+    await category.getByRole('checkbox', { name: 'Culture' }).check();
+    await category.getByRole('radio', { name: 'In all of these' }).check();
+    await page.mouse.move(0, 0);
+    await expect(button('Apply')).toHaveCSS('background-color', primaryColor);
+    await expectAccessible(page, 'category filter');
+    expect(await calls(page)).toHaveLength(1);
+    await button('Apply').click();
+    await expect(button('Done')).toBeDisabled();
+    await expect(button('Category: Biospecimens and Culture')).toBeVisible();
+    await expect(names).toHaveText(['Blood', 'Cells']);
+    await button('Rule kind').click();
+    const rules = dialog.getByRole('dialog', { name: 'Rule kind' });
+    await rules.getByRole('checkbox', { name: 'Branch' }).check();
+    await button('Apply').click();
+    await expect(button('Rule kind: Branch')).toBeVisible();
+    await button('Load more').click();
+    await expect(names).toHaveText(['Blood', 'Cells', 'Tissue']);
+    expect((await calls(page)).at(-1)).toMatchObject({
+      cursor: '2',
+      category: { ids: ['samples', 'culture'], match: 'all' },
+      ruleKinds: ['branch'],
+      datatypes: ['iri'],
+    });
+    await button('Rule kind: Branch').click();
+    await button('Clear all').click();
+    await rules.getByRole('button', { name: 'Cancel' }).click();
+    await expect(button('Rule kind: Branch')).toBeFocused();
+    await search.fill('tissue');
+    await expect(names).toHaveText(['Tissue']);
+    await button('Clear Category filter').click();
+    await expect(button('Category')).toBeVisible();
+    const last = (await calls(page)).at(-1)!;
+    expect(last).toMatchObject({ query: 'tissue', ruleKinds: ['branch'] });
+    expect(last.category).toBeUndefined();
+    expect(last.cursor).toBeUndefined();
+    await button('Clear Rule kind filter').click();
+    await expect(button('Rule kind')).toBeFocused();
+    await expect(names).toHaveText(['Tissue']);
+    await dialog.getByRole('row', { name: 'Select Tissue' }).click();
+    await expect(button('Done')).toHaveCSS('background-color', primaryColor);
+    await button('Done').click();
+    await expect(panel.locator('.vc-identity')).toBeVisible();
+  });
+}
+
+test('filter numeric constraints by multiple datatypes and restore all compatible options', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 620 });
+  const designer = await openDesigner(page);
+  const numeric = { type: 'xsd:decimal', min: null, max: null, decimalPlaces: null, unit: null } as const;
+  await withSource(
+    page,
+    [field({ type: 'number', numeric })],
+    ['long', 'decimal', 'int'].map((type, i) => ({
+      n: i + 1,
+      name: type,
+      datatype: 'xsd:' + type,
+      rules: {},
+      categories: ['samples'],
+    })),
+    true,
+  );
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.getByRole('dialog', { name: 'Choose a published value constraint' });
+  const button = (name: string) => dialog.getByRole('button', { name, exact: true });
+  await expect(button('Rule kind')).toHaveCount(0);
+  await expect(dialog.getByRole('columnheader', { name: 'Datatype', exact: true })).toBeVisible();
+  await button('Datatype').focus();
+  await page.keyboard.press('Enter');
+  const options = dialog.getByRole('dialog', { name: 'Datatype' });
+  await expect(options.getByRole('checkbox')).toHaveCount(7);
+  await expect(options.getByRole('checkbox', { name: 'Decimal' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await options.getByRole('checkbox', { name: 'Int', exact: true }).check();
+  await expect(button('Apply')).toBeInViewport();
+  await expectAccessible(page, 'numeric datatype filter');
+  await button('Apply').click();
+  await expect(button('Datatype: Decimal, Int')).toBeVisible();
+  await expect(dialog.locator('.vc-candidate-meta strong')).toHaveText(['decimal', 'int']);
+  await expect(dialog.locator('.type-cell')).toHaveText(['Decimal', 'Int']);
+  expect((await calls(page)).at(-1)?.datatypes).toEqual(['xsd:decimal', 'xsd:int']);
+  await button('Clear Datatype filter').click();
+  await expect(dialog.locator('.vc-candidate-meta strong')).toHaveText(['long', 'decimal']);
+  await expect(dialog.locator('.type-cell')).toHaveText(['Long', 'Decimal']);
+  expect((await calls(page)).at(-1)?.datatypes).toEqual((await calls(page))[0].datatypes);
+  await expect(button('Done')).toBeDisabled();
 });

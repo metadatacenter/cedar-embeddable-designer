@@ -123,7 +123,7 @@ describe('content', () => {
 });
 
 describe('a controlled-terms field', () => {
-  const MISSING = ['controlledTerms', 'error', 'No source of terms has been chosen.'];
+  const MISSING = ['controlledTerms', 'error', 'No constraint has been chosen.'];
   const DOID = {
     constraints: [{ sourceType: 'ontology' as const, ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
     actions: [],

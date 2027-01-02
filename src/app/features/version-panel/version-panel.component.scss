@@ -23,7 +23,6 @@
 }
 // The delete confirmation's dialog, for the replacement that discards a copy's changes.
 .version-dialog {
-  @include dialog-style.surface;
   max-width: calc(100vw - var(--cedar-space-6));
   text-align: left;
   white-space: normal;
@@ -37,11 +36,5 @@
   }
   form {
     @include dialog-style.actions;
-  }
-  button {
-    @include dialog-style.button;
-  }
-  .primary {
-    @include dialog-style.primary;
   }
 }

@@ -152,13 +152,13 @@ export class FieldSettingsComponent implements OnChanges {
   get definitionLocked(): boolean {
     return this.service.definitionLocked(this.field.id);
   }
-  /** A bound field shows its value constraint; an editable bindable field offers one when the host can search. */
-  get showValueConstraintBinding(): boolean {
+  /** Only the unbound field offers the picker below its default. The bound identity stays above the rules. */
+  get offerValueConstraintBinding(): boolean {
     return (
-      Boolean(this.field.valueConstraintBinding) ||
-      (!this.definitionLocked &&
-        Boolean(this.service.valueConstraintSource()) &&
-        compatibleDatatypesForFieldType(this.field.type).length > 0)
+      !this.field.valueConstraintBinding &&
+      !this.definitionLocked &&
+      Boolean(this.service.valueConstraintSource()) &&
+      compatibleDatatypesForFieldType(this.field.type).length > 0
     );
   }
   /** Whether its placement in the parent is locked: it is inside a published element. */

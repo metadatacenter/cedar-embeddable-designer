@@ -1,7 +1,5 @@
-@use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
-@use '../../shared/dialog-style';
 
 :host {
   display: block;
@@ -153,7 +151,7 @@
   margin: var(--cedar-space-3) 0 var(--cedar-space-2);
 }
 
-.vc-badge {
+.vc-family-current .vc-badge {
   display: inline-block;
   @include spacing.apply(padding, compact-cell);
   border-radius: var(--cedar-radius);
@@ -220,28 +218,96 @@
 }
 
 .vc-binding-dialog {
-  @include dialog-style.surface;
-  width: min(544px, calc(100vw - var(--cedar-space-6)));
   text-align: left;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.vc-dialog-header {
+.vc-bind-picker-dialog[open] {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  .search {
+    margin-top: 0;
+  }
+  > :not(.table-scroll) {
+    flex: none;
+  }
+}
+.filters:not(:empty) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cedar-space-3);
   margin-bottom: var(--cedar-space-3);
-  h2 {
-    margin: 0;
-    font-size: var(--cedar-font-size);
-    line-height: var(--cedar-control-line-height-default);
+}
+.table-scroll {
+  overflow: auto;
+  @media (max-height: 500px) {
+    flex: none;
+  }
+  max-height: min(420px, 50dvh);
+}
+th:nth-child(2) {
+  width: 100%;
+}
+.vc-candidate-meta app-icon {
+  margin-inline-start: var(--cedar-space-1);
+}
+.vc-candidate-meta .vc-identity-description {
+  color: var(--cedar-text-muted);
+}
+.version-cell {
+  white-space: nowrap;
+}
+@media (min-width: 601px) {
+  .type-cell .vc-badge {
+    display: block;
+    width: max-content;
+    max-width: min(26vw, 260px);
+    white-space: normal;
+  }
+}
+.version-prefix {
+  display: none;
+}
+.vc-load-more {
+  display: block;
+  margin: var(--cedar-space-3) auto 0;
+}
+.vc-default-warning button {
+  white-space: normal;
+}
+
+// Stack metadata beneath the name on small screens.
+@media (max-width: 600px) {
+  .vc-bind-picker-dialog {
+    padding: var(--cedar-space-3);
+  }
+  thead {
+    @include patterns.visually-hidden;
+  }
+  tr.vc-candidate-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cedar-space-1);
+    padding: var(--cedar-space-2) var(--cedar-space-1);
+    border-bottom: 1px solid var(--cedar-border-rule);
+  }
+  .vc-candidate-row td {
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .icon-cell {
+    display: none;
+  }
+  .version-prefix {
+    display: inline;
   }
 }
 
-// The shared header carries its own inset and rule, so the body below it takes the dialog's inset.
-.vc-bind-picker-dialog {
-  padding: 0;
+.vc-version-picker-dialog {
+  width: min(544px, calc(100vw - var(--cedar-space-6)));
 }
 
 .vc-dialog-body {
@@ -249,12 +315,6 @@
   flex-direction: column;
   gap: var(--cedar-space-2);
   padding: var(--cedar-space-3);
-}
-
-.vc-search {
-  width: 100%;
-  box-sizing: border-box;
-  @include authoring.compact-control;
 }
 
 .vc-candidate-list {
@@ -265,7 +325,7 @@
   overflow: auto;
 }
 
-.vc-candidate-row {
+.vc-candidate-list .vc-candidate-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -280,24 +340,10 @@
   white-space: nowrap;
 }
 
-.vc-candidate-meta {
+.vc-candidate-list .vc-candidate-meta {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   gap: var(--cedar-space-1);
   min-width: 0;
-}
-
-.vc-candidate-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--cedar-space-1);
-}
-
-.vc-candidate-badges:empty {
-  display: none;
-}
-
-.vc-load-more {
-  align-self: center;
 }

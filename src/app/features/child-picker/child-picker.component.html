@@ -1,4 +1,9 @@
-<dialog #dialog aria-labelledby="child-picker-title" (cancel)="$event.preventDefault(); close()">
+<dialog
+  #dialog
+  class="resource-picker"
+  aria-labelledby="child-picker-title"
+  (cancel)="$event.preventDefault(); close()"
+>
   <div class="dialog-heading">
     <h2 id="child-picker-title"><app-icon key="download" />{{ kindKey + 'title' | translate }}</h2>
     <button type="button" class="icon-button" [attr.aria-label]="'common.close' | translate" (click)="close()">
@@ -144,13 +149,13 @@
             <tr
               class="result-row"
               [class.selected]="isSelected(row)"
-              [attr.tabindex]="resultTabStop() === key(row) ? 0 : -1"
+              [attr.tabindex]="grid.tabStop() === key(row) ? 0 : -1"
               [attr.aria-label]="'childPicker.selectRow' | translate: { name: row.name }"
               [attr.aria-selected]="isSelected(row)"
               [attr.aria-disabled]="isSelected(row) || saving()"
               (click)="select(row)"
-              (focus)="focusedResult.set(key(row))"
-              (keydown)="onResultKeydown($event, row, index)"
+              (focus)="grid.focused.set(key(row))"
+              (keydown)="grid.onKeydown($event, row, index)"
             >
               <td class="icon-cell">
                 <app-icon

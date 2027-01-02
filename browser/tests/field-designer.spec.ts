@@ -143,7 +143,7 @@ for (const [label, type] of [
       await page.keyboard.press('Tab');
       await expect(page.locator('.validation-summary summary')).toHaveText('1 error — fix before saving');
       await expect(page.locator('.validation-summary li')).toHaveText([
-        'My Controlled Terms: No source of terms has been chosen.',
+        'My Controlled Terms: No constraint has been chosen.',
       ]);
       await page.evaluate(() => {
         const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
@@ -154,7 +154,7 @@ for (const [label, type] of [
         ];
         field.loadArtifact(artifact);
         function expectBlocked(canSave: boolean): void {
-          if (canSave) throw new Error('A field with no source of terms can be saved');
+          if (canSave) throw new Error('A field with no constraint can be saved');
         }
       });
       await expect(page.locator('.validation-summary')).toHaveCount(0);

@@ -11,6 +11,7 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     await page.evaluate(() => {
       const host = document.querySelector('cedar-embeddable-designer') as any;
       host.valueConstraintSource = {
+        categoryTree: async () => [{ id: 'specimens', name: 'Biospecimens' }],
         search: async () => ({
           results: [
             {
@@ -30,6 +31,11 @@ const scenarios: Record<string, (page: Page) => Promise<void>> = {
     const panel = await openSettings(d.locator('app-field-card').first(), 'Constraint');
     await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
     await panel.locator('dialog.vc-bind-picker-dialog[open] .vc-candidate-row').waitFor();
+  },
+  'vc-filter': async (page) => {
+    await scenarios['vc-bind-picker'](page);
+    await page.locator('app-constraint-filter').getByRole('button', { name: 'Category', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Biospecimens' }).waitFor();
   },
   'vc-version-picker': async (page) => {
     const d = await openDesigner(page);
@@ -416,6 +422,13 @@ for (const { surface, state, width, title } of surfaceCases(registry, scenarios)
         return Math.max(Math.abs(box.y + box.height / 2 - 500), Math.abs(box.x + box.width / 2 - width / 2));
       };
       await expect.poll(offCentre).toBeLessThanOrEqual(1);
+    } else if (surface.id === 'ced.vc-filter') {
+      // This dialog opens from the filter pill inside the picker.
+      const pill = (await page.locator('app-constraint-filter[kind=category] .chip').boundingBox())!;
+      const panel = (await page.locator(surface.selector).boundingBox())!;
+      expect(panel.y).toBeCloseTo(pill.y + pill.height + 8, 0);
+      expect(panel.x).toBeGreaterThanOrEqual(0);
+      expect(panel.x + panel.width).toBeLessThanOrEqual(width);
     } else if (surface.contract === 'dialog') {
       const expectedTop = width <= 600 ? 8 : 40;
       await expect

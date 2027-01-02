@@ -91,7 +91,7 @@ test('an applied constraint set says how many constraints the field now has', as
   await expect(region(designer)).toHaveText('Disease no longer has constraints.');
 });
 
-test('a new controlled-terms field says once that it has no source, and again when its last one goes', async ({
+test('a new controlled-terms field reports a missing constraint once and again when the last is removed', async ({
   page,
 }) => {
   const designer = await openDesigner(page, '?picker=stub');
@@ -106,7 +106,7 @@ test('a new controlled-terms field says once that it has no source, and again wh
   const field = designer
     .locator('app-field-card')
     .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) });
-  const missing = field.getByText('No source of terms has been chosen.', { exact: true });
+  const missing = field.getByText('No constraint has been chosen.', { exact: true });
   await field.getByRole('textbox', { name: 'Enter field name', exact: true }).pressSequentially('Disease');
   // Its author is still naming it, so what it lacks is not pointed out yet.
   await expect(summary).toHaveCount(0);
@@ -114,12 +114,20 @@ test('a new controlled-terms field says once that it has no source, and again wh
   expect(await canSave()).toBe(false);
   await page.keyboard.press('Tab');
   await expect(summary.locator('summary')).toHaveText('1 error — fix before saving');
-  await expect(summary.locator('li')).toHaveText(['Disease: No source of terms has been chosen.']);
+  await expect(summary.locator('li')).toHaveText(['Disease: No constraint has been chosen.']);
   await openSettings(field);
   await expect(missing).toHaveCount(1);
   await expect(region(designer)).toHaveText('1 error — fix before saving');
 
-  await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
+  const select = field.getByRole('button', { name: 'Select controlled-term constraints' });
+  const box = field.getByRole('button', { name: 'Choose a constraint' });
+  const centerY = (node: Element) => {
+    const rect = node.getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  };
+  expect(Math.abs((await select.evaluate(centerY)) - (await box.evaluate(centerY)))).toBeLessThan(1);
+
+  await clickCentred(select);
   const dialog = designer.getByRole('dialog', { name: 'Controlled-term constraints' });
   // Choosing one is what the dialog is for, so it does not open on a complaint.
   await expect(dialog.getByRole('alert')).toHaveCount(0);
@@ -139,7 +147,7 @@ test('a new controlled-terms field says once that it has no source, and again wh
   await applyNoConstraints(designer);
   await expect(region(designer)).toHaveText('Disease no longer has constraints.');
   await expect(dialog).toHaveCount(0);
-  await expect(summary.locator('li')).toHaveText(['Disease: No source of terms has been chosen.']);
+  await expect(summary.locator('li')).toHaveText(['Disease: No constraint has been chosen.']);
   await openSettings(field);
   await expect(missing).toHaveCount(1);
   expect(await canSave()).toBe(false);

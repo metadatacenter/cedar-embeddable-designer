@@ -401,15 +401,14 @@ describe('an unbound field and published value constraints', () => {
       (button) => button.textContent?.trim() === 'Use published value constraint…',
     );
 
-  it('offers a published value constraint above the inline rules only when the host can search', () => {
+  it('offers a published value constraint below the default only when the host can search', () => {
     const { service, panel, fixture } = constraintsPanel('text');
     expect(panel.querySelector('app-value-constraint-binding')).toBeNull();
     service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
     fixture.detectChanges();
     expect(trigger(panel)).toBeDefined();
-    const binding = panel.querySelector('.vc-binding-panel')!;
-    const rules = panel.querySelector('[name=minLength]')!;
-    expect(binding.compareDocumentPosition(rules) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const defaultValue = panel.querySelector('app-field-default-value')!;
+    expect(defaultValue.compareDocumentPosition(trigger(panel)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('offers none on a field type that cannot bind', () => {
@@ -456,6 +455,8 @@ describe('a field bound to a value constraint', () => {
     expect(panel.querySelector('app-value-constraint-binding .vc-badge')?.textContent?.trim()).toBe('Text');
     const minLength = panel.querySelector<HTMLInputElement>('[name=minLength]');
     expect(minLength).not.toBeNull();
+    const identity = panel.querySelector('.vc-identity')!;
+    expect(identity.compareDocumentPosition(minLength!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(minLength!.value).toBe('2');
     expect(minLength!.matches(':disabled')).toBe(true);
     expect(panel.querySelector<HTMLInputElement>('[name=regex]')?.matches(':disabled')).toBe(true);

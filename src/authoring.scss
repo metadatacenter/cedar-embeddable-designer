@@ -2,6 +2,8 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
+@use './app/shared/dialog-style';
+@use './app/shared/resource-picker';
 
 /* A host can temporarily suspend editing (for example, while a retained draft awaits a
    choice). Inert controls must look unavailable too; keep the document text readable. */
@@ -87,6 +89,21 @@ app-annotations-editor table caption {
     .settings-dialog-header {
       position: static;
     }
+  }
+}
+
+// Share the dialog rules inside each designer's shadow root. Each picker owns its content and sizing.
+:is(.resource-picker, .version-dialog, .vc-version-picker-dialog) {
+  @include dialog-style.surface;
+}
+dialog:is(.resource-picker, .version-dialog) {
+  // Pills and popover choices have their own controls. Apply shares the dialog's primary button.
+  button:not(:where(app-constraint-filter button)),
+  .primary {
+    @include dialog-style.button;
+  }
+  .primary {
+    @include dialog-style.primary;
   }
 }
 

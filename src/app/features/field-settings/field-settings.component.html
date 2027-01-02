@@ -194,10 +194,8 @@
         [id]="'field-panel-' + field.id + '-' + valuesTab"
         [attr.aria-labelledby]="'field-tab-' + field.id + '-' + valuesTab"
       >
-        @if (showValueConstraintBinding) {
-          <div class="vc-binding-panel">
-            <app-value-constraint-binding [field]="field" />
-          </div>
+        @if (field.valueConstraintBinding) {
+          <app-value-constraint-binding class="vc-binding-panel" [field]="field" />
         }
         @if (fieldValues(); as valuesTemplate) {
           <ng-container [ngTemplateOutlet]="valuesTemplate" />
@@ -446,6 +444,9 @@
           </div>
         }
 
+        @if (offerValueConstraintBinding) {
+          <app-value-constraint-binding class="vc-binding-panel" [field]="field" />
+        }
         @if (accepts('mediaDimensions')) {
           <div class="settings" data-setting="media">
             <form #mediaForm (ngSubmit)="saveMedia(mediaForm)" class="row">

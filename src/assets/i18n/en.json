@@ -801,7 +801,7 @@
     "optionRepeated": "“{{option}}” is listed twice.",
     "unfinished": {
       "options": "It has no options yet. Add at least one.",
-      "terms": "No source of terms has been chosen.",
+      "terms": "No constraint has been chosen.",
       "image": "No image address has been entered.",
       "video": "No YouTube video ID has been entered.",
       "address": "This is not a web address. It should start with https://.",
@@ -917,6 +917,37 @@
   "valueConstraint": {
     "versionBadge": "Version {{version}}"
   },
+  "constraintFilter": {
+    "category": "Category",
+    "rule": "Rule kind",
+    "datatype": "Datatype",
+    "named": "{{name}}: {{choice}}",
+    "clear": "Clear {{name}} filter",
+    "clearAll": "Clear all",
+    "apply": "Apply",
+    "find": "Find a category",
+    "noMatches": "No matching categories.",
+    "empty": "No categories yet.",
+    "failed": "Could not load categories. Reopen the filter to try again.",
+    "any": "In any of these",
+    "all": "In all of these",
+    "options": {
+      "enumerated": "Listed terms",
+      "branch": "Branch",
+      "ontology": "Ontology",
+      "reference": "Referenced value constraint",
+      "intersection": "Intersection",
+      "date": "Date",
+      "dateTime": "Date Time",
+      "decimal": "Decimal",
+      "long": "Long",
+      "int": "Int",
+      "short": "Short",
+      "byte": "Byte",
+      "double": "Double",
+      "float": "Float"
+    }
+  },
   "valueConstraintBinding": {
     "cardLabel": "Value constraint",
     "datatypeFamily": "Value constraint type",
@@ -949,9 +980,7 @@
     "close": "Close",
     "pickerTitle": "Choose a published value constraint",
     "searchLabel": "Search published value constraints",
-    "searchPlaceholder": "Search value constraints by name",
     "loading": "Loading…",
-    "bind": "Bind",
     "noMatches": "No compatible published value constraints found.",
     "publishedOnlyHint": "Only published value constraints appear here. Publish a draft in Workspace to bind it.",
     "loadMore": "Load more",

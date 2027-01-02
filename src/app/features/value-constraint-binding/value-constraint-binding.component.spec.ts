@@ -277,6 +277,12 @@ describe('ValueConstraintBindingComponent picker', () => {
   };
   const buttonNamed = (el: HTMLElement, name: string) =>
     [...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === name) as HTMLButtonElement | undefined;
+  const chooseFirst = (fixture: ComponentFixture<ValueConstraintBindingComponent>) => {
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLElement>('.vc-candidate-row')!.click();
+    fixture.detectChanges();
+    buttonNamed(el, 'Done')!.click();
+  };
   const names = (el: HTMLElement) =>
     [...el.querySelectorAll('.vc-bind-picker-dialog .vc-candidate-meta strong')].map((n) => n.textContent?.trim());
 
@@ -292,6 +298,45 @@ describe('ValueConstraintBindingComponent picker', () => {
     vi.spyOn(service, 'definitionLocked').mockReturnValue(true);
     const locked = render(service);
     expect(buttonNamed(locked.nativeElement, 'Use published value constraint…')).toBeUndefined();
+  });
+
+  it.each([
+    ['controlledTerms', 'Rule kind'],
+    ['number', 'Datatype'],
+    ['date', 'Datatype'],
+    ['time', 'Type'],
+    ['text', 'Type'],
+  ])('labels the last column for %s even before there are results', async (type, heading) => {
+    const { service } = setup(type);
+    service.valueConstraintSource.set({ search: async () => ({ results: [] }), load: async () => ({}) });
+    const fixture = render(service);
+    await fixture.componentInstance.openPicker();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.vc-bind-picker-dialog th:last-child')?.textContent?.trim()).toBe(heading);
+  });
+
+  it('shows all recorded rule kinds and leaves unknown kinds unspecified, even without a filter', async () => {
+    const { service } = setup('controlledTerms');
+    service.valueConstraintSource.set({
+      search: async () => ({
+        results: [
+          summary(1, 'iri', { ruleKinds: ['enumerated', 'branch'] }),
+          summary(2, 'iri'),
+          summary(3, 'iri', { ruleKinds: [] }),
+        ],
+      }),
+      load: async () => ({}),
+    });
+    const fixture = render(service);
+    const el = fixture.nativeElement as HTMLElement;
+    buttonNamed(el, 'Use published value constraint…')!.click();
+    await settle(fixture);
+    expect([...el.querySelectorAll('.type-cell')].map((cell) => cell.textContent?.trim())).toEqual([
+      'Listed terms, Branch',
+      '—',
+      '—',
+    ]);
   });
 
   it('asks for the datatypes a date field binds to, hides the rest and appends further pages once', async () => {
@@ -324,16 +369,18 @@ describe('ValueConstraintBindingComponent picker', () => {
     expect(calls).toEqual([{ query: '', cursor: undefined, datatypes: ['xsd:date', 'xsd:dateTime'] }]);
     expect(names(el)).toEqual(['Constraint 1', 'Constraint 3', 'Constraint 4']);
     const first = el.querySelector('.vc-bind-picker-dialog .vc-candidate-row')!;
-    expect([...first.querySelectorAll('.vc-badge')].map((b) => b.textContent?.trim())).toEqual([
-      'Version 1.0.0',
-      'xsd:date',
+    expect(first.querySelector('.version-cell')?.textContent?.trim()).toBe('Version 1.0.0');
+    expect([...el.querySelectorAll('.type-cell')].map((cell) => cell.textContent?.trim())).toEqual([
+      'Date',
+      'Date Time',
+      '—',
     ]);
     expect(first.querySelector('.vc-identity-description')?.textContent).toBe('Calendar dates only.');
     const search = el.querySelector('.vc-bind-picker-dialog input[type="search"]') as HTMLInputElement;
     expect(search.getAttribute('autocomplete')).toBe('off');
     expect(search.getAttribute('spellcheck')).toBe('false');
-    expect(search.getAttribute('aria-label')).toBe('Search published value constraints');
-    expect(el.querySelector('.vc-bind-picker-dialog app-dialog-header h2')?.textContent?.trim()).toBe(
+    expect(search.labels?.[0].textContent?.trim()).toBe('Search published value constraints');
+    expect(el.querySelector('.vc-bind-picker-dialog h2')?.textContent?.trim()).toBe(
       'Choose a published value constraint',
     );
 
@@ -354,6 +401,38 @@ describe('ValueConstraintBindingComponent picker', () => {
     await fixture.componentInstance.openPicker();
     await settle(fixture);
     expect(names(fixture.nativeElement)).toEqual(['Constraint 3']);
+    expect(buttonNamed(fixture.nativeElement, 'Datatype')).toBeUndefined();
+  });
+
+  it('applies a datatype to the current query and ignores an earlier search that finishes later', async () => {
+    const { service } = setup('number');
+    let first!: AbortSignal;
+    let resolve!: (page: { results: CedValueConstraintSummary[] }) => void;
+    const search = vi
+      .fn()
+      .mockImplementationOnce((_query, { signal }) => {
+        first = signal;
+        return new Promise((done) => {
+          resolve = done;
+        });
+      })
+      .mockResolvedValue({ results: [summary(1, 'xsd:decimal'), summary(2, 'xsd:int'), summary(3, null)] });
+    service.valueConstraintSource.set({ search, load: async () => ({}) });
+    const fixture = render(service);
+    const picker = fixture.componentInstance;
+    const initial = picker.openPicker();
+    picker.onSearchInput('mass');
+    await picker.filterChanged({ datatypes: ['xsd:decimal'] });
+    expect(first.aborted).toBe(true);
+    resolve({ results: [summary(4, 'xsd:long')] });
+    await initial;
+    expect(search).toHaveBeenLastCalledWith('mass', expect.objectContaining({ datatypes: ['xsd:decimal'] }));
+    expect(picker.results().map((row) => row.id)).toEqual([id(1)]);
+    picker.selectCandidate(picker.results()[0]);
+    await picker.filterChanged({ datatypes: undefined });
+    expect(picker.selected()).toBeNull();
+    expect(picker.results().map((row) => row.id)).toEqual([id(1), id(2), id(3)]);
+    picker.closePicker();
   });
 
   it('searches once typing pauses and abandons the search it replaces', async () => {
@@ -389,6 +468,40 @@ describe('ValueConstraintBindingComponent picker', () => {
     expect(calls[2].signal.aborted).toBe(true);
   });
 
+  it('loads only the confirmed row and forgets a cancelled selection', async () => {
+    const { service } = setup('text');
+    const load = vi.fn(async () => artifact(2, { datatype: 'xsd:string', minLength: 4 }));
+    service.valueConstraintSource.set({
+      search: async () => ({ results: [summary(1, 'xsd:string'), summary(2, 'xsd:string')] }),
+      load,
+    });
+    const fixture = render(service);
+    const el = fixture.nativeElement as HTMLElement;
+    const open = async () => {
+      await fixture.componentInstance.openPicker();
+      await settle(fixture);
+      expect(buttonNamed(el, 'Done')!.disabled).toBe(true);
+      return el.querySelectorAll<HTMLElement>('.vc-candidate-row');
+    };
+    const first = await open();
+    first[0].click();
+    fixture.detectChanges();
+    expect(buttonNamed(el, 'Done')!.disabled).toBe(false);
+    buttonNamed(el, 'Cancel')!.click();
+    await settle(fixture);
+    const rows = await open();
+    rows[0].click();
+    rows[1].click();
+    fixture.detectChanges();
+    expect([...rows].map((row) => row.getAttribute('aria-selected'))).toEqual(['false', 'true']);
+    expect(load).not.toHaveBeenCalled();
+    expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
+    buttonNamed(el, 'Done')!.click();
+    await settle(fixture);
+    expect(load).toHaveBeenCalledExactlyOnceWith(id(2), expect.objectContaining({ version: '1.0.0' }));
+    expect(service.fields()[0].valueConstraintBinding?.id).toBe(id(2));
+  });
+
   it('binds the chosen constraint, replacing inline rules without asking, and closes the picker', async () => {
     const { service, field } = setup('text');
     service.updateFieldSettings(field.id, { textConstraints: { minLength: 1, maxLength: 3, regex: null } });
@@ -400,7 +513,7 @@ describe('ValueConstraintBindingComponent picker', () => {
     const el = fixture.nativeElement as HTMLElement;
     await fixture.componentInstance.openPicker();
     await settle(fixture);
-    buttonNamed(el, 'Bind')!.click();
+    chooseFirst(fixture);
     await settle(fixture);
     expect(service.fields()[0].valueConstraintBinding).toMatchObject({ id: id(1), version: '1.0.0' });
     expect(service.fields()[0].textConstraints).toEqual({ minLength: 4, maxLength: null, regex: null });
@@ -419,7 +532,7 @@ describe('ValueConstraintBindingComponent picker', () => {
     const el = fixture.nativeElement as HTMLElement;
     await fixture.componentInstance.openPicker();
     await settle(fixture);
-    buttonNamed(el, 'Bind')!.click();
+    chooseFirst(fixture);
     await settle(fixture);
     expect(service.fields()[0].valueConstraintBinding).toBeUndefined();
     expect(el.querySelector('.vc-default-warning')?.textContent).toContain(
@@ -474,7 +587,7 @@ describe('ValueConstraintBindingComponent picker', () => {
       const fixture = render(service);
       await fixture.componentInstance.openPicker();
       await settle(fixture);
-      buttonNamed(fixture.nativeElement, 'Bind')!.click();
+      chooseFirst(fixture);
       await settle(fixture);
       return fixture;
     };
@@ -595,7 +708,7 @@ describe('ValueConstraintBindingComponent picker', () => {
       expect(unconfigured.fields()[0].defaultValue).toMatchObject({ kind: 'iri', iri: term });
     });
 
-    it('shows the check in progress and abandons it when the picker closes', async () => {
+    it.each(['close', 'search'])('abandons an in-progress default check on %s', async (action) => {
       let signal: AbortSignal | null | undefined;
       terminology((s) => {
         signal = s;
@@ -607,6 +720,12 @@ describe('ValueConstraintBindingComponent picker', () => {
       expect(el.querySelector('.vc-bind-picker-dialog [role="status"]')?.textContent?.trim()).toBe(
         'Checking the default value against the value constraint…',
       );
+      if (action === 'search') {
+        fixture.componentInstance.onSearchInput('Tissue');
+        fixture.detectChanges();
+        expect(signal?.aborted).toBe(true);
+        expect(el.querySelector('.vc-bind-picker-dialog [role="status"]')?.textContent?.trim()).toBe('Loading…');
+      }
       fixture.componentInstance.closePicker();
       expect(signal?.aborted).toBe(true);
       await settle(fixture);
