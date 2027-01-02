@@ -31,14 +31,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FIELD_TYPES, Field } from '../models/types';
-import {
-  DesignerTemplate,
-  buildTemplate,
-  readTemplate,
-  templateToJson,
-  templateToYaml,
-  toDesignerTemplate,
-} from './cedar-template';
+import { DesignerTemplate, buildTemplate, readTemplate, templateToJson, toDesignerTemplate } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import { allowedInContainer } from './container-draft';
 import {
@@ -86,7 +80,6 @@ describe('the matrix admits the cells it should', () => {
 const named = (subset: typeof cells) => subset.map((cell) => [cell.paletteType, cell.parameter.name, cell] as const);
 
 const lossless = cells.filter((cell) => (cell.parameter.yaml ?? 'lossless') === 'lossless');
-const refused = cells.filter((cell) => cell.parameter.yaml === 'refused');
 
 describe('through json', () => {
   it.each(named(cells))('%s with its %s writes a template the designer can save', (_paletteType, _name, cell) => {
@@ -140,18 +133,6 @@ describe('through yaml', () => {
 
     expect(second.fields[0]).toEqual(first.fields[0]);
   });
-
-  /**
-   * The export refuses rather than quietly dropping the parameter, and says what to
-   * do instead. Asserting the message, not just the throw: the author's only way out
-   * is to export JSON, and a refusal that does not say so is a dead end.
-   */
-  it.each(named(refused))('%s will not export its %s as YAML', (_paletteType, _name, cell) => {
-    const state = templateOf(fieldFor(cell.paletteType, cell.parameter));
-
-    expect(() => templateToYaml(buildTemplate(state))).toThrow(/YAML cannot preserve every property/);
-    expect(() => templateToYaml(buildTemplate(state))).toThrow(/Export JSON/);
-  });
 });
 
 /**
@@ -186,7 +167,7 @@ describe('the placement axis admits the cells it should', () => {
 const placed = (subset: typeof placedCells) =>
   subset.map((cell) => [cell.placement.name, cell.form, cell.paletteType, cell.parameter.name, cell] as const);
 const keeps = placedCells.filter(
-  (cell) => cell.parameter.name !== 'schemaText' && (cell.form === 'json' || cell.parameter.yaml !== 'refused'),
+  (cell) => cell.parameter.name !== 'schemaText' && (cell.form === 'json' || cell.parameter.yaml !== 'lost'),
 );
 
 describe('at each placement', () => {
@@ -215,7 +196,7 @@ describe('at each placement', () => {
     },
   );
 
-  it.each(placed(placedCells.filter((cell) => cell.form === 'json' || cell.parameter.yaml !== 'refused')))(
+  it.each(placed(placedCells.filter((cell) => cell.form === 'json' || cell.parameter.yaml !== 'lost')))(
     'at %s through %s, %s settles its %s after one write',
     (_placement, _form, _paletteType, _name, cell) => {
       const first = cell.placement.roundTrip(fieldFor(cell.paletteType, cell.parameter), cell.form);
@@ -223,15 +204,6 @@ describe('at each placement', () => {
 
       // Reading a container mints each node a new session id, which is not part of the artifact.
       expect({ ...second, id: 0 }).toEqual({ ...first, id: 0 });
-    },
-  );
-
-  it.each(placed(placedCells.filter((cell) => cell.form === 'yaml' && cell.parameter.yaml === 'refused')))(
-    'at %s through %s, %s will not export its %s',
-    (_placement, _form, _paletteType, _name, cell) => {
-      expect(() => cell.placement.roundTrip(fieldFor(cell.paletteType, cell.parameter), 'yaml')).toThrow(
-        /YAML cannot preserve every property/,
-      );
     },
   );
 });

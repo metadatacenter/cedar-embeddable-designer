@@ -2,7 +2,6 @@ import type { CedJsonObject } from '../../../ced-public-api';
 import type { Field } from '../../models/types';
 import {
   compatibleDatatypesForFieldType,
-  datatypeFamilyOf,
   isDraftCompatibleWithFieldType,
   isValueConstraintResolutionError,
   materializeValueConstraintToFieldPatch,
@@ -280,12 +279,5 @@ describe('what an author sees of a constraint', () => {
       actions: [],
       includeInactive: true,
     });
-  });
-});
-
-describe('datatypeFamilyOf', () => {
-  it('is nothing for an absent or unknown datatype', () => {
-    expect(datatypeFamilyOf('xsd:long')).toBe('numeric');
-    for (const datatype of [null, undefined, '', 'xsd:anyURI']) expect(datatypeFamilyOf(datatype)).toBeNull();
   });
 });

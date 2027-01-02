@@ -39,10 +39,10 @@ import {
   readTemplate,
   readValueConstraint,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
   undescribedFieldToJson,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 
 /** A field with the identity the designer mints when the author adds one. */
 function field(overrides: Partial<Field> = {}): Field {
@@ -763,16 +763,11 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
-  it('round-trips repeated inline dates in YAML without legacy markers and refuses legacy UI-profile dates', () => {
+  it('round-trips repeated inline dates in YAML without legacy markers', () => {
     const inline = buildTemplate(templateOf(field({ type: 'date', name: 'Published', allowMultiple: true })));
     const yaml = templateToYaml(inline);
     expect(yaml).not.toContain('temporalRules');
     expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(inline));
-
-    const legacy = buildTemplate(
-      templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal: 'ui' })),
-    );
-    expect(() => templateToYaml(legacy)).toThrow(/Export JSON/);
   });
 
   it('reads back the YAML it wrote', () => {
@@ -1239,7 +1234,6 @@ describe('complete field specification transfer', () => {
       expectedDefinition['title'] = 'Original field schema';
       expect(json(imported)).toEqual(expected);
       expect(imported.fields[0].artifact?.version).toBe('2.3.4');
-      expect(() => templateToYaml(buildTemplate(imported))).toThrow(/Export JSON/);
     });
     it(`imports the complete standalone ${type} definition`, () => {
       const original = fieldToJson(field({ type, name: 'Standalone', preferredLabel: 'Preferred' }));

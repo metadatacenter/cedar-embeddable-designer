@@ -245,12 +245,3 @@ export function materializeValueConstraintToFieldPatch(draft: ValueConstraintDra
       return { valueConstraintBinding: binding };
   }
 }
-
-export function datatypeFamilyOf(datatype: string | null | undefined): ValueConstraintFamilyId | null {
-  if (!datatype) return null;
-  try {
-    return ValueConstraintDatatype.forValue(datatype).family;
-  } catch {
-    return null;
-  }
-}

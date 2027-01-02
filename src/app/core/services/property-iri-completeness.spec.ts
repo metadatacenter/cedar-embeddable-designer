@@ -39,12 +39,11 @@ import {
   newContainer,
   newFieldIdentity,
   templateToJson,
-  templateToYaml,
 } from '../model/cedar-template';
+import { templateToYaml } from '../model/cedar-model/template-yaml.testing';
 import { SchemaArtifactValidator } from '../model/cedar-model/value-policy';
 import { ContainerDraft, ElementNode, containers, fieldNode, newNodeId } from '../model/container-draft';
 import { FIELD_TYPES, Field } from '../models/types';
-import { LocalizedError } from '../../i18n/messages';
 import { TemplateService } from './template.service';
 
 const TYPES = Object.keys(FIELD_TYPES);
@@ -194,8 +193,11 @@ describe('a property IRI for every child, through every authoring command', () =
     service.resetTemplate('element');
     author('text', 'Leaf');
     complete('element document');
-    expect(contextProblems(service.previewJson())).toEqual([]);
-    expect(childContexts(service.previewJson()).map((child) => child.path)).toEqual(['Element', 'Element/Leaf']);
+    expect(contextProblems(service.previewState().artifact)).toEqual([]);
+    expect(childContexts(service.previewState().artifact).map((child) => child.path)).toEqual([
+      'Element',
+      'Element/Leaf',
+    ]);
   });
 
   for (const type of TYPES)
@@ -392,15 +394,6 @@ describe('a property IRI for every child, through every authoring command', () =
 
 /** Random authoring through the same commands the interface calls, checked after every one of them. */
 describe('seeded authoring histories keep every property IRI', () => {
-  /** The YAML export, or null where it refuses a template whose schema metadata YAML cannot carry. */
-  const yaml = (): string | null => {
-    try {
-      return templateToYaml(service.template());
-    } catch (error) {
-      if (error instanceof LocalizedError && error.text.key === 'errors.yaml.lossy') return null;
-      throw error;
-    }
-  };
   const replay = (history: Command[]) => {
     localStorage.clear();
     service.resetTemplate('template', false);
@@ -449,7 +442,7 @@ describe('seeded authoring histories keep every property IRI', () => {
           service.updateElementPlacement(node.id, { allowMultiple: !node.placement.allowMultiple }, 'placement');
         else if (descriptorOf(node.definition.type).deployment === 'plain') service.toggleAllowMultiple(node.id);
       } else if (op === 8 && node) service.deleteChild(node.id);
-      else if (op === 9) service.loadTemplate(c % 2 ? saved() : (yaml() ?? saved()), true);
+      else if (op === 9) service.loadTemplate(c % 2 ? saved() : templateToYaml(service.template()), true);
 
       expect(service.loadError(), 'command accepted').toBeNull();
       expect(contextProblems(saved()), 'context complete after every command').toEqual([]);
@@ -501,13 +494,6 @@ describe('a stored template whose children have no property IRIs', () => {
     ['Part/Inner/Leaf', undefined],
   ];
 
-  it('refuses to export expanded YAML that lacks property IRIs and keeps the loaded document unchanged', () => {
-    service.loadTemplate(unmapped());
-    expect(() => templateToYaml(service.template())).toThrow(/Missing propertyIri.*Title/);
-    expect(mappings()).toEqual(none);
-    expect(service.isDirty()).toBe(false);
-  });
-
   it('opens from JSON unchanged, with nothing to save and no IRI minted', async () => {
     service.loadTemplate(unmapped());
     const opened = structuredClone(saved());
@@ -516,7 +502,7 @@ describe('a stored template whose children have no property IRIs', () => {
     TestBed.tick();
     await service.validation.settled();
     service.validationReport();
-    service.previewJson();
+    service.previewState();
     for (const { id } of containers(root())) service.openContainer(id);
     expect(service.isDirty()).toBe(false);
     expect(saved()).toEqual(opened);

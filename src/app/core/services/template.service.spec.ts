@@ -15,7 +15,8 @@ import nestedTemplate from '../model/fixtures/corpus/template-028.json';
 import { TemplateService } from './template.service';
 import { TerminologyService } from './terminology.service';
 import { Field } from '../models/types';
-import { templateToJson, templateToYaml } from '../model/cedar-template';
+import { templateToJson } from '../model/cedar-template';
+import { templateToYaml } from '../model/cedar-model/template-yaml.testing';
 
 /**
  * Contract tests for `TemplateService`: memoized artifact identity across consumers,
@@ -433,7 +434,6 @@ describe('TemplateService', () => {
     service.updateDefaultValue(id, { kind: 'literal', value: 'Changed' });
     service.updateHelpText(id, 'Changed');
     service.updateContent(id, 'Changed');
-    service.updateControlledTermConstraints(id, { constraints: [], actions: [] });
     service.addOption(id);
     expect(service.updateFieldSettings(id, { preferredLabel: 'Changed' })).toContain('published');
     expect(service.templateJson()).toEqual(before);
@@ -882,12 +882,12 @@ describe('preview paths', () => {
     service.templateName.set('Address');
     service.addField('text', 0);
 
-    expect(service.previewJson()).not.toHaveProperty(['pav:version']);
-    expect(service.previewJson()).not.toHaveProperty(['bibo:status']);
+    expect(service.previewState().artifact).not.toHaveProperty(['pav:version']);
+    expect(service.previewState().artifact).not.toHaveProperty(['bibo:status']);
     service.resetTemplate('template');
     service.templateName.set('Visit');
-    expect(service.previewJson()).toHaveProperty(['pav:version'], '0.0.1');
-    expect(service.previewJson()).toHaveProperty(['bibo:status'], 'bibo:draft');
+    expect(service.previewState().artifact).toHaveProperty(['pav:version'], '0.0.1');
+    expect(service.previewState().artifact).toHaveProperty(['bibo:status'], 'bibo:draft');
   });
 });
 

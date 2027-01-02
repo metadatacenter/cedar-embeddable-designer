@@ -136,10 +136,10 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const { fixture, editor, service } = create('controlledTerms');
   name(editor);
   const id = editor.field()!.id;
-  service.updateControlledTermConstraints(id, {
+  await service.terminologyEdits.changeConstraints(id, {
     constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' }],
     actions: [],
-  });
+  }).result;
   fixture.detectChanges();
   const control = fixture.debugElement.query(By.directive(FieldDefaultValueComponent))
     .componentInstance as FieldDefaultValueComponent;
@@ -159,7 +159,7 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const before = editor.currentArtifact;
   service.updateDefaultValue(id, { kind: 'iri', iri: 'urn:other', label: 'Other' });
   service.updateFieldName(id, 'Changed while locked');
-  service.updateControlledTermConstraints(id, { constraints: [], actions: [] });
+  await service.terminologyEdits.changeConstraints(id, { constraints: [], actions: [] }).result;
   expect(editor.currentArtifact).toEqual(before);
   if (restore) editor.readOnly = false;
   resolve(true);

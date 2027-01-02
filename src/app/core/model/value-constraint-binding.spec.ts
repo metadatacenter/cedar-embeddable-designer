@@ -34,9 +34,9 @@ import {
   readField,
   readTemplate,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { fieldNode } from './container-draft';
 import type { Field } from '../models/types';
 

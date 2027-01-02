@@ -5,9 +5,9 @@ import {
   undescribedFieldToJson,
   buildContainer,
   newContainer,
-  templateToYaml,
   readContainer,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { fieldNode } from './container-draft';
 import { editorPreview } from './cee-preview';
 import { PLACEMENTS } from './field-placements.testing';

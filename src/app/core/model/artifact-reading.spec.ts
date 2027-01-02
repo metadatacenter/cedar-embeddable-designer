@@ -20,9 +20,9 @@ import {
   readField,
   readTemplate,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ChildNode, ContainerDraft, fieldNode } from './container-draft';
 
 function field(overrides: Partial<Field> = {}): Field {

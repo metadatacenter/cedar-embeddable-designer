@@ -31,9 +31,8 @@ type DeploymentKind = 'plain' | 'alwaysSingle' | 'alwaysMultiple' | 'static';
  *
  * Named for what an author sets, not for the method that records it, because the
  * two do not correspond one to one: a numeric field's bounds are two setters and
- * a temporal field's precision is a datatype plus a granularity. The setters each
- * one requires are named by `PARAMETER_SETTERS`, which is what lets a test ask the
- * model library whether a type really accepts what its descriptor claims.
+ * a temporal field's precision is a datatype plus a granularity. A test holds each
+ * descriptor to the setters its type's builder has.
  *
  * The parameters every field carries are not here. A name, a description, an
  * identifier, a status and the provenance stamps belong to the artifact rather
@@ -53,25 +52,6 @@ export type FieldParameter =
   | 'temporalTimeFormat'
   | 'mediaDimensions'
   | 'controlledTermConstraints';
-
-/**
- * The model library setters each parameter is written through, all of which a
- * type's builder must have for the descriptor's claim to hold.
- */
-export const PARAMETER_SETTERS: Record<FieldParameter, readonly string[]> = {
-  textLength: ['withMinLength', 'withMaxLength'],
-  textPattern: ['withRegex'],
-  durationRules: ['withMinValue', 'withMaxValue', 'withCoarsestGranularity', 'withFinestGranularity'],
-  numericBounds: ['withMinValue', 'withMaxValue'],
-  numericPrecision: ['withDecimalPlaces'],
-  numericType: ['withNumberType'],
-  numericUnit: ['withUnitOfMeasure'],
-  temporalPrecision: ['withConstraintRules', 'withTemporalType', 'withTemporalGranularity'],
-  temporalTimezone: ['withTimezoneEnabled'],
-  temporalTimeFormat: ['withInputTimeFormat'],
-  mediaDimensions: ['withWidth', 'withHeight'],
-  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'withIncludeInactive'],
-};
 
 interface FieldDescriptor {
   readonly cedarType: CedarFieldType;

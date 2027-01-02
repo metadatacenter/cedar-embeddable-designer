@@ -9,9 +9,9 @@ import {
   readTemplate,
   readValueConstraint,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 
 function terms(...constraints: ControlledTermConfig[]): Field {
   return {

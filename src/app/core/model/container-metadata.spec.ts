@@ -11,7 +11,8 @@ import {
   JsonNode,
   Language,
 } from 'cedar-model-typescript-library';
-import { buildTemplate, readTemplate, templateToJson, templateToYaml, toDesignerTemplate } from './cedar-template';
+import { buildTemplate, readTemplate, templateToJson, toDesignerTemplate } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 
 for (const format of ['JSON', 'YAML']) {
   describe(`${format} container metadata`, () => {

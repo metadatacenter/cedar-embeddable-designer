@@ -4,7 +4,6 @@ export {
   DurationPolicy,
   durationUnits,
   durationComponentUnits,
-  TemporalDefaultPolicy,
   JsonSourcePolicy,
   RegexChecks,
   FieldValuePolicy,

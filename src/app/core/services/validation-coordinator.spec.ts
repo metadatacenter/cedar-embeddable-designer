@@ -380,7 +380,7 @@ describe('validation efficiency and input isolation', () => {
     }
   });
 
-  it('clones controlled-term constraints passed into updateControlledTermConstraints', () => {
+  it('keeps its own copy of the controlled-term constraints a change states', async () => {
     const service = TestBed.inject(TemplateService);
     service.templateName.set('Study');
     service.addField('controlledTerms', 0);
@@ -395,7 +395,7 @@ describe('validation efficiency and input isolation', () => {
       ],
       actions: [],
     };
-    service.updateControlledTermConstraints(id, constraints);
+    expect(await service.terminologyEdits.changeConstraints(id, constraints).result).toBe('applied');
     constraints.constraints[0].ontologyName = 'Mutated';
     expect(service.fields()[0].controlledTermConstraints?.constraints[0].ontologyName).toBe('Human Disease Ontology');
   });

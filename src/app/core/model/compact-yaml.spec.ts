@@ -14,7 +14,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { CedarWriters } from 'cedar-model-typescript-library';
-import { buildTemplate, newFieldIdentity, readField, readTemplate, templateToYaml } from './cedar-template';
+import { buildTemplate, newFieldIdentity, readField, readTemplate } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { Field } from '../models/types';
 
 const field = (overrides: Partial<Field> = {}): Field => ({

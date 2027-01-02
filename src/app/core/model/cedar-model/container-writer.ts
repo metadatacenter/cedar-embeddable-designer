@@ -1,5 +1,4 @@
 import { ModelCopies, ModelDrafts } from 'cedar-model-typescript-library';
-import { ExactDecimal, NumericPolicy } from 'cedar-model-typescript-library';
 import type { DesignerTemplate } from './types';
 import { builderName } from './text-policy';
 import {
@@ -10,16 +9,12 @@ import {
   Annotations,
   BiboStatus,
   CedarBuilders,
-  YamlTemplateElementReader,
-  YamlTemplateReader,
   CedarWriters,
-  ChildDeploymentInfo,
   ChildDeploymentInfoAlwaysMultipleBuilder,
   ChildDeploymentInfoBuilder,
   ChildDeploymentInfoElementBuilder,
   ChildDeploymentInfoStaticBuilder,
   JsonNode,
-  JsonPath,
   Language,
   PavVersion,
   PropertyIri,
@@ -27,7 +22,6 @@ import {
   Template,
   TemplateElement,
   TemplateField,
-  YamlSourcePolicy,
 } from 'cedar-model-typescript-library';
 import { ChildNode, ContainerDraft, ElementNode, fieldNode, fieldView, flatView, newNodeId } from '../container-draft';
 import {
@@ -40,8 +34,6 @@ import {
 } from './metadata';
 import { deploymentKeys, keyedChild } from '../child-key-policy';
 import { buildFieldNaming } from './field-writer';
-import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
-import { holdYamlRules, restoreYamlRules } from './refused-rules';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { annotationError } from '../annotations';
 import { ArtifactMetadata, Field } from '../../models/types';
@@ -197,129 +189,6 @@ export function templateToJson(template: Template | TemplateElement): JsonNode {
   return template instanceof TemplateElement
     ? CedarWriters.json().getStrict().getTemplateElementWriter().getAsJsonNode(template)
     : CedarWriters.json().getStrict().getTemplateWriter().getAsJsonNode(template);
-}
-
-/**
- * Bound YAML fields emit only their `constraint: { id, version }` reference and local
- * settings (`default`, `required`, presentation), omitting constraint-owned rules. For
- * this export check only, restore each matching bound field's constraint-owned rules
- * from `source` while keeping the YAML-parsed default, requiredness, and all other
- * local attributes for the exact comparison below.
- */
-function verifyBoundPins(source: TemplateElement, parsed: TemplateElement): TemplateElement;
-function verifyBoundPins(
-  source: Template | TemplateElement,
-  parsed: Template | TemplateElement,
-): Template | TemplateElement;
-function verifyBoundPins(
-  source: Template | TemplateElement,
-  parsed: Template | TemplateElement,
-): Template | TemplateElement {
-  let result = parsed;
-  for (const info of parsed.getChildrenInfo().children) {
-    const before = source.getChild(info.name);
-    const after = parsed.getChild(info.name);
-    if (!before || !after) continue;
-    if (before instanceof TemplateElement && after instanceof TemplateElement) {
-      const nested = verifyBoundPins(before, after);
-      if (nested !== after) result = result.withChild(nested, info);
-    } else if (
-      !(before instanceof TemplateElement) &&
-      !(after instanceof TemplateElement) &&
-      before.cedarFieldType === after.cedarFieldType &&
-      before.valueConstraintResolved &&
-      after.valueConstraintRef &&
-      before.valueConstraintRef?.equals(after.valueConstraintRef)
-    ) {
-      const afterConstraints = after.valueConstraints as unknown as Record<string, unknown>;
-      const mergedConstraints =
-        'defaultValue' in afterConstraints
-          ? ModelCopies.withChanges(before.valueConstraints, {
-              defaultValue: afterConstraints['defaultValue'],
-            } as Partial<typeof before.valueConstraints>)
-          : before.valueConstraints;
-      result = result.withChild(
-        ModelCopies.withChanges(after, { valueConstraints: mergedConstraints, valueConstraintResolved: true }),
-        info,
-      );
-    }
-  }
-  return result;
-}
-
-// Only the export comparison expands the implicit JSON default. Preserve list provenance,
-// explicit systems, release pins and all other properties in the comparison.
-function explicitVocabularySystems(value: unknown): unknown {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
-  const rules: Record<string, unknown> = { ...value };
-  for (const group of ['ontologies', 'branches', 'classes']) {
-    const entries = rules[group];
-    if (!Array.isArray(entries)) continue;
-    rules[group] = entries.map((entry: unknown) => {
-      if (!entry || typeof entry !== 'object' || 'sourceSystem' in entry) return entry;
-      if (group === 'classes' && (!('type' in entry) || entry.type !== 'OntologyClass')) return entry;
-      return { ...entry, sourceSystem: 'bioportal' };
-    });
-  }
-  return rules;
-}
-
-/**
- * The template as YAML, or a refusal.
- *
- * The written YAML is read back and compared with the JSON, and a difference throws
- * rather than returning the string. An export that quietly drops a field's version or
- * its provenance is worse than one that fails: the file looks complete.
- *
- * The model library also writes a compact form, and this does not offer it. Compact
- * YAML omits everything with a default, so it is an incomplete serialisation and a
- * write-only one: the ecosystem produces it and does not consume it, and CED refuses
- * it on input for that reason. The check below could not have covered it either, since
- * verifying an export means reading it back.
- *
- * So a compact writer is not waiting on a compact reader — no reader is coming. If CED
- * ever offers a compact export it will be a deliberate feature for something that only
- * needs to read the values, and it will still not be a form the designer can reopen.
- */
-export function templateToYaml(template: Template | TemplateElement): string {
-  const yaml =
-    template instanceof Template
-      ? CedarWriters.yaml().getStrict().getTemplateWriter().getAsYamlString(template, false)
-      : CedarWriters.yaml().getStrict().getTemplateElementWriter().getAsYamlString(template, false);
-  {
-    const document = YamlSourcePolicy.parse(yaml);
-    const held = holdYamlRules(document);
-    replacePrefixedNames(document);
-    const read =
-      template instanceof Template
-        ? YamlTemplateReader.getStrict().readFromObject(document).template
-        : YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
-            .element;
-    const restored = restorePrefixedNames(restoreYamlRules<Template | TemplateElement>(read, held));
-    const canonical = (value: unknown): string => {
-      if (typeof value === 'number' || ExactDecimal.isExact(value)) return NumericPolicy.canonical(value);
-      if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-      if (value !== null && typeof value === 'object')
-        return (
-          '{' +
-          Object.entries(value)
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(
-              ([key, item]) =>
-                JSON.stringify(key) +
-                ':' +
-                canonical(key === '_valueConstraints' ? explicitVocabularySystems(item) : item),
-            )
-            .join(',') +
-          '}'
-        );
-      return JSON.stringify(value);
-    };
-    if (canonical(templateToJson(template)) !== canonical(templateToJson(verifyBoundPins(template, restored)))) {
-      throw new LocalizedError(message('errors.yaml.lossy'));
-    }
-  }
-  return yaml;
 }
 
 /** Validate a reusable specification, including its deployment settings. */

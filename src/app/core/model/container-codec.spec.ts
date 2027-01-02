@@ -4,11 +4,11 @@ import {
   newContainer,
   readContainer,
   templateToJson,
-  templateToYaml,
   readTemplate,
   containerPreview,
   PREVIEW_ELEMENT_KEY,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { fieldNode, newNodeId } from './container-draft';
 
 // Coverage gives the test a virtual location; resolve fixtures from the workspace root.

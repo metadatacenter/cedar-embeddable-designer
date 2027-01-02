@@ -21,7 +21,8 @@
 import { describe, expect, it } from 'vitest';
 import { CedarFieldType } from 'cedar-model-typescript-library';
 import { FIELD_TYPES } from '../models/types';
-import { FieldParameter, PARAMETER_SETTERS, descriptorOf } from './cedar-template';
+import { FieldParameter, descriptorOf } from './cedar-template';
+import { PARAMETER_SETTERS } from './field-parameter-cases.testing';
 
 const paletteTypes = Object.keys(FIELD_TYPES);
 

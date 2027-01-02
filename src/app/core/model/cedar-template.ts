@@ -17,7 +17,6 @@ export {
 } from './cedar-model/metadata';
 export type { FieldParameter } from './cedar-model/capabilities';
 export {
-  PARAMETER_SETTERS,
   descriptorOf,
   allowsDefault,
   accepts,
@@ -31,7 +30,6 @@ export {
 export {
   buildTemplate,
   templateToJson,
-  templateToYaml,
   validateFieldSpecification,
   elementView,
   newContainer,
@@ -41,9 +39,8 @@ export {
   PREVIEW_ELEMENT_KEY,
   PREVIEW_ELEMENT_PROPERTY_IRI,
 } from './cedar-model/container-writer';
-export { readTemplate, toDesignerTemplate, readField, toContainerDraft, readContainer } from './cedar-model/reader';
+export { readTemplate, toDesignerTemplate, readField, readContainer } from './cedar-model/reader';
 export { supersededShapes } from './cedar-model/superseded-shapes';
-export { ReservedNames } from './cedar-model/reserved-names';
 
 export { NumericPolicy, JsonSourcePolicy, RegexChecks } from './cedar-model/value-policy';
 export { DurationPolicy, durationUnits, durationComponentUnits } from './cedar-model/value-policy';
@@ -51,7 +48,6 @@ export type { DurationUnit, DurationComponentUnit } from './cedar-model/value-po
 export {
   bindableFamilyForFieldType,
   compatibleDatatypesForFieldType,
-  datatypeFamilyOf,
   isDraftCompatibleWithFieldType,
   isValueConstraintResolutionError,
   materializeValueConstraintToFieldPatch,

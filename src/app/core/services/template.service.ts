@@ -42,7 +42,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { countKey, LocalizedError, message } from '../../i18n/messages';
 import { Injectable, Injector, signal, computed, inject, effect, DestroyRef } from '@angular/core';
-import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
+import { Field, FieldDefaultValue, CustomField, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
   allowsOptions,
@@ -593,7 +593,6 @@ export class TemplateService {
       return { artifact: null, error: this.i18n.describe(error) };
     }
   });
-  readonly previewJson = computed(() => this.previewState().artifact);
 
   readonly fieldLibrary = inject(FieldLibraryService);
   readonly libraries = this.fieldLibrary.libraries;
@@ -1139,14 +1138,6 @@ export class TemplateService {
     if (!field || !this.validation.canEdit(id)) return;
     if (this.fieldDescribedAsItself(field)) this.describeField(field, helpText);
     else this.fieldsFor(id).update((prev) => prev.map((f) => (f.id === id ? { ...f, helpText } : f)));
-  }
-
-  updateControlledTermConstraints(id: number, constraints: ControlledTermSet) {
-    if (!this.validation.canEdit(id) || this.fieldOf(id)?.valueConstraintBinding) return;
-    const owned = JsonSourcePolicy.clone(constraints);
-    this.fieldsFor(id).update((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),
-    );
   }
 
   updatePreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {

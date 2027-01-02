@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EditorSession } from '../services/editor-session';
-import { buildContainer, newContainer, templateToJson, templateToYaml, readContainer } from './cedar-template';
+import { buildContainer, newContainer, templateToJson, readContainer } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ContainerDraft, fieldNode, moveChild } from './container-draft';
 import { childContexts, contextProblems } from '../../../testing/property-iri-context';
 import { Command, commands, checkHistory, historySeeds } from '../../../testing/seeded-history';

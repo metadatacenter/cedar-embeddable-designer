@@ -6,15 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Field } from '../models/types';
-import {
-  buildContainer,
-  fieldToJson,
-  newContainer,
-  readContainer,
-  readField,
-  templateToJson,
-  templateToYaml,
-} from './cedar-template';
+import { buildContainer, fieldToJson, newContainer, readContainer, readField, templateToJson } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ContainerDraft, fieldNode } from './container-draft';
 import { replacePrefixedNames } from './cedar-model/prefixed-names';
 import { validateDocument } from './document-validation';

@@ -27,16 +27,16 @@ import { FIELD_TYPES, Field } from '../models/types';
 import {
   DesignerTemplate,
   FieldParameter,
-  PARAMETER_SETTERS,
   buildTemplate,
   descriptorOf,
   readTemplate,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { allowedInContainer } from './container-draft';
 import {
+  PARAMETER_SETTERS,
   TYPE_CELLS as cells,
   TYPE_PARAMETER_CASES as CASES,
   type TypeParameter as Parameter,

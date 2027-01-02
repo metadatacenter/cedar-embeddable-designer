@@ -12,13 +12,8 @@
 import { TestBed } from '@angular/core/testing';
 import type { CedChildSource, CedJsonObject } from '../../ced-public-api';
 import { contextProblems } from '../../../testing/property-iri-context';
-import {
-  buildContainer,
-  newContainer,
-  newFieldIdentity,
-  templateToJson,
-  templateToYaml,
-} from '../model/cedar-template';
+import { buildContainer, newContainer, newFieldIdentity, templateToJson } from '../model/cedar-template';
+import { templateToYaml } from '../model/cedar-model/template-yaml.testing';
 import { ContainerDraft, ElementNode, fieldNode, newNodeId } from '../model/container-draft';
 import { Field } from '../models/types';
 import { versionState } from '../model/version-state';
