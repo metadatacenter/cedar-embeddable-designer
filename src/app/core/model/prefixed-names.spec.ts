@@ -17,6 +17,7 @@ import {
 } from './cedar-template';
 import { ContainerDraft, fieldNode } from './container-draft';
 import { replacePrefixedNames } from './cedar-model/prefixed-names';
+import { validateDocument } from './document-validation';
 
 const FULL = 'https://example.org/x/';
 const PREFIX = 'ex:';
@@ -130,6 +131,26 @@ describe('a prefixed name the reader refuses', () => {
     const field = readField(source);
     expect(field.defaultValue).toEqual({ kind: 'iri', iri: PREFIX + 'default', label: 'Default' });
     expect(JSON.parse(JSON.stringify(fieldToJson(field)))).toEqual(JSON.parse(source));
+  });
+
+  it('is reported where it is stated, and stops a save until it is repaired', () => {
+    const source = JSON.stringify(templateToJson(buildContainer(container('template', false))));
+    expect(validateDocument(readContainer(source), {})).toMatchObject({ valid: true, canSave: true });
+    const report = validateDocument(readContainer(prefixed(source)), {});
+    expect(report.canSave).toBe(false);
+    const shown = report.issues.map(({ label, setting, message }) => [
+      label,
+      setting,
+      message.includes('written in full'),
+    ]);
+    for (const where of [
+      'Name propertyIri',
+      'Part propertyIri',
+      'Top controlledTerms',
+      'Top defaultValue',
+      'Root artifact',
+    ])
+      expect(shown).toContainEqual([...where.split(' '), true]);
   });
 
   it('is replaced by what the author puts in its place', () => {
