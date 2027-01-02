@@ -93,10 +93,10 @@ app-annotations-editor table caption {
 }
 
 // Share the dialog rules inside each designer's shadow root. Each picker owns its content and sizing.
-:is(.resource-picker, .version-dialog, .vc-version-picker-dialog) {
+:is(.resource-picker, .version-dialog, .delete-dialog, .vc-version-picker-dialog) {
   @include dialog-style.surface;
 }
-dialog:is(.resource-picker, .version-dialog) {
+dialog:is(.resource-picker, .version-dialog, .delete-dialog) {
   // Pills and popover choices have their own controls. Apply shares the dialog's primary button.
   button:not(:where(app-constraint-filter button)),
   .primary {
@@ -105,6 +105,29 @@ dialog:is(.resource-picker, .version-dialog) {
   .primary {
     @include dialog-style.primary;
   }
+}
+
+// Field and element deletion and version changes share the same confirmation layout.
+:is(.version-dialog, .delete-dialog) {
+  max-width: calc(100vw - var(--cedar-space-6));
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  h2 {
+    @include dialog-style.heading;
+  }
+  p {
+    margin-block: var(--cedar-space-4);
+  }
+  form {
+    @include dialog-style.actions;
+  }
+}
+.delete-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--cedar-space-2);
 }
 
 // Framework-neutral surface; each picker owns its content, bounds and scrolling.

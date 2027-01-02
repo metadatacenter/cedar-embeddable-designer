@@ -26,31 +26,3 @@
   @include controls.primary-action;
   border-color: transparent;
 }
-
-// The question asked before a field or an element is deleted.
-@mixin delete-question {
-  @include surface;
-  max-width: calc(100vw - var(--cedar-space-6));
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--cedar-space-2);
-    @include heading;
-  }
-  p {
-    margin-block: var(--cedar-space-4);
-  }
-  form {
-    @include actions;
-  }
-  button {
-    @include button;
-  }
-  .primary {
-    @include primary;
-  }
-}

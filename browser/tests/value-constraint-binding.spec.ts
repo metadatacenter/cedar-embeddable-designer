@@ -489,6 +489,7 @@ for (const width of [1280, 375]) {
     expect(pill.y).toBeGreaterThan(top.y + top.height);
     expect(pill.x).toBeCloseTo(top.x, 0);
     await dialog.getByRole('row', { name: 'Select Other' }).click();
+    await expectAccessible(page, 'controlled-term picker with a selection');
     await button('Category').click();
     const find = category.getByRole('textbox', { name: 'Find a category' });
     await expect(find).toBeFocused();
@@ -663,6 +664,7 @@ test('filter numeric constraints by multiple datatypes and restore all compatibl
   const button = (name: string) => dialog.getByRole('button', { name, exact: true });
   await expect(button('Rule kind')).toHaveCount(0);
   await expect(dialog.getByRole('columnheader', { name: 'Datatype', exact: true })).toBeVisible();
+  await expectAccessible(page, 'numeric constraint picker');
   await button('Datatype').focus();
   await page.keyboard.press('Enter');
   const options = dialog.getByRole('dialog', { name: 'Datatype' });

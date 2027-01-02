@@ -1,6 +1,5 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
-@use '../../shared/dialog-style';
 @use '../../shared/drop-line';
 :host {
   --element-child-inset: var(--cedar-space-3);
@@ -286,10 +285,6 @@ textarea.template-input--description {
   .bottom-insert-zone:focus-within > app-insertion-actions {
     opacity: 1;
   }
-}
-
-.delete-dialog {
-  @include dialog-style.delete-question;
 }
 
 /* The container's own name, version and description, each in its shared text role. */
