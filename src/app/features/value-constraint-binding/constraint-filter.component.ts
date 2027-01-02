@@ -3,6 +3,7 @@ import type { CedConstraintCategory, CedConstraintSearchFilters, CedValueConstra
 import { CedLanguageService } from '../../i18n/ced-language.service';
 import { TranslatePipe } from '../../i18n/i18n';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { trapTab } from '../../shared/focus-trap';
 
 type Kind = 'category' | 'rule' | 'datatype';
 
@@ -14,8 +15,34 @@ export function constraintOptionLabel(language: CedLanguageService, id: string):
 interface Choice {
   id: string;
   name: string;
+  label?: string;
   level?: number;
   expanded?: boolean;
+}
+
+/** Qualify repeated names with just enough of the parent path, even when a branch is collapsed. */
+function indexCategories(nodes: readonly CedConstraintCategory[]) {
+  const index = new Map<string, { labels: string[]; parent?: string }>();
+  const counts = new Map<string, number>();
+  function visit(nodes: readonly CedConstraintCategory[], ancestors: string[], parent?: string) {
+    for (const { id, name, children } of nodes) {
+      const labels = [name];
+      for (let i = ancestors.length - 1; i >= 0; i--) {
+        labels.push(`${name} (${ancestors.slice(i).join(' / ')})`);
+      }
+      for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+      index.set(id, { labels, parent });
+      if (children?.length) visit(children, [...ancestors, name], id);
+    }
+  }
+  visit(nodes, []);
+  return {
+    parent: (id: string) => index.get(id)?.parent,
+    label(id: string) {
+      const labels = index.get(id)?.labels;
+      return labels?.find((label) => counts.get(label) === 1) ?? labels?.at(-1) ?? id;
+    },
+  };
 }
 
 /** A Workspace filter has a draft while open. Only Apply and the pill's clear button change the search. */
@@ -52,13 +79,13 @@ export class ConstraintFilterComponent implements OnDestroy {
   readonly query = signal('');
   readonly problem = signal(false);
   readonly categories = signal<readonly CedConstraintCategory[] | null>(null);
-  private readonly categoryIndex = new Map<string, { name: string; parent?: string }>();
+  private readonly categoryIndex = computed(() => indexCategories(this.categories() ?? []));
   private readonly expanded = signal(new Set<string>());
   private readonly collapsedMatches = signal(new Set<string>());
   private session?: AbortController;
 
   private name(id: string): string {
-    if (this.kind() === 'category') return this.categoryIndex.get(id)?.name ?? id;
+    if (this.kind() === 'category') return this.categoryIndex().label(id);
     return constraintOptionLabel(this.language, id);
   }
 
@@ -80,7 +107,7 @@ export class ConstraintFilterComponent implements OnDestroy {
         const nested = open || query ? visit(children, level + 1, match) : [];
         if (!match && !nested.length) continue;
         const expanded = children.length ? (query ? !this.collapsedMatches().has(id) : open) : undefined;
-        rows.push({ id, name, level, expanded });
+        rows.push({ id, name, label: this.name(id), level, expanded });
         if (expanded) rows.push(...nested);
       }
       return rows;
@@ -88,20 +115,28 @@ export class ConstraintFilterComponent implements OnDestroy {
     return visit(this.categories() ?? [], 0, !query);
   });
 
-  find(text: string): void {
+  find(text: string, panel?: HTMLElement): void {
     this.query.set(text);
     this.collapsedMatches.set(new Set());
     // A category chosen from a search must still be in view when the search is cleared or reopened.
     if (!text.trim() && this.kind() === 'category') {
       const expanded = new Set(this.expanded());
       for (const id of this.draft()) {
-        let parent = this.categoryIndex.get(id)?.parent;
+        let parent = this.categoryIndex().parent(id);
         while (parent && !expanded.has(parent)) {
           expanded.add(parent);
-          parent = this.categoryIndex.get(parent)?.parent;
+          parent = this.categoryIndex().parent(parent);
         }
       }
       this.expanded.set(expanded);
+      if (panel && this.draft().length) {
+        requestAnimationFrame(() => {
+          // Compact panels scroll as a whole. Keep the search input in view there.
+          if (!panel.classList.contains('compact')) {
+            panel.querySelector('.option.chosen')?.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
     }
   }
 
@@ -123,13 +158,6 @@ export class ConstraintFilterComponent implements OnDestroy {
     try {
       const nodes = await source.categoryTree({ signal });
       if (signal.aborted) return;
-      const index = (nodes: readonly CedConstraintCategory[], parent?: string) => {
-        for (const node of nodes) {
-          this.categoryIndex.set(node.id, { name: node.name, parent });
-          if (node.children) index(node.children, node.id);
-        }
-      };
-      index(nodes);
       this.categories.set(nodes);
     } catch {
       if (!signal.aborted) this.problem.set(true);
@@ -144,7 +172,6 @@ export class ConstraintFilterComponent implements OnDestroy {
     const { signal } = this.session;
     this.draft.set(this.applied());
     this.all.set(this.appliedAll());
-    this.find('');
     if (this.kind() === 'category') void this.readTree(signal);
     const position = () => {
       const rect = chip.getBoundingClientRect();
@@ -167,10 +194,12 @@ export class ConstraintFilterComponent implements OnDestroy {
       panel.scrollTop = 0;
       panel.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
     });
+    this.find('', panel);
     // On WebKit a pointer click on a checkbox can leave focus outside the popover.
     window.addEventListener(
       'keydown',
       (event) => {
+        if (trapTab(panel, event)) return;
         if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
         event.preventDefault();
         event.stopPropagation();

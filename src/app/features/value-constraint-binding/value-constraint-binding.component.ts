@@ -31,6 +31,7 @@ import { countKey } from '../../i18n/messages';
 import { TranslatePipe } from '../../i18n/i18n';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { deepestActiveElement } from '../../shared/focus-trap';
 import { ResultGrid } from '../../shared/result-grid';
 import { publicationStatusLabel } from '../../shared/publication-status';
 import { ConstraintFilterComponent, constraintOptionLabel } from './constraint-filter.component';
@@ -134,6 +135,7 @@ export class ValueConstraintBindingComponent {
   readonly searchQuery = signal('');
   readonly loading = signal(false);
   readonly loadingMore = signal(false);
+  readonly readingChoice = signal(false);
   readonly pageAnnouncement = signal('');
   readonly results = signal<CedValueConstraintSummary[]>([]);
   readonly selected = signal<CedValueConstraintSummary | null>(null);
@@ -247,6 +249,7 @@ export class ValueConstraintBindingComponent {
     else this.focusTarget()?.nativeElement.focus();
     this.loading.set(false);
     this.loadingMore.set(false);
+    this.readingChoice.set(false);
     this.checkingDefault.set(false);
     this.pendingDefaultClear.set(null);
     this.pickerError.set(null);
@@ -262,6 +265,7 @@ export class ValueConstraintBindingComponent {
     // A new search replaces the choices. Load more only extends them.
     this.activeAbort?.abort();
     clearTimeout(this.searchTimer);
+    this.readingChoice.set(false);
     this.checkingDefault.set(false);
     this.pickerError.set(null);
     this.selected.set(null);
@@ -312,7 +316,7 @@ export class ValueConstraintBindingComponent {
   async runSearch(cursor?: string): Promise<void> {
     const src = this.source();
     const more = cursor !== undefined;
-    if (!src || (more && (this.loading() || this.loadingMore()))) return;
+    if (!src || (more && (this.loading() || this.loadingMore() || this.readingChoice()))) return;
     // A search still waiting for typing to pause replaces the results a further page would extend.
     if (!more) clearTimeout(this.searchTimer);
     const signal = this.beginRequest();
@@ -357,7 +361,7 @@ export class ValueConstraintBindingComponent {
   }
 
   selectCandidate(item: CedValueConstraintSummary): void {
-    if (this.selected() === item) return;
+    if (this.readingChoice() || this.selected() === item) return;
     this.pendingDefaultClear.set(null);
     this.pickerError.set(null);
     this.selected.set(item);
@@ -365,7 +369,7 @@ export class ValueConstraintBindingComponent {
 
   async done(): Promise<void> {
     const item = this.selected();
-    if (!item || this.loading() || this.pendingDefaultClear() || this.locked()) return;
+    if (!item || this.loading() || this.readingChoice() || this.pendingDefaultClear() || this.locked()) return;
     clearTimeout(this.searchTimer);
     this.loadingMore.set(false);
     await this.loadChoice(item, 'picker');
@@ -408,7 +412,7 @@ export class ValueConstraintBindingComponent {
   async loadChoice(item: CedValueConstraintSummary | CedArtifactVersion, origin: 'picker' | 'versions'): Promise<void> {
     const src = this.source();
     if (!src) return;
-    const loading = origin === 'picker' ? this.loading : this.versionsLoading;
+    const loading = origin === 'picker' ? this.readingChoice : this.versionsLoading;
     const problem = origin === 'picker' ? this.pickerError : this.versionError;
     const signal = this.beginRequest();
     loading.set(true);
@@ -421,8 +425,27 @@ export class ValueConstraintBindingComponent {
       if (!signal.aborted)
         problem.set(error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.loadFailed'));
     } finally {
-      if (!signal.aborted) loading.set(false);
+      if (!signal.aborted) {
+        loading.set(false);
+        if (origin === 'picker' && problem()) this.revealFailedChoice(signal);
+      }
     }
+  }
+
+  /** The alert can reduce the list height. Keep the selection visible without stealing a new focus. */
+  private revealFailedChoice(signal: AbortSignal): void {
+    afterNextRender(
+      () => {
+        const dialog = this.pickerDialog()?.nativeElement;
+        if (signal.aborted || !dialog?.open || !this.pickerError()) return;
+        const active = deepestActiveElement();
+        const done = dialog.querySelector<HTMLButtonElement>('.actions .primary');
+        if (active && active !== document.body && active !== dialog && active !== done) return;
+        done?.focus({ preventScroll: true });
+        dialog.querySelector('.result-row.selected')?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The binding just made reads its identity from the document it was made from. */

@@ -8,6 +8,8 @@
 }
 .chip {
   @include controls.filter-chip;
+  // Keep the pill ends on a single line without clipping the outer lines of a wrapped label.
+  border-radius: min(var(--cedar-radius-pill), var(--cedar-space-6));
   &:focus-within:has(:focus-visible) {
     @include controls.focus-ring;
   }

@@ -74,6 +74,24 @@ describe('Published constraint filters', () => {
     expect(shown()).toEqual(['lab', 'sample', 'tissue', 'study']);
   });
 
+  it('uses the shortest distinct ancestor path across the entire tree, including collapsed siblings', async () => {
+    const { component, toggle } = render(async () => [
+      ...['Research', 'Clinical'].map((name) => ({
+        id: name,
+        name,
+        children: [{ id: name + '-study', name: 'Study', children: [{ id: name + '-events', name: 'Events' }] }],
+      })),
+      { id: 'other', name: 'Other', children: [{ id: 'other-events', name: 'Events' }] },
+    ]);
+    toggle('open');
+    await Promise.resolve();
+    component.applied.set(['Research-events', 'other-events']);
+    expect(component.title()).toBe('Category: Events (Research / Study) or Events (Other)');
+    component.find('Events');
+    expect(component.choices().find((row) => row.id === 'Clinical-events')?.label).toBe('Events (Clinical / Study)');
+    expect(component.choices().find((row) => row.id === 'other')?.label).toBe('Other');
+  });
+
   it('cancels a pending tree read when its picker closes', () => {
     let active!: AbortSignal;
     const { fixture, toggle } = render(({ signal }) => {

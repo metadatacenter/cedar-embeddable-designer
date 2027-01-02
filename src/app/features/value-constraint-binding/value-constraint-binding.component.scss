@@ -245,10 +245,14 @@
 }
 .table-scroll {
   overflow: auto;
-  @media (max-height: 500px) {
-    flex: none;
-  }
   max-height: min(420px, 50dvh);
+  // Short lists and the empty message keep their natural height. Longer lists can
+  // shrink to Workspace's grid minimum, then the dialog scrolls around them.
+  flex: none;
+  &:has(.result-row:nth-child(5)) {
+    flex-shrink: 1;
+    min-height: min(spacing.$resource-grid-min-height, 50dvh);
+  }
 }
 th:nth-child(2) {
   width: 100%;
@@ -276,10 +280,10 @@ th:nth-child(2) {
 .vc-load-more {
   display: block;
   margin: var(--cedar-space-3) auto 0;
-  &[aria-disabled='true'] {
-    opacity: var(--cedar-control-disabled-opacity);
-    cursor: default;
-  }
+}
+.vc-bind-picker-dialog button[aria-disabled='true'] {
+  opacity: var(--cedar-control-disabled-opacity);
+  cursor: default;
 }
 .vc-default-warning button {
   white-space: normal;

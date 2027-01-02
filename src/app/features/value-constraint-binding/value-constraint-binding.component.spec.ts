@@ -404,6 +404,37 @@ describe('ValueConstraintBindingComponent picker', () => {
     expect(buttonNamed(fixture.nativeElement, 'Datatype')).toBeUndefined();
   });
 
+  it('keeps the grid while reading, prevents duplicate requests and drops a late failure after a new search', async () => {
+    const { service } = setup('text');
+    const results = [summary(1, 'xsd:string'), summary(2, 'xsd:string')];
+    let reject!: (reason: Error) => void;
+    const load = vi.fn(() => new Promise<CedJsonObject>((_, fail) => (reject = fail)));
+    const search = vi.fn(async () => ({ results, nextCursor: 'more' }));
+    service.valueConstraintSource.set({ search, load });
+    const fixture = render(service);
+    const picker = fixture.componentInstance;
+    await picker.openPicker();
+    picker.selectCandidate(results[0]);
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('.result-row.selected');
+    const read = picker.done();
+    fixture.detectChanges();
+    expect(row).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.result-row.selected')).toBe(row);
+    picker.selectCandidate(results[1]);
+    await picker.done();
+    await picker.runSearch('more');
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(search).toHaveBeenCalledTimes(1);
+    expect(picker.selected()).toBe(results[0]);
+    await picker.filterChanged({ category: { ids: ['lab'], match: 'any' } });
+    reject(new Error('Old failure'));
+    await read;
+    expect(picker.pickerError()).toBeNull();
+    expect(picker.readingChoice()).toBe(false);
+    expect(picker.selected()).toBeNull();
+  });
+
   it('applies a datatype to the current query and ignores an earlier search that finishes later', async () => {
     const { service } = setup('number');
     let first!: AbortSignal;

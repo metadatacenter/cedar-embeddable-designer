@@ -82,7 +82,7 @@ async function withSource(
     ruleKinds?: string[];
   }[] = constraints,
   filters = false,
-  failOnce?: { query: string; cursor?: string },
+  failOnce?: { query: string; cursor?: string } | 'load',
 ): Promise<void> {
   const doc = templateToJson(
     buildTemplate({ name: 'Bindings', description: '', identifier: 'urn:bindings', version: '0.0.1', fields }),
@@ -106,6 +106,18 @@ async function withSource(
                   ],
                 },
                 { id: 'other', name: 'Other' },
+                ...[
+                  'Curation & Collections',
+                  'Metadata Scope',
+                  'Programs & Consortia',
+                  'Standards & Frameworks',
+                  'FHIR',
+                ].map((name, i) => ({ id: 'group' + i, name })),
+                ...['Research', 'Standards'].map((name) => ({
+                  id: name,
+                  name,
+                  children: [{ id: name + '-events', name: 'Adverse Events' }],
+                })),
               ],
               ruleKinds: ['enumerated', 'branch', 'ontology', 'reference', 'intersection'],
             }
@@ -113,7 +125,7 @@ async function withSource(
         search: async (query: string, options: Omit<SearchCall, 'query'>) => {
           const { cursor, datatypes, category, ruleKinds } = options;
           calls.push({ query, cursor, datatypes, category, ruleKinds });
-          if (failOnce && failOnce.query === query && failOnce.cursor === cursor) {
+          if (failOnce && failOnce !== 'load' && failOnce.query === query && failOnce.cursor === cursor) {
             failOnce = undefined;
             throw new Error('Search unavailable');
           }
@@ -142,6 +154,11 @@ async function withSource(
           };
         },
         load: async (vcId: string) => {
+          if (failOnce === 'load') {
+            failOnce = undefined;
+            await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            throw new Error('Definition unavailable');
+          }
           const c = constraints.find((candidate) => id(candidate.n) === vcId)!;
           return {
             '@id': vcId,
@@ -402,6 +419,10 @@ test('a date field filters by Date and Date Time, and Escape closes the picker',
   const date = options.getByRole('checkbox', { name: 'Date', exact: true });
   const dateTime = options.getByRole('checkbox', { name: 'Date Time', exact: true });
   await expect(date).toBeFocused();
+  await page.keyboard.press(tabKey(page, 'Shift+Tab'));
+  await expect(button('Apply')).toBeFocused();
+  await page.keyboard.press(tabKey(page));
+  await expect(date).toBeFocused();
   await dateTime.check();
   await button('Apply').click();
   await expect(button('Datatype: Date Time')).toBeVisible();
@@ -598,6 +619,141 @@ test('paging preserves selection, keeps retry reachable and focuses the first ne
   await expect(rows.nth(2)).toHaveAccessibleName('Select Specimen code, version 3.0.0');
   await expect(rows.nth(3)).toHaveAccessibleName('Select Specimen code, version 4.0.0');
   await expect(dialog.getByRole('status')).toHaveText('2 more results loaded.');
+});
+
+test('Tab stays in open filters and duplicate category names identify their branches', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const designer = await openDesigner(page, '?picker=stub');
+  await withSource(page, [field({ type: 'controlledTerms' })], composedConstraints, true);
+  const panel = await openSettings(designer.locator('app-field-card').first());
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.locator('dialog[open]');
+  const row = dialog.locator('tr.result-row');
+  await row.click();
+  for (const name of ['Rule kind', 'Category']) {
+    const trigger = dialog.getByRole('button', { name, exact: true });
+    await trigger.press('Enter');
+    const filter = dialog.getByRole('dialog', { name, exact: true });
+    const first = filter.locator('input').first();
+    await expect(first).toBeFocused();
+    await page.keyboard.press(tabKey(page, 'Shift+Tab'));
+    await expect(filter.getByRole('button', { name: 'Apply' })).toBeFocused();
+    await page.keyboard.press(tabKey(page));
+    await expect(first).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    await expect(row).toHaveAttribute('aria-selected', 'true');
+  }
+  await dialog.getByRole('button', { name: 'Category' }).click();
+  const find = dialog.getByRole('textbox');
+  await find.fill('Adverse Events');
+  for (const parent of ['Research', 'Standards']) {
+    await dialog.getByRole('checkbox', { name: 'Adverse Events (' + parent + ')' }).check();
+  }
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  const pill = dialog.getByRole('button', {
+    name: 'Category: Adverse Events (Research) or Adverse Events (Standards)',
+  });
+  await expect(pill).toBeFocused();
+  expect((await calls(page)).at(-1)?.category).toEqual({ ids: ['Research-events', 'Standards-events'], match: 'any' });
+  await pill.press('Enter');
+  await expect(find).toBeFocused();
+  await expect(dialog.getByRole('checkbox', { checked: true }).first()).toBeInViewport();
+});
+
+test('wrapped filter pills leave readable results and an empty state across the short viewport boundary', async ({
+  page,
+}) => {
+  const designer = await openDesigner(page, '?picker=stub');
+  const rows = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...composedConstraints[0], n, categories: ['group0'] }));
+  await withSource(page, [field({ type: 'controlledTerms' })], rows, true);
+  const panel = await openSettings(designer.locator('app-field-card').first());
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.locator('dialog[open]');
+  await dialog.getByRole('button', { name: 'Category' }).click();
+  for (const name of [
+    'Curation & Collections',
+    'Metadata Scope',
+    'Programs & Consortia',
+    'Standards & Frameworks',
+    'FHIR',
+  ]) {
+    await dialog.getByRole('checkbox', { name }).check();
+  }
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await dialog.getByRole('button', { name: 'Rule kind' }).click();
+  const rules = dialog.getByRole('dialog', { name: 'Rule kind' });
+  await expect(rules.getByRole('checkbox')).toHaveCount(5);
+  for (const option of await rules.getByRole('checkbox').all()) await option.check();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  const applied = dialog.getByRole('button', { name: /^Rule kind: Listed terms/ });
+  await expect(applied).toBeFocused();
+  const more = dialog.getByRole('button', { name: 'Load more' });
+  for (const count of [4, 6]) {
+    await more.press('Enter');
+    await expect(dialog.locator('tr.result-row')).toHaveCount(count);
+    await expect(dialog.locator('tr.result-row').nth(count - 2)).toBeFocused();
+  }
+  // The grid remembers the first row of the last page loaded.
+  const row = dialog.locator('tr.result-row').nth(4);
+  const category = dialog.getByRole('button', { name: /^Category: Curation/ });
+  for (const height of [500, 501, 520, 568]) {
+    await page.setViewportSize({ width: 320, height });
+    await category.scrollIntoViewIfNeeded();
+    // A tall pill's curved edge used to clip the first letter even with no horizontal overflow.
+    expect(
+      await category.evaluate((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button.firstChild!);
+        const first = text.getClientRects()[0];
+        const root = button.getRootNode() as ShadowRoot;
+        return button.contains(root.elementFromPoint(first.left + 1, first.top + 2));
+      }),
+    ).toBe(true);
+    await applied.focus();
+    await page.keyboard.press(tabKey(page));
+    await page.keyboard.press(tabKey(page));
+    // Firefox also tabs to a scrollable container before its first row.
+    if (await dialog.locator('.table-scroll:focus').count()) await page.keyboard.press(tabKey(page));
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport({ ratio: 0.99 });
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.keyboard.press('Space');
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await dialog.getByRole('searchbox').fill('absent');
+  const empty = dialog.getByRole('grid').getByRole('status');
+  await expect(empty).toContainText('No compatible');
+  await empty.scrollIntoViewIfNeeded();
+  await expect(empty).toBeInViewport({ ratio: 0.99 });
+});
+
+test('a failed Done keeps a later choice visible and focused for retry', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const designer = await openDesigner(page);
+  const rows = [1, 2, 3, 4].map((n) => ({
+    ...constraints[0],
+    n,
+    name: 'Specimen ' + n,
+    description: 'Specimen description. '.repeat(6),
+  }));
+  await withSource(page, [field({})], rows, false, 'load');
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.locator('dialog[open]');
+  await dialog.getByRole('button', { name: 'Load more' }).press('Enter');
+  const choice = dialog.getByRole('row', { name: /Select Specimen 4/ });
+  await expect(dialog.getByRole('row', { name: /Select Specimen 3/ })).toBeFocused();
+  await choice.press('Space');
+  const done = dialog.getByRole('button', { name: 'Done' });
+  await expect(done).toBeEnabled();
+  await done.press('Enter');
+  await expect(dialog.getByRole('alert')).toHaveText('Definition unavailable');
+  await expect(choice).toHaveAttribute('aria-selected', 'true');
+  await expect(choice).toBeInViewport({ ratio: 0.99 });
+  await expect(done).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(panel.locator('.vc-identity-name')).toHaveText('Specimen 4');
 });
 
 for (const lang of ['en', 'hu']) {
