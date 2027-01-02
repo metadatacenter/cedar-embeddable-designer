@@ -54,7 +54,7 @@ th:nth-child(4) {
 }
 th,
 td {
-  @include spacing.apply(padding, compact-row);
+  padding: var(--cedar-space-0-5) var(--cedar-space-2);
   vertical-align: top;
 }
 input,
@@ -123,12 +123,8 @@ button:disabled {
 .empty {
   color: var(--cedar-text-muted);
 }
-// The shared field-error role, with the host's override of its colour as the designer's other
-// errors take it.
 p[role='alert'] {
-  @include patterns.field-error;
-  --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-  color: var(--cedar-control-error, var(--cedar-status-error-text));
+  @include authoring.field-error;
 }
 .remove {
   @include patterns.icon-button;

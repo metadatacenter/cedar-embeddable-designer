@@ -1,9 +1,6 @@
-@use '@org.metadatacenter/cedar-design-tokens/patterns';
-// The shared field-error role, then the public host override of its colour.
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
 .ced-field-error {
-  @include patterns.field-error;
-  --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-  color: var(--cedar-control-error, var(--cedar-status-error-text));
+  @include authoring.field-error;
 }
 
 // CEDAR's advisory colour; this explains a read-only state rather than an invalid value.

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A controlled-term field with no source of terms cannot be saved, since CEDAR no longer stores one. The designer says so once, in words, in place of the validator's own messages. A field's last source can still be removed while its author chooses another.
 - The bundle is about 22 KB smaller to download, so the designer opens sooner on a slow connection.
+- Several dialogs leave 8px on each side of a window at most 600px wide, in place of 16px.
 
 ### Fixed
 

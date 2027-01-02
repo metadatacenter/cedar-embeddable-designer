@@ -389,7 +389,7 @@
   outline-style: none;
   transition: border-color var(--cedar-motion-duration-fast) var(--cedar-motion-ease-standard);
   width: 100%;
-  @include spacing.apply(padding-bottom, compact);
+  padding-bottom: var(--cedar-space-0-5);
   &:focus {
     border-color: var(--cedar-color-primary);
   }
@@ -478,7 +478,7 @@
   display: grid;
   grid-template-columns: spacing.$brand-mark-size minmax(0, max-content);
   grid-template-rows: 1fr 1fr;
-  @include spacing.apply(gap, compact);
+  gap: var(--cedar-space-0-5);
   column-gap: var(--cedar-space-2);
   min-width: 0;
 }

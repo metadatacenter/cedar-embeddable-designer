@@ -1,5 +1,5 @@
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
-@use '@org.metadatacenter/cedar-design-tokens/patterns';
 
 // The rules a settings panel's content shares with the settings tabs that hold it, for a component
 // rendered inside a panel, whose own encapsulated styles do not reach it.
@@ -16,33 +16,15 @@
   }
 }
 
-// The shared field-error role, with the host's override of its colour as the designer's other
-// errors take it.
 @mixin alert {
   p[role='alert'] {
-    @include patterns.field-error;
-    --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-    color: var(--cedar-control-error, var(--cedar-status-error-text));
+    @include authoring.field-error;
   }
 }
 
-// Labels in the muted text beside their values, in two columns.
+// The package's identity facts, under the name the version panel reads.
 @mixin identity {
-  .identity {
-    display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--cedar-space-1) var(--cedar-space-3);
-    margin: 0;
-    font-size: var(--cedar-font-size);
-  }
-  .identity dt {
-    color: var(--cedar-text-muted);
-    font-style: normal;
-  }
-  .identity dd {
-    margin: 0;
-    overflow-wrap: anywhere;
-  }
+  @include authoring.identity;
 }
 
 @mixin focus-ring {
@@ -69,9 +51,7 @@
 // Why a field or an element cannot be saved, on its card while its settings are closed.
 @mixin reason {
   .settings-reason {
-    @include patterns.field-error;
+    @include authoring.field-error;
     margin-block: var(--cedar-space-1);
-    --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-    color: var(--cedar-control-error, var(--cedar-status-error-text));
   }
 }

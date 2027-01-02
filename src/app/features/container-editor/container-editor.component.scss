@@ -139,10 +139,10 @@
 }
 @container (max-width: 400px) {
   .nested-content {
-    @include spacing.apply(--element-child-inset, control-inset);
+    --element-child-inset: var(--cedar-space-1-5);
   }
   .nested-header {
-    @include spacing.apply(--element-child-inset, control-inset);
+    --element-child-inset: var(--cedar-space-1-5);
   }
 }
 

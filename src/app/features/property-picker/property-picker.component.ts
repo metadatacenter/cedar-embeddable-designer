@@ -158,7 +158,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       @include patterns.dialog-surface($padding: 0);
       @include patterns.dialog-placement;
       box-sizing: border-box;
-      width: min(1024px, calc(100vw - 2 * var(--cedar-space-4)));
+      @include patterns.viewport-fit(1024px);
       max-width: none;
       overflow: auto;
       // The picker gives way in a short window, so its results scroll and its buttons stay in view.
@@ -169,9 +169,6 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
       > cedar-embeddable-term-picker {
         flex: 0 1 auto;
         min-height: 0;
-      }
-      @media (max-width: 600px) {
-        width: min(1024px, calc(100vw - 2 * var(--cedar-space-2)));
       }
     }
     [role='alert'] {

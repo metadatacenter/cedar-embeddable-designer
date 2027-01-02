@@ -1,4 +1,5 @@
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
+@use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '../../shared/drop-line';
 :host {
@@ -71,7 +72,7 @@ button {
   gap: var(--cedar-space-2);
   min-width: 0;
   margin-inline-end: var(--cedar-space-1);
-  @include spacing.apply(padding, outline-row);
+  padding: var(--cedar-space-0-5) 0;
   color: var(--cedar-text-primary);
   text-align: left;
   font-size: var(--cedar-font-size);
@@ -172,6 +173,5 @@ ul.drop-last::after {
   list-style: none;
 }
 button:focus-visible {
-  outline: var(--cedar-focus-ring-width) solid var(--cedar-color-primary);
-  outline-offset: calc(-1 * var(--cedar-focus-ring-width));
+  @include controls.focus-ring($inset: true);
 }

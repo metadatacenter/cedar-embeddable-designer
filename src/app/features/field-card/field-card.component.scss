@@ -10,7 +10,7 @@
   align-self: center;
   color: var(--cedar-text-muted);
   cursor: grab;
-  @include spacing.apply(padding, compact);
+  padding: var(--cedar-space-0-5);
 }
 app-icon {
   display: inline-flex;
@@ -206,7 +206,7 @@ app-icon {
 }
 .field-name {
   border: none;
-  @include spacing.apply(padding-bottom, compact);
+  padding-bottom: var(--cedar-space-0-5);
   min-width: 0;
   // One line and its padding come to 23px. On a narrow host the insertion button hidden above the
   // card overlaps the name's line, so spacing cannot excuse the missing pixel.
@@ -249,7 +249,7 @@ app-icon {
   align-items: center;
   justify-content: center;
   color: var(--cedar-color-primary);
-  @include spacing.apply(padding, compact);
+  padding: var(--cedar-space-0-5);
   border: none;
   background: transparent;
   cursor: pointer;
@@ -299,7 +299,7 @@ app-field-summary {
 }
 .content-label {
   display: block;
-  @include spacing.apply(margin-bottom, compact);
+  margin-bottom: var(--cedar-space-0-5);
 }
 // A static field's one value takes the height of every other box in the tabs.
 .field-content-control {
@@ -308,7 +308,7 @@ app-field-summary {
   width: 100%;
   border: 1px solid var(--cedar-control-border, var(--cedar-control-border-default));
   border-radius: var(--cedar-control-radius, var(--cedar-radius));
-  @include spacing.apply(padding, control-row);
+  padding: var(--cedar-space-1-5) var(--cedar-space-3);
   &[aria-invalid='true'] {
     border-color: var(--cedar-control-error, var(--cedar-status-error-text));
   }

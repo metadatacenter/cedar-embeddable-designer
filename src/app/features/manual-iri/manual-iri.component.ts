@@ -77,11 +77,9 @@ let nextManualIriId = 0;
       opacity: var(--cedar-control-disabled-opacity);
       cursor: default;
     }
-    // The shared field-error role, with the host's override of its colour as the designer's other
-    // errors take it.
+    // A host can override the colour of an error.
     p {
-      @include patterns.field-error;
-      color: var(--cedar-control-error, var(--cedar-status-error-text));
+      @include patterns.field-error($color: var(--cedar-control-error, var(--cedar-status-error-text)));
     }
   `,
 })
