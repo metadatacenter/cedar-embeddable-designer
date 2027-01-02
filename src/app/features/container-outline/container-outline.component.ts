@@ -1,5 +1,5 @@
 import { elementDisplayName, fieldDisplayName } from '../../core/model/field-display-name';
-import { Component, ElementRef, input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, inject } from '@angular/core';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { ContainerDraft, ChildNode, fieldView, parentOf } from '../../core/model/container-draft';
 import { ChildDrag } from '../child-drag/child-drag.service';
@@ -11,6 +11,7 @@ import { CountKeyPipe } from '../../i18n/count-key.pipe';
 
 @Component({
   selector: 'app-container-outline',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DragDropModule, IconComponent, CountKeyPipe, TranslatePipe],
   template: `<ul
     cdkDropList

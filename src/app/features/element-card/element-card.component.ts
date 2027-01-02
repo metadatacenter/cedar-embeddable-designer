@@ -10,6 +10,7 @@ import { PropertyPickerComponent } from '../property-picker/property-picker.comp
 import { VersionPanelComponent } from '../version-panel/version-panel.component';
 import {
   afterRenderEffect,
+  ChangeDetectionStrategy,
   Component,
   input,
   inject,
@@ -30,6 +31,7 @@ import { TemplateService } from '../../core/services/template.service';
 
 @Component({
   selector: 'app-element-card',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ArtifactNameDirective,
     IconComponent,

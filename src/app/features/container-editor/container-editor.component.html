@@ -73,30 +73,33 @@
                 [attr.aria-label]="'containerEditor.version' | translate"
               />
               @if (placementNode() && !placementLocked()) {
-                <dialog
-                  #deleteDialog
-                  class="delete-dialog"
-                  [attr.aria-labelledby]="'delete-title-' + container().id"
-                  [attr.aria-describedby]="'delete-description-' + container().id"
-                >
-                  <h2 [id]="'delete-title-' + container().id">
-                    <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
-                      'containerEditor.deleteTitle' | translate
-                    }}
-                  </h2>
-                  <p [id]="'delete-description-' + container().id">
-                    {{
-                      'containerEditor.deleteDescription'
-                        | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
-                    }}
-                  </p>
-                  <form method="dialog">
-                    <button autofocus>{{ 'common.cancel' | translate }}</button>
-                    <button type="button" class="primary" (click)="deleteDialog.close(); deleteElement()">
-                      {{ 'common.delete' | translate }}
-                    </button>
-                  </form>
-                </dialog>
+                @if (confirmingDelete()) {
+                  <dialog
+                    #deleteDialog
+                    class="delete-dialog"
+                    (close)="onDeleteDialogClose($event)"
+                    [attr.aria-labelledby]="'delete-title-' + container().id"
+                    [attr.aria-describedby]="'delete-description-' + container().id"
+                  >
+                    <h2 [id]="'delete-title-' + container().id">
+                      <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
+                        'containerEditor.deleteTitle' | translate
+                      }}
+                    </h2>
+                    <p [id]="'delete-description-' + container().id">
+                      {{
+                        'containerEditor.deleteDescription'
+                          | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
+                      }}
+                    </p>
+                    <form method="dialog">
+                      <button autofocus>{{ 'common.cancel' | translate }}</button>
+                      <button type="button" class="primary" (click)="deleteDialog.close(); deleteElement()">
+                        {{ 'common.delete' | translate }}
+                      </button>
+                    </form>
+                  </dialog>
+                }
                 <button
                   type="button"
                   class="element-delete"
@@ -106,7 +109,7 @@
                       | translate: { name: shownName().trim() || ('containerEditor.thisElement' | translate) }
                   "
                   [title]="'containerEditor.delete' | translate"
-                  (click)="container().children.length ? deleteDialog.showModal() : deleteElement()"
+                  (click)="requestDeleteElement()"
                 >
                   <app-icon key="trash" />
                 </button>

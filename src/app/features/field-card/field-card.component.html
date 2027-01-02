@@ -69,37 +69,40 @@
             @if (!standalone) {
               <button
                 type="button"
-                (click)="requestDelete(deleteDialog)"
+                (click)="requestDelete()"
                 class="field-icon-action"
                 [title]="'fieldCard.delete' | translate"
                 [attr.aria-label]="'fieldCard.delete' | translate"
               >
                 <app-icon key="trash" size="small"></app-icon>
               </button>
-              <dialog
-                #deleteDialog
-                class="delete-dialog"
-                [attr.aria-labelledby]="'delete-title-' + field.id"
-                [attr.aria-describedby]="'delete-description-' + field.id"
-              >
-                <h2 [id]="'delete-title-' + field.id">
-                  <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
-                    'fieldCard.deleteTitle' | translate
-                  }}
-                </h2>
-                <p [id]="'delete-description-' + field.id">
-                  {{
-                    'fieldCard.deleteDescription'
-                      | translate: { name: shownName.trim() || ('fieldCard.thisField' | translate) }
-                  }}
-                </p>
-                <form method="dialog">
-                  <button autofocus>{{ 'common.cancel' | translate }}</button>
-                  <button type="button" class="primary" (click)="deleteDialog.close(); deleteField()">
-                    {{ 'common.delete' | translate }}
-                  </button>
-                </form>
-              </dialog>
+              @if (confirmingDelete()) {
+                <dialog
+                  #deleteDialog
+                  class="delete-dialog"
+                  (close)="onDeleteDialogClose($event)"
+                  [attr.aria-labelledby]="'delete-title-' + field.id"
+                  [attr.aria-describedby]="'delete-description-' + field.id"
+                >
+                  <h2 [id]="'delete-title-' + field.id">
+                    <app-icon key="trash" [style.color]="'var(--cedar-color-primary)'" />{{
+                      'fieldCard.deleteTitle' | translate
+                    }}
+                  </h2>
+                  <p [id]="'delete-description-' + field.id">
+                    {{
+                      'fieldCard.deleteDescription'
+                        | translate: { name: shownName.trim() || ('fieldCard.thisField' | translate) }
+                    }}
+                  </p>
+                  <form method="dialog">
+                    <button autofocus>{{ 'common.cancel' | translate }}</button>
+                    <button type="button" class="primary" (click)="deleteDialog.close(); deleteField()">
+                      {{ 'common.delete' | translate }}
+                    </button>
+                  </form>
+                </dialog>
+              }
             }
           </div>
         </div>

@@ -184,10 +184,25 @@ function buildContainerArtifact(
   return template;
 }
 
+const templateJsonCache = new WeakMap<Template | TemplateElement, JsonNode>();
+
 export function templateToJson(template: Template | TemplateElement): JsonNode {
   return template instanceof TemplateElement
     ? SchemaJsonWriters.getStrict().getTemplateElementWriter().getAsJsonNode(template)
     : SchemaJsonWriters.getStrict().getTemplateWriter().getAsJsonNode(template);
+}
+
+/**
+ * Cached read-only JSON projection for an immutable model instance. Callers must not mutate
+ * the returned tree; public boundaries clone before exposing it.
+ */
+export function cachedTemplateJson(template: Template | TemplateElement): JsonNode {
+  let json = templateJsonCache.get(template);
+  if (!json) {
+    json = templateToJson(template);
+    templateJsonCache.set(template, json);
+  }
+  return json;
 }
 
 /** Validate a reusable specification, including its deployment settings. */

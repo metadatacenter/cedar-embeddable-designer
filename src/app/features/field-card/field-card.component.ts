@@ -10,11 +10,13 @@ import {
   afterNextRender,
   ApplicationRef,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
   Injector,
   Input,
+  signal,
   viewChild,
   DOCUMENT,
 } from '@angular/core';
@@ -140,9 +142,33 @@ export class FieldCardComponent {
   }
 
   /** Asks before deleting, as an element with children does. A field nothing was entered in goes at once. */
-  requestDelete(dialog: HTMLDialogElement): void {
-    if (untouchedField(this.field)) this.deleteField();
-    else dialog.showModal();
+  readonly confirmingDelete = signal(false);
+  private readonly deleteDialogRef = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  requestDelete(dialog?: HTMLDialogElement): void {
+    if (untouchedField(this.field)) {
+      this.deleteField();
+      return;
+    }
+    if (dialog) {
+      dialog.showModal();
+      return;
+    }
+    const existing = this.deleteDialogRef()?.nativeElement;
+    if (existing) {
+      if (!existing.open) existing.showModal();
+      return;
+    }
+    this.confirmingDelete.set(true);
+    this.cdr.detectChanges();
+    const el = this.deleteDialogRef()?.nativeElement;
+    if (el && !el.open) el.showModal();
+  }
+
+  onDeleteDialogClose(event: Event): void {
+    const dialog = event.target as HTMLDialogElement | null;
+    if (dialog && !dialog.open) this.confirmingDelete.set(false);
   }
 
   /** Why an option box is wrong, once its author has left it: it is blank, or it repeats another. */

@@ -322,6 +322,27 @@ for (const width of [1280, 375]) {
     await dialog.getByRole('button', { name: 'Close' }).click();
     await expect(trigger).toBeFocused();
   });
+
+  test(`at ${width}: the value-constraint picker's one-line boxes match the Constraint panel height`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    const designer = await openDesigner(page);
+    await withSource(page, [field({ type: 'text', name: 'Specimen identifier' })]);
+    const panel = await openSettings(designer.locator('app-field-card').first());
+    await panel.getByRole('button', { name: 'Use published value constraint…' }).click();
+    const dialog = panel.getByRole('dialog', { name: 'Choose a published value constraint' });
+    await expect(dialog.getByRole('searchbox', { name: 'Search published value constraints' })).toBeVisible();
+    const heights = await panel.evaluate((section) => {
+      const selector =
+        'input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select:not([multiple]):not([size]), textarea';
+      return [...section.querySelectorAll<HTMLElement>(selector)]
+        .filter((box) => box.getClientRects().length > 0 && parseFloat(getComputedStyle(box).borderTopWidth) > 0)
+        .map((box) => Math.round(box.getBoundingClientRect().height));
+    });
+    expect(heights.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(heights)).toEqual(new Set([heights[0]]));
+  });
 }
 
 test('the grid stages one choice and Cancel discards it without touching the field', async ({ page }) => {
