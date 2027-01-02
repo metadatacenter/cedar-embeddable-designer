@@ -75,7 +75,12 @@ async function collectComponentStyles(script) {
   const start = file.statements
     .find((node) => !ts.isExpressionStatement(node) || !ts.isStringLiteral(node.expression))
     .getStart(file);
-  const declarations = [...names].map(([literal, name]) => `${name}=${literal}`).join(',');
+  // In the order of their text, stylesheets that open with the same rules stand together, which
+  // brings more of the repetitions within gzip's reach.
+  const declarations = [...names]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([literal, name]) => `${name}=${literal}`)
+    .join(',');
   const parts = [script.slice(0, start), `{const ${declarations};`];
   let cursor = start;
   for (const style of styles) {

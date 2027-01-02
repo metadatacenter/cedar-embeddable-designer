@@ -216,14 +216,6 @@ select.wide {
     grid-column: 1 / -1;
   }
 }
-.preferred-label {
-  margin-top: var(--cedar-space-2);
-}
-.preferred-label input {
-  width: 100%;
-  box-sizing: border-box;
-  @include authoring.compact-control;
-}
 @container (max-width: 480px) {
   .display-fields > label {
     grid-column: 1 / -1;

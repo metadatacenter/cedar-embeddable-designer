@@ -60,7 +60,7 @@ const UNNAMED_TOGGLE = {
     TranslatePipe,
   ],
   templateUrl: './container-editor.component.html',
-  styleUrls: ['../../shared/_field-error.scss', '../../app.component.scss', './container-editor.component.scss'],
+  styleUrls: ['../../shared/_field-error.scss', './container-editor.component.scss'],
 })
 export class ContainerEditorComponent {
   /**
