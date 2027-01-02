@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.17] - 2027-01-02
+
+Aligns with `cedar-model-typescript-library@1.0.44`.
+
+### Changed
+
+- Reduces DOM size, icon parsing, and redundant serialization work so authoring large templates stays more responsive.
+
+### Fixed
+
+- Aligns the search input height inside the value-constraint picker with the other one-line controls in the field designer's Constraint panel across desktop and mobile widths.
+
 ## [1.0.16] - 2027-01-02
 
 Aligns with `cedar-model-typescript-library@1.0.43`.
