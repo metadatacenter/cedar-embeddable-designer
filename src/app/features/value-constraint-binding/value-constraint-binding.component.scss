@@ -1,3 +1,4 @@
+@use '@org.metadatacenter/cedar-design-tokens/controls';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 
@@ -7,6 +8,9 @@
 }
 
 .vc-identity {
+  &:focus-visible {
+    @include controls.focus-ring;
+  }
   position: relative;
   border: 1px solid var(--cedar-border-rule);
   border-radius: var(--cedar-radius);
@@ -272,6 +276,10 @@ th:nth-child(2) {
 .vc-load-more {
   display: block;
   margin: var(--cedar-space-3) auto 0;
+  &[aria-disabled='true'] {
+    opacity: var(--cedar-control-disabled-opacity);
+    cursor: default;
+  }
 }
 .vc-default-warning button {
   white-space: normal;

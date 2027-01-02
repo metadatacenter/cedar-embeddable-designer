@@ -43,7 +43,7 @@
   <div class="options custom-scrollbar">
     @for (row of choices(); track row.id) {
       @let checked = draft().includes(row.id);
-      <div class="option" [class.chosen]="checked">
+      <div #option class="option" [class.chosen]="checked" (focusin)="option.scrollIntoView({ block: 'nearest' })">
         @if (category) {
           @if (row.expanded !== undefined) {
             <button

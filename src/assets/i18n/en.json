@@ -961,9 +961,7 @@
     },
     "sharedConstraint": "Shared value constraint",
     "privateConstraint": "Private value constraint",
-    "open": "Open",
     "openTitle": "Open the value constraint",
-    "rulesLabel": "Rules of the value constraint",
     "rules": {
       "type": "Type",
       "timezone": "Timezone",
@@ -977,9 +975,14 @@
     "detachConfirmBodyComposed": "Detach this field from the published value constraint? Composed rules cannot be edited inline, so detaching will clear the field's controlled-term constraints.",
     "detachConfirmAction": "Detach binding",
     "cancel": "Cancel",
-    "close": "Close",
     "pickerTitle": "Choose a published value constraint",
     "searchLabel": "Search published value constraints",
+    "retry": "Retry",
+    "selectVersion": "Select {{name}}, version {{version}}",
+    "added": {
+      "one": "{{count}} more result loaded.",
+      "other": "{{count}} more results loaded."
+    },
     "loading": "Loading…",
     "noMatches": "No compatible published value constraints found.",
     "publishedOnlyHint": "Only published value constraints appear here. Publish a draft in Workspace to bind it.",

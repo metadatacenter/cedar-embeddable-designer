@@ -42,6 +42,14 @@ section:popover-open {
   &.categories {
     width: 360px;
   }
+  &.compact {
+    display: block;
+    max-height: calc(100dvh - var(--cedar-space-4));
+    overflow-y: auto;
+    .options {
+      overflow: visible;
+    }
+  }
 }
 .find {
   position: relative;

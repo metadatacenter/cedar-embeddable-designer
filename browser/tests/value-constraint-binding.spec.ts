@@ -74,6 +74,7 @@ async function withSource(
   sourceConstraints: readonly {
     n: number;
     name: string;
+    version?: string;
     description?: string;
     datatype: string | null;
     rules: Record<string, unknown>;
@@ -81,12 +82,13 @@ async function withSource(
     ruleKinds?: string[];
   }[] = constraints,
   filters = false,
+  failOnce?: { query: string; cursor?: string },
 ): Promise<void> {
   const doc = templateToJson(
     buildTemplate({ name: 'Bindings', description: '', identifier: 'urn:bindings', version: '0.0.1', fields }),
   );
   await page.evaluate(
-    ({ doc, constraints, VC, filters }) => {
+    ({ doc, constraints, VC, filters, failOnce }) => {
       const id = (n: number) => `${VC}${n}0000000-0000-4000-8000-000000000000`;
       const calls: SearchCall[] = [];
       (window as unknown as { __vcCalls: typeof calls }).__vcCalls = calls;
@@ -111,6 +113,10 @@ async function withSource(
         search: async (query: string, options: Omit<SearchCall, 'query'>) => {
           const { cursor, datatypes, category, ruleKinds } = options;
           calls.push({ query, cursor, datatypes, category, ruleKinds });
+          if (failOnce && failOnce.query === query && failOnce.cursor === cursor) {
+            failOnce = undefined;
+            throw new Error('Search unavailable');
+          }
           const matching = constraints.filter((c) => {
             if (!c.name.toLowerCase().includes(query.toLowerCase())) return false;
             if (!filters) return true;
@@ -127,7 +133,7 @@ async function withSource(
               id: id(c.n),
               name: c.name,
               description: c.description,
-              version: '1.0.0',
+              version: c.version ?? '1.0.0',
               status: 'bibo:published',
               datatype: c.datatype,
               ruleKinds: c.ruleKinds,
@@ -143,7 +149,7 @@ async function withSource(
             'schema:schemaVersion': '1.7.0',
             'schema:name': c.name,
             'schema:description': `${c.name}, as the repository publishes it.`,
-            'pav:version': '1.0.0',
+            'pav:version': c.version ?? '1.0.0',
             'bibo:status': 'bibo:published',
             _valueConstraints: { datatype: c.datatype ?? 'xsd:string', ...c.rules },
           };
@@ -151,7 +157,7 @@ async function withSource(
       };
       host['template'] = doc;
     },
-    { doc, constraints: sourceConstraints, VC, filters },
+    { doc, constraints: sourceConstraints, VC, filters, failOnce },
   );
 }
 
@@ -206,11 +212,20 @@ test('an unbound text field binds to a published value constraint chosen in the 
   await done.click();
   await expect(panel.locator('dialog.vc-bind-picker-dialog')).toHaveCount(0);
   const card = panel.locator('.vc-identity');
+  await expect(card).toBeFocused();
+  await expect(card).toHaveAccessibleDescription('Specimen code 1.0.0');
   await expect(card.locator('.vc-identity-name')).toHaveText('Specimen code');
   await expect(card.locator('.vc-identity-version')).toHaveText('1.0.0');
   await expect(panel.getByRole('button', { name: 'Detach' })).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Use published value constraint…' })).toHaveCount(0);
   await expect(panel.locator('[name=minLength]')).not.toBeEditable();
+  const detach = panel.getByRole('button', { name: 'Detach', exact: true });
+  await detach.press('Enter');
+  await panel
+    .getByRole('region', { name: 'Confirm detaching value constraint' })
+    .getByRole('button', { name: 'Cancel' })
+    .press('Enter');
+  await expect(detach).toBeFocused();
 
   // The stored reference reads back as the same binding.
   const saved = await currentTemplate(page);
@@ -483,6 +498,7 @@ for (const width of [1280, 375]) {
     await category.getByRole('checkbox', { name: 'Biospecimens' }).check();
     await page.keyboard.press('Escape');
     await expect(category).toBeHidden();
+    await expect(button('Category')).toBeFocused();
     await expect(dialog).toBeVisible();
     await expect(button('Done')).toBeEnabled();
     await button('Category').click();
@@ -531,7 +547,97 @@ for (const width of [1280, 375]) {
     await dialog.getByRole('row', { name: 'Select Tissue' }).click();
     await expect(button('Done')).toHaveCSS('background-color', primaryColor);
     await button('Done').click();
-    await expect(panel.locator('.vc-identity')).toBeVisible();
+    await expect(panel.locator('.vc-identity')).toBeFocused();
+  });
+}
+
+test('retry keeps the failed query and filters without showing publication advice', async ({ page }) => {
+  const designer = await openDesigner(page, '?picker=stub');
+  await withSource(page, [field({ type: 'controlledTerms' })], composedConstraints, true, { query: 'vasc' });
+  const panel = await openSettings(designer.locator('app-field-card').first());
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.locator('dialog[open]');
+  await dialog.getByRole('button', { name: 'Rule kind' }).click();
+  await dialog.getByRole('checkbox', { name: 'Branch' }).check();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  const search = dialog.getByRole('searchbox');
+  await search.fill('vasc');
+  await expect(dialog.getByRole('alert')).toContainText('Search unavailable');
+  await expect(dialog).not.toContainText(/No compatible|Publish a draft/);
+  await dialog.getByRole('button', { name: 'Retry' }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(dialog.getByRole('row', { name: /Select Vascular/ })).toBeVisible();
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  const requests = await calls(page);
+  expect(requests.at(-1)).toMatchObject({ query: 'vasc', ruleKinds: ['branch'] });
+  expect(requests.at(-1)).toEqual(requests.at(-2));
+  await search.fill('absent');
+  await expect(dialog.getByRole('grid')).toContainText('No compatible');
+});
+
+test('paging preserves selection, keeps retry reachable and focuses the first new version', async ({ page }) => {
+  const designer = await openDesigner(page);
+  const versions = ['1.0.0', '2.0.0', '3.0.0', '4.0.0'].map((version, i) => ({ ...constraints[0], n: i + 1, version }));
+  await withSource(page, [field({})], versions, false, { query: '', cursor: '2' });
+  const panel = await openSettings(designer.locator('app-field-card').first(), 'Constraint');
+  await panel.getByRole('button', { name: /Use published value/ }).click();
+  const dialog = panel.locator('dialog[open]');
+  const rows = dialog.locator('tr.result-row');
+  await rows.first().press('Space');
+  const more = dialog.getByRole('button', { name: 'Load more' });
+  await more.press('Enter');
+  await expect(dialog.getByRole('alert')).toContainText('Search unavailable');
+  await expect(more).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(2)).toBeFocused();
+  await expect(rows.nth(2)).toBeInViewport();
+  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(rows.nth(2)).toHaveAccessibleName('Select Specimen code, version 3.0.0');
+  await expect(rows.nth(3)).toHaveAccessibleName('Select Specimen code, version 4.0.0');
+  await expect(dialog.getByRole('status')).toHaveText('2 more results loaded.');
+});
+
+for (const lang of ['en', 'hu']) {
+  test(`filter choices and focus remain in view at high zoom in ${lang}`, async ({ page }) => {
+    const designer = await openDesigner(page, '?picker=stub');
+    await withSource(page, [field({ type: 'controlledTerms' })], composedConstraints, true);
+    const panel = await openSettings(designer.locator('app-field-card').first());
+    await panel.getByRole('button', { name: /Use published value/ }).click();
+    const dialog = designer.locator('dialog.vc-bind-picker-dialog[open]');
+    await designer.evaluate((el, language) => el.setAttribute('language', language), lang);
+    const filters = dialog.locator('app-constraint-filter');
+    const rule = filters.last().locator('.chip button').first();
+    const category = filters.first().locator('.chip button').first();
+    for (const [width, height] of [
+      [360, 180],
+      [320, 256],
+      [375, 667],
+      [320, 667],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await category.press('Enter');
+      const popover = dialog.locator('section:popover-open');
+      await expect(popover.getByRole('textbox')).toBeFocused();
+      await expect(popover.locator('label').first()).toBeInViewport({ ratio: 0.99 });
+      for (const el of [page.locator('html'), dialog, popover]) {
+        expect(await el.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+      }
+      await page.keyboard.press('Escape');
+      await expect(category).toBeFocused();
+      await rule.press('Enter');
+      await expect(popover.getByRole('checkbox').first()).toBeFocused();
+      await expect(popover.locator('label').first()).toBeInViewport({ ratio: 0.99 });
+      await page.keyboard.press(tabKey(page));
+      await page.keyboard.press(tabKey(page));
+      await page.keyboard.press('Space');
+      await popover.getByRole('button', { name: lang === 'hu' ? 'Alkalmaz' : 'Apply' }).press('Enter');
+      await expect(rule).toHaveText(lang === 'hu' ? 'Szabálytípus: Ontológia' : 'Rule kind: Ontology');
+      await expect(rule).toBeFocused();
+      await expect(rule).toBeInViewport({ ratio: 0.99 });
+      await filters.last().locator('.clear').press('Enter');
+    }
   });
 }
 

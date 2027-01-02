@@ -151,17 +151,34 @@ export class ConstraintFilterComponent implements OnDestroy {
       const gap = 8;
       const below = window.innerHeight - rect.bottom;
       const above = below < 300 && rect.top > below;
+      // When neither side can fit the search, a complete choice and the footer, use the viewport.
+      const available = (above ? rect.top : below) - 2 * gap;
+      const compact = available < 240;
+      panel.classList.toggle('compact', compact);
       panel.style.left = Math.max(gap, Math.min(rect.left, window.innerWidth - panel.offsetWidth - gap)) + 'px';
-      panel.style.top = above ? 'auto' : rect.bottom + gap + 'px';
-      panel.style.bottom = above ? window.innerHeight - rect.top + gap + 'px' : 'auto';
-      panel.style.setProperty('--available', Math.max(0, (above ? rect.top : below) - 2 * gap) + 'px');
+      panel.style.top = compact ? gap + 'px' : above ? 'auto' : rect.bottom + gap + 'px';
+      panel.style.bottom = !compact && above ? window.innerHeight - rect.top + gap + 'px' : 'auto';
+      panel.style.setProperty('--available', available + 'px');
     };
     // The popover gets its width once the browser opens it.
     requestAnimationFrame(() => {
       if (signal.aborted) return;
       position();
+      panel.scrollTop = 0;
       panel.querySelector<HTMLElement>('input')?.focus({ preventScroll: true });
     });
+    // On WebKit a pointer click on a checkbox can leave focus outside the popover.
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key !== 'Escape' || event.isComposing || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        panel.hidePopover();
+        chip.querySelector('button')?.focus();
+      },
+      { capture: true, signal },
+    );
     window.addEventListener('resize', position, { signal });
     chip.closest('dialog')?.addEventListener('scroll', position, { signal });
   }
@@ -178,6 +195,10 @@ export class ConstraintFilterComponent implements OnDestroy {
       return;
     this.applied.set(ids);
     this.appliedAll.set(all);
+    // The new label may wrap the focused pill onto another line.
+    requestAnimationFrame(() => {
+      if (button.matches(':focus')) button.scrollIntoView({ block: 'nearest' });
+    });
     switch (this.kind()) {
       case 'category':
         this.changed.emit({ category: ids.length ? { ids, match: all ? 'all' : 'any' } : undefined });

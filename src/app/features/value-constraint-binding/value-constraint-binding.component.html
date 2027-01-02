@@ -1,7 +1,10 @@
 @if (bindableFamily()) {
   @if (field.valueConstraintBinding; as binding) {
     <div
+      #focusTarget
       class="vc-identity"
+      tabindex="-1"
+      [attr.aria-description]="displayName() + ' ' + binding.version"
       role="group"
       data-setting="valueConstraintBinding"
       [attr.aria-label]="'valueConstraintBinding.cardLabel' | translate"
@@ -46,7 +49,7 @@
                 {{ 'valueConstraintBinding.changeVersion' | translate }}
               </button>
             }
-            <button type="button" class="vc-action-btn" (click)="requestDetach()">
+            <button #detachTrigger type="button" class="vc-action-btn" (click)="requestDetach()">
               {{ 'valueConstraintBinding.detach' | translate }}
             </button>
           }
@@ -89,7 +92,7 @@
     }
   } @else if (!locked() && source()) {
     <div class="vc-bind-trigger">
-      <button #pickerTrigger type="button" class="vc-action-btn" (click)="openPicker()">
+      <button #focusTarget type="button" class="vc-action-btn" (click)="openPicker()">
         {{ 'valueConstraintBinding.usePublished' | translate }}
       </button>
     </div>
@@ -117,6 +120,7 @@
         <label for="vc-search-{{ field.id }}">{{ 'valueConstraintBinding.searchLabel' | translate }}</label>
         <div>
           <input
+            #searchBox
             id="vc-search-{{ field.id }}"
             type="search"
             autocomplete="off"
@@ -189,7 +193,7 @@
                   class="result-row vc-candidate-row"
                   [class.selected]="chosen"
                   [attr.aria-selected]="chosen"
-                  [attr.aria-label]="'childPicker.selectRow' | translate: { name: item.name }"
+                  [attr.aria-label]="rowLabel(item)"
                   [attr.tabindex]="grid.tabStop() === item.id ? 0 : -1"
                   (click)="selectCandidate(item)"
                   (focus)="grid.focused.set(item.id)"
@@ -222,8 +226,16 @@
               } @empty {
                 <tr>
                   <td class="empty" colspan="4">
-                    <div role="status">{{ 'valueConstraintBinding.noMatches' | translate }}</div>
-                    {{ 'valueConstraintBinding.publishedOnlyHint' | translate }}
+                    @if (pickerError()) {
+                      @if (!nextCursor()) {
+                        <button type="button" (click)="searchBox.focus(); runSearch()">
+                          {{ 'valueConstraintBinding.retry' | translate }}
+                        </button>
+                      }
+                    } @else {
+                      <div role="status">{{ 'valueConstraintBinding.noMatches' | translate }}</div>
+                      {{ 'valueConstraintBinding.publishedOnlyHint' | translate }}
+                    }
                   </td>
                 </tr>
               }
@@ -231,8 +243,14 @@
           </tbody>
         </table>
       </div>
+      <span role="status" class="sr-only">{{ pageAnnouncement() }}</span>
       @if (!loading() && nextCursor()) {
-        <button type="button" class="vc-load-more" [disabled]="loadingMore()" (click)="loadMore()">
+        <button
+          type="button"
+          class="vc-load-more"
+          [attr.aria-disabled]="loadingMore()"
+          (click)="runSearch(nextCursor()!)"
+        >
           {{ (loadingMore() ? 'valueConstraintBinding.loading' : 'valueConstraintBinding.loadMore') | translate }}
         </button>
       }
@@ -295,7 +313,7 @@
                 ) {
                   <span class="vc-muted">{{ 'valueConstraintBinding.currentVersion' | translate }}</span>
                 } @else {
-                  <button type="button" class="vc-action-btn vc-action-primary" (click)="selectVersion(ver)">
+                  <button type="button" class="vc-action-btn vc-action-primary" (click)="loadChoice(ver, 'versions')">
                     {{ 'valueConstraintBinding.useVersion' | translate }}
                   </button>
                 }

@@ -24,6 +24,9 @@ import {
   inject,
   effect,
   afterRenderEffect,
+  afterNextRender,
+  Injector,
+  viewChild,
   ChangeDetectorRef,
   ElementRef,
   TemplateRef,
@@ -267,6 +270,14 @@ export class FieldSettingsComponent implements OnChanges {
   min: number | null = null;
   max: number | null = null;
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly binding = viewChild(ValueConstraintBindingComponent);
+
+  // The bound card and the unbound trigger live in different places in the field panel.
+  focusBindingAfterChange(): void {
+    afterNextRender(() => this.binding()?.focusTarget()?.nativeElement.focus(), { injector: this.injector });
+  }
+
   private readonly changeDetector = inject(ChangeDetectorRef);
   constructor() {
     let focused: unknown;

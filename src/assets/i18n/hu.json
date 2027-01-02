@@ -961,9 +961,7 @@
     },
     "sharedConstraint": "Megosztott értékmegkötés",
     "privateConstraint": "Privát értékmegkötés",
-    "open": "Megnyitás",
     "openTitle": "Az értékmegkötés megnyitása",
-    "rulesLabel": "Az értékmegkötés szabályai",
     "rules": {
       "type": "Típus",
       "timezone": "Időzóna",
@@ -977,9 +975,14 @@
     "detachConfirmBodyComposed": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? Az összetett szabályok nem szerkeszthetők helyben, ezért a leválasztás törli a mező kontrollált fogalmakra vonatkozó megkötéseit.",
     "detachConfirmAction": "Kötés leválasztása",
     "cancel": "Mégse",
-    "close": "Bezárás",
     "pickerTitle": "Közzétett értékmegkötés kiválasztása",
     "searchLabel": "Közzétett értékmegkötések keresése",
+    "retry": "Újra",
+    "selectVersion": "{{name}} kiválasztása, verzió: {{version}}",
+    "added": {
+      "one": "{{count}} további találat betöltve.",
+      "other": "{{count}} további találat betöltve."
+    },
     "loading": "Betöltés…",
     "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
     "publishedOnlyHint": "Itt csak közzétett értékmegkötések jelennek meg. Kötéshez előbb tegye közzé a vázlatot a Munkaterületen.",
