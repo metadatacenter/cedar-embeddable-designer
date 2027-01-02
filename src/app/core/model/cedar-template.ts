@@ -30,6 +30,7 @@ export {
 export {
   buildTemplate,
   templateToJson,
+  cachedTemplateJson,
   validateFieldSpecification,
   elementView,
   newContainer,

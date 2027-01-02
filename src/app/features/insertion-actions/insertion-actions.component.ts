@@ -1,10 +1,11 @@
-import { Component, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 import { TemplateService } from '../../core/services/template.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { TranslatePipe } from '../../i18n/i18n';
 
 @Component({
   selector: 'app-insertion-actions',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [IconComponent, TranslatePipe],
   template: `
     <button type="button" (click)="addField()">

@@ -61,6 +61,7 @@ import {
   containerPreview,
   PREVIEW_ELEMENT_KEY,
   newContainer,
+  cachedTemplateJson,
   templateToJson,
   supersededShapes,
 } from '../model/cedar-template';
@@ -296,9 +297,9 @@ export class TemplateService {
       ? null
       : (this.validation.nameError(id, name, kind) ??
           this.validation.displayNameError(id) ??
-          this.displayedIssues().find(
-            (issue) => issue.source === 'host' && issue.nodeId === id && issue.setting === 'name',
-          )?.message ??
+          this.displayedIssuesByNode()
+            .get(id)
+            ?.find((issue) => issue.source === 'host' && issue.setting === 'name')?.message ??
           null);
   }
   touchOption(id: number, index: number): void {
@@ -328,6 +329,18 @@ export class TemplateService {
   readonly displayedIssues = computed(() =>
     this.validation.readOnly() ? [] : this.validationReport().issues.filter((issue) => issue.severity === 'error'),
   );
+  private readonly displayedIssuesByNode = computed(() => {
+    const map = new Map<number, CedValidationIssue[]>();
+    for (const issue of this.displayedIssues()) {
+      let list = map.get(issue.nodeId);
+      if (!list) {
+        list = [];
+        map.set(issue.nodeId, list);
+      }
+      list.push(issue);
+    }
+    return map;
+  });
   readonly visibleIssues = computed(() => this.displayedIssues().filter((issue) => issue.shown));
   private readonly visibleIssuesByNode = computed(() => {
     const map = new Map<number, CedValidationIssue[]>();
@@ -505,8 +518,9 @@ export class TemplateService {
     if (this.validation.readOnly()) return null;
     return (
       this.validation.error(id, setting) ??
-      this.visibleIssues().find((issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting)
-        ?.message ??
+      this.visibleIssuesByNode()
+        .get(id)
+        ?.find((issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting)?.message ??
       null
     );
   }
@@ -581,7 +595,7 @@ export class TemplateService {
     return doc.identifier ? doc : { ...doc, identifier: this.mintedIdentifier() };
   });
   readonly template = computed(() => buildContainer(this.document()));
-  readonly templateJson = computed(() => templateToJson(this.template()));
+  readonly templateJson = computed(() => cachedTemplateJson(this.template()));
   readonly previewState = computed(() => {
     try {
       const doc = this.document();

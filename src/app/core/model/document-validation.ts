@@ -11,7 +11,7 @@ import {
   buildContainer,
   buildTemplate,
   allowsOptions,
-  templateToJson,
+  cachedTemplateJson,
   fieldToJson,
 } from './cedar-template';
 import { SchemaArtifactValidator } from './cedar-model/value-policy';
@@ -454,7 +454,7 @@ function inspectDocumentDual(
       // A field document holds no field while its type is still being chosen, and has nothing to judge
       // until it does. The field designer refuses to save without one.
       const artifact = !fieldDocument
-        ? templateToJson(buildContainer(document))
+        ? cachedTemplateJson(buildContainer(document))
         : node?.kind === 'field'
           ? fieldToJson(fieldView(node))
           : null;

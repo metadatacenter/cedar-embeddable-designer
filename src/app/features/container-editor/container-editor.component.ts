@@ -6,6 +6,8 @@ import { ContainerSettingsComponent } from '../container-settings/container-sett
 import { ChildDrag } from '../child-drag/child-drag.service';
 import { publicationStatusLabel } from '../../shared/publication-status';
 import {
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   DestroyRef,
   ElementRef,
@@ -59,6 +61,7 @@ const UNNAMED_TOGGLE = {
     CountKeyPipe,
     TranslatePipe,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './container-editor.component.html',
   styleUrls: ['../../shared/_field-error.scss', './container-editor.component.scss'],
 })
@@ -255,6 +258,31 @@ export class ContainerEditorComponent {
     if (!name.trim()) return { key: UNNAMED_TOGGLE[collapsed ? 'expand' : 'collapse'][this.container().kind] };
     return { key: collapsed ? 'common.expandNamed' : 'common.collapseNamed', params: { name } };
   });
+
+  readonly confirmingDelete = signal(false);
+  private readonly deleteDialogRef = viewChild<ElementRef<HTMLDialogElement>>('deleteDialog');
+  private readonly cdr = inject(ChangeDetectorRef);
+
+  requestDeleteElement(): void {
+    if (!this.container().children.length) {
+      this.deleteElement();
+      return;
+    }
+    const existing = this.deleteDialogRef()?.nativeElement;
+    if (existing) {
+      if (!existing.open) existing.showModal();
+      return;
+    }
+    this.confirmingDelete.set(true);
+    this.cdr.detectChanges();
+    const el = this.deleteDialogRef()?.nativeElement;
+    if (el && !el.open) el.showModal();
+  }
+
+  onDeleteDialogClose(event: Event): void {
+    const dialog = event.target as HTMLDialogElement | null;
+    if (dialog && !dialog.open) this.confirmingDelete.set(false);
+  }
 
   /** Deletes this element, then gives focus to the next card, else the previous one, else Add field. */
   deleteElement(): void {
