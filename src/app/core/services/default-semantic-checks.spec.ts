@@ -218,7 +218,6 @@ describe('default semantic verification requests and reports', () => {
       ...field('controlledTerms', 'https://example.org/term'),
       controlledTermConstraints: {
         constraints: [{ sourceType: 'ontology', ontologyId: 'OBI', ontologyName: 'OBI' }],
-        actions: [],
       },
     };
     checks.inspect(document(term), { terminologyBaseUrl: 'https://terminology.example.org' });

@@ -24,7 +24,6 @@ it('adds unique IRIs to imported types without fabricating ontology constraints'
             ontologyId: 'TEST',
             termType: 'OntologyClass',
           })),
-          actions: [],
         },
       }),
     );
@@ -32,7 +31,7 @@ it('adds unique IRIs to imported types without fabricating ontology constraints'
   choose(['urn:one']);
   await refresh();
   editor.open();
-  expect(editor.emptySelection).toEqual({ constraints: [], actions: [] });
+  expect(editor.emptySelection).toEqual({ constraints: [] });
   choose(['urn:one', 'urn:two']);
   await refresh();
   expect(editor.types()).toEqual(['urn:one', 'urn:two']);

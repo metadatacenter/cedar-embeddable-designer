@@ -342,6 +342,17 @@ export async function nestFixtureFields(page: Page, path: string[], count = 1): 
           target['@context'][key] = artifact['@context'][key];
           delete artifact['@context'][key];
         }
+        // A child property binding lives in the schema for the instance context.
+        const rootContext = artifact.properties['@context'];
+        const targetContext = target.properties['@context'];
+        if (rootContext.properties[key] !== undefined) {
+          targetContext.properties[key] = rootContext.properties[key];
+          delete rootContext.properties[key];
+        }
+        if (rootContext.required?.includes(key)) {
+          rootContext.required = rootContext.required.filter((name: string) => name !== key);
+          (targetContext.required ??= []).push(key);
+        }
         if (artifact.required?.includes(key)) {
           artifact.required = artifact.required.filter((name: string) => name !== key);
           (target.required ??= []).push(key);

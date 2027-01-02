@@ -67,7 +67,7 @@ function computeNonRegexIssues(field: Field, t: Translate): readonly FieldIssue[
     });
   }
   const choice = choiceDefaultConflict(field, t);
-  const failure = defaultValueFailure(defaults, field.defaultValue);
+  const failure = defaultValueFailure(defaults, field.defaultValue, { allowPrefixed: true });
   if (choice || failure !== null)
     issues.push({
       setting: 'defaultValue',

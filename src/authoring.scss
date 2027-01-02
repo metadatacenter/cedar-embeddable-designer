@@ -2,6 +2,8 @@
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
+@use './app/shared/dialog-style';
+@use './app/shared/resource-picker';
 
 /* A host can temporarily suspend editing (for example, while a retained draft awaits a
    choice). Inert controls must look unavailable too; keep the document text readable. */
@@ -71,6 +73,61 @@ app-annotations-editor table caption {
     min-height: 0;
     overflow-y: auto;
   }
+
+  /*
+    A window zoomed to 400% is too short for the header and footer to stay in view beside the content,
+    so there the whole panel scrolls. This follows the rules above because it replaces them.
+  */
+  .settings-dialog-panel {
+    @include patterns.dialog-short-viewport('.settings-dialog-content');
+  }
+  @media (max-height: #{patterns.$short-viewport-height}) {
+    .settings-dialog-panel {
+      // The presets table is wider than a 320px window, and scrolls sideways with the panel.
+      overflow-x: auto;
+    }
+    .settings-dialog-header {
+      position: static;
+    }
+  }
+}
+
+// Share the dialog rules inside each designer's shadow root. Each picker owns its content and sizing.
+:is(.resource-picker, .version-dialog, .delete-dialog, .vc-version-picker-dialog) {
+  @include dialog-style.surface;
+}
+dialog:is(.resource-picker, .version-dialog, .delete-dialog) {
+  // Pills and popover choices have their own controls. Apply shares the dialog's primary button.
+  button:not(:where(app-constraint-filter button)),
+  .primary {
+    @include dialog-style.button;
+  }
+  .primary {
+    @include dialog-style.primary;
+  }
+}
+
+// Field and element deletion and version changes share the same confirmation layout.
+:is(.version-dialog, .delete-dialog) {
+  max-width: calc(100vw - var(--cedar-space-6));
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  h2 {
+    @include dialog-style.heading;
+  }
+  p {
+    margin-block: var(--cedar-space-4);
+  }
+  form {
+    @include dialog-style.actions;
+  }
+}
+.delete-dialog h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--cedar-space-2);
 }
 
 // Framework-neutral surface; each picker owns its content, bounds and scrolling.

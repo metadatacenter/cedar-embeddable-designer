@@ -184,6 +184,16 @@ test('one click deletes a new option that is still empty, though leaving its box
   await expect(second).toBeFocused();
   const remove = card.getByRole('button', { name: 'Delete option 2', exact: true });
   await remove.scrollIntoViewIfNeeded();
+  // Adding a field scrolls the canvas smoothly. Let it settle before measuring movement during the press.
+  let previousY: number | undefined;
+  await expect
+    .poll(async () => {
+      const y = (await remove.boundingBox())!.y;
+      const atRest = previousY === y;
+      previousY = y;
+      return atRest;
+    })
+    .toBe(true);
   const before = (await remove.boundingBox())!;
   await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
   await page.mouse.down();

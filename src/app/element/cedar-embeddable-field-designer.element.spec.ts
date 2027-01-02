@@ -50,6 +50,16 @@ for (const type of Object.keys(FIELD_TYPES) as CedFieldType[]) {
     if (['multipleChoice', 'checkboxes', 'singleChoiceList', 'multipleChoiceList'].includes(type)) {
       service.fields.update((fields) => fields.map((field) => ({ ...field, options: ['One', 'Two'] })));
     }
+    if (type === 'controlledTerms') {
+      // It has nothing to offer an answer from until it states a source.
+      expect(editor.validationReport.issues.map((issue) => issue.code)).toEqual(['controlledTerms.missingSource']);
+      expect(editor.canSave).toBe(false);
+      service.updateFieldSettings(editor.field()!.id, {
+        controlledTermConstraints: {
+          constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
+        },
+      });
+    }
     expect(editor.canSave, JSON.stringify(editor.validationReport)).toBe(true);
     const artifact = editor.currentArtifact;
     expect(editor.currentArtifact).toEqual(artifact);
@@ -125,10 +135,9 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const { fixture, editor, service } = create('controlledTerms');
   name(editor);
   const id = editor.field()!.id;
-  service.updateControlledTermConstraints(id, {
+  await service.terminologyEdits.changeConstraints(id, {
     constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' }],
-    actions: [],
-  });
+  }).result;
   fixture.detectChanges();
   const control = fixture.debugElement.query(By.directive(FieldDefaultValueComponent))
     .componentInstance as FieldDefaultValueComponent;
@@ -148,7 +157,7 @@ it.each([false, true])('invalidates a pending default after read-only, restored 
   const before = editor.currentArtifact;
   service.updateDefaultValue(id, { kind: 'iri', iri: 'urn:other', label: 'Other' });
   service.updateFieldName(id, 'Changed while locked');
-  service.updateControlledTermConstraints(id, { constraints: [], actions: [] });
+  await service.terminologyEdits.changeConstraints(id, { constraints: [] }).result;
   expect(editor.currentArtifact).toEqual(before);
   if (restore) editor.readOnly = false;
   resolve(true);
@@ -276,4 +285,20 @@ it('matches CED contract: non-throwing artifact setter and artifactChange on rea
   expect(editor.validationReport.valid).toBe(true);
   expect(received).toHaveLength(1);
   expect(received[0]).toEqual(published);
+});
+
+it('sets aria-controls on the standalone field preview toggle only while preview is mounted', () => {
+  const { fixture, service } = create('text');
+  const root = (fixture.nativeElement as HTMLElement).shadowRoot ?? (fixture.nativeElement as HTMLElement);
+  const toggle = root.querySelector<HTMLButtonElement>('.panel-toggle')!;
+
+  service.showPreview.set(false);
+  fixture.detectChanges();
+  expect(toggle.getAttribute('aria-controls')).toBeNull();
+  expect(root.querySelector('#ced-field-preview')).toBeNull();
+
+  service.showPreview.set(true);
+  fixture.detectChanges();
+  expect(toggle.getAttribute('aria-controls')).toBe('ced-field-preview');
+  expect(root.querySelector('#ced-field-preview')).not.toBeNull();
 });

@@ -299,12 +299,11 @@ describe('defaults refused when a whole template is written', () => {
 });
 
 describe('what a field states about itself when it is written', () => {
-  it('states the value recommendation and the hidden flag as off when the field leaves them unset', () => {
+  it('states the hidden flag as off when the field leaves it unset', () => {
     const template = buildTemplate(
       templateOf(field({ name: 'Plain' }), field({ id: 2, type: 'pageBreak', name: 'Break' })),
     );
     const [plain, pageBreak] = toDesignerTemplate(readTemplate(JSON.stringify(templateToJson(template)))).fields;
-    expect(plain.valueRecommendationEnabled).toBe(false);
     expect(plain.hidden).toBe(false);
     expect(pageBreak.hidden).toBe(false);
   });

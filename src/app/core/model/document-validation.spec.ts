@@ -22,6 +22,7 @@ function field(overrides: Partial<Field> = {}): Field {
     status: 'optional',
     options: [],
     defaultValue: { kind: 'none' },
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     ...overrides,
   };
@@ -55,7 +56,7 @@ function elementOf(id: number, children: ChildNode[], placement: Partial<ChildNo
       version: '0.0.1',
       children,
     },
-    placement: { deploymentName: 'Part', allowMultiple: false, ...placement },
+    placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: false, ...placement },
   };
 }
 
@@ -117,12 +118,16 @@ describe('child issues', () => {
     ]);
   });
 
-  it('applies the attribute-value key policy to an attribute-value field only', () => {
-    const attribute = field({ type: 'attributeValue', deploymentName: 'name', allowMultiple: true });
-    expect(issuesOf(documentOf([fieldNode(attribute)]))).toEqual([
-      expect.objectContaining({ setting: 'key', message: english('validation.key.yamlMetadata') }),
+  it('applies one key policy to every kind of field', () => {
+    const attribute = (deploymentName: string) =>
+      field({ type: 'attributeValue', deploymentName, allowMultiple: true });
+    for (const key of ['name', 'type', 'children', 'isBasedOn']) {
+      expect(issuesOf(documentOf([fieldNode(attribute(key))]))).toEqual([]);
+      expect(issuesOf(documentOf([fieldNode(field({ deploymentName: key }))]))).toEqual([]);
+    }
+    expect(issuesOf(documentOf([fieldNode(attribute('schema:name'))]))).toEqual([
+      expect.objectContaining({ setting: 'key', message: english('validation.key.cedarMetadata') }),
     ]);
-    expect(issuesOf(documentOf([fieldNode(field({ deploymentName: 'name' }))]))).toEqual([]);
   });
 
   it("reports an element's placement on the element", () => {
@@ -282,6 +287,36 @@ describe('a pattern that is still being checked', () => {
 describe('a defect found only in the document as it is written', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it('points to each missing term source once, including in a repeating element', () => {
+    const first = fieldNode(field({ type: 'controlledTerms' }));
+    const other = fieldNode(field({ id: 2, type: 'controlledTerms', allowMultiple: true }));
+    const document = documentOf([first, elementOf(3, [other], { allowMultiple: true })]);
+    const report = validateDocument(document, {});
+    expect(report.canSave).toBe(false);
+    expect(report.issues).toHaveLength(2);
+    for (const nodeId of [1, 2])
+      expect(report.issues).toContainEqual(
+        expect.objectContaining({ nodeId, setting: 'controlledTerms', tab: 'Constraints', severity: 'error' }),
+      );
+  });
+
+  it('keeps unrelated errors on the same controlled field', () => {
+    const findings = [
+      { path: '/required', code: 'schema.required', message: 'Missing required.' },
+      { path: '/properties/@value', code: 'schema.required', message: 'Missing literal.' },
+      { path: '/properties/@id', code: 'schema.additionalProperties', message: 'Unexpected IRI.' },
+      { path: '/properties/@type', code: 'schema.required', message: 'Missing type.' },
+    ];
+    vi.spyOn(SchemaArtifactValidator, 'structure').mockReturnValue({ findings } as unknown as ReturnType<
+      typeof SchemaArtifactValidator.structure
+    >);
+    const document = documentOf([fieldNode(field({ type: 'controlledTerms' }))]);
+    expect(validateDocument(document, {}, english, true).issues).toMatchObject([
+      { code: 'controlledTerms.missingSource', setting: 'controlledTerms', unmapped: false },
+      { code: 'schema.required', message: 'Missing type.' },
+    ]);
+  });
+
   it('is reported in every report, against the field it is in', () => {
     const finding = { path: '/properties/Title', code: 'schema.required', message: 'A key is missing.' };
     vi.spyOn(SchemaArtifactValidator, 'structure').mockReturnValue({ findings: [finding] } as unknown as ReturnType<
@@ -420,6 +455,73 @@ describe('field setting probes', () => {
     ]);
     expect(await pattern('^a$', 'a')).toEqual([]);
     expect(await pattern('^a$')).toEqual([]);
+  });
+
+  describe('a controlled-terms field with no source of terms', () => {
+    const issues = (document: ContainerDraft, drafts = {}) =>
+      validateDocument(document, drafts, english).issues.map(({ nodeId, setting, code }) => [nodeId, setting, code]);
+    const terms = (overrides: Partial<Field> = {}) =>
+      fieldNode(field({ id: 7, name: 'Disease', type: 'controlledTerms', ...overrides }));
+    const MISSING = [7, 'controlledTerms', 'controlledTerms.missingSource'];
+
+    it('is one issue at any depth, once or repeated, in a document or on its own', () => {
+      for (const allowMultiple of [false, true]) {
+        const node = terms({ allowMultiple });
+        expect(issues(documentOf([node]))).toEqual([MISSING]);
+        expect(issues(documentOf([elementOf(20, [elementOf(21, [node])], { allowMultiple })]))).toEqual([MISSING]);
+      }
+      const alone = validateDocument(documentOf([terms()]), {}, english, true).issues;
+      expect(alone.map(({ code }) => code)).toEqual(['controlledTerms.missingSource']);
+    });
+
+    it('leaves every other finding on the field, its neighbours and the document', () => {
+      const document = documentOf([terms(), fieldNode(field({ id: 8, name: 'Site' }))]);
+      for (const node of document.children) node.placement.propertyIri = undefined;
+      expect(issues(document)).toEqual([MISSING, [7, 'propertyIri', 'valueShape'], [8, 'propertyIri', 'valueShape']]);
+      expect(issues(documentOf([terms({ name: '' })]))).toEqual([[7, 'name', 'name.invalid'], MISSING]);
+      expect(issues(documentOf([terms()], { name: '' }))).toEqual([[100, 'name', 'name.invalid'], MISSING]);
+    });
+
+    it('gives way to what an attempt to choose one is refused for', () => {
+      const refused = { '7:controlledTerms': { message: 'Not permitted.', tab: 'Constraints' } };
+      const report = validateDocument(documentOf([terms()]), refused, english);
+      expect(report.issues.map(({ message }) => message)).toEqual(['Not permitted.']);
+      expect(report.canSave).toBe(false);
+    });
+
+    it('is no issue once the field names a source or is bound to a published value constraint', () => {
+      const composed = {
+        values: [
+          {
+            type: 'branch',
+            sourceAcronym: 'DOID',
+            sourceName: 'Human Disease Ontology',
+            termBaseIri: 'http://purl.obolibrary.org/obo/DOID_4',
+            termBaseLabel: 'disease',
+            termMaxDepth: 1,
+            operator: 'descendant-of',
+          },
+        ],
+      };
+      const chosen: Partial<Field>[] = [
+        {
+          controlledTermConstraints: {
+            constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
+          },
+        },
+        {
+          controlledTermConstraints: { constraints: [], composed },
+          valueConstraintBinding: {
+            id: 'https://repo.metadatacenter.org/value-constraints/11111111-1111-4111-8111-111111111111',
+            version: '1.0.0',
+            fieldType: 'controlledTerms',
+          },
+        },
+      ];
+      for (const overrides of chosen) expect(issues(documentOf([terms(overrides)]))).toEqual([]);
+      // A literal field is never asked for one.
+      expect(issues(documentOf([fieldNode(field({ id: 7 }))]))).toEqual([]);
+    });
   });
 
   it('validates a 100-field template incrementally without quadratic blowup', () => {

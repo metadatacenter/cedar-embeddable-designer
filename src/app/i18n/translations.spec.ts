@@ -43,6 +43,7 @@ const reference = maps[REFERENCE];
 const IDENTICAL_BY_DESIGN = [
   'annotations.kind.iri',
   'manualIri.label',
+  'constraintFilter.named',
   'errors.namedField',
   'fieldTypes.orcid.label',
   'fieldTypes.ror.label',

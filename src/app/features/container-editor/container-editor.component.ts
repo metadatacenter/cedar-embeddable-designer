@@ -60,7 +60,7 @@ const UNNAMED_TOGGLE = {
     TranslatePipe,
   ],
   templateUrl: './container-editor.component.html',
-  styleUrls: ['../../shared/_field-error.scss', '../../app.component.scss', './container-editor.component.scss'],
+  styleUrls: ['../../shared/_field-error.scss', './container-editor.component.scss'],
 })
 export class ContainerEditorComponent {
   /**
@@ -68,6 +68,12 @@ export class ContainerEditorComponent {
    * it alone. The click still travels on: a list or menu open elsewhere on the page closes when it
    * sees a click outside itself, and one stopped here left it open over the next dialog.
    */
+  selectCardFromKeyboard(event: Event, id: number): void {
+    if (event.target !== event.currentTarget) return;
+    this.activate();
+    this.service.selectedField.set(id);
+  }
+
   selectCard(event: MouseEvent, id: number): void {
     const path = event.composedPath();
     const inCard = path.slice(0, path.indexOf(event.currentTarget as EventTarget));

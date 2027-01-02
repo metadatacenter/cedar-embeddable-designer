@@ -10,7 +10,6 @@ import { Command, commands, checkAsyncHistory, historySeeds } from '../../../tes
 
 const constraints = (n: number): ControlledTermSet => ({
   constraints: [{ sourceType: 'ontology', ontologyId: `ONTO${n}`, ontologyName: `Ontology ${n}` }],
-  actions: [],
 });
 interface Row {
   id: number;
@@ -47,7 +46,6 @@ function actualRows(root: ContainerDraft): Row[] {
             epoch: 0,
             value: fieldView(node).defaultValue,
             set: {
-              actions: [],
               constraints: fieldView(node).controlledTermConstraints!.constraints.map((constraint) => {
                 if (constraint.sourceType !== 'ontology') throw new Error('Expected ontology constraint');
                 return {

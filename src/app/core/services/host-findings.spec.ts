@@ -18,6 +18,7 @@ const field = (id: number, name: string) =>
     name,
     type: 'text',
     status: 'optional',
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     options: [],
     defaultValue: { kind: 'none' },
@@ -29,7 +30,7 @@ const fixture = (): ContainerDraft => ({
     {
       kind: 'element',
       id: 2,
-      placement: { deploymentName: 'A/B~C', allowMultiple: true },
+      placement: { propertyIri: 'urn:test:part', deploymentName: 'A/B~C', allowMultiple: true },
       definition: {
         id: 2,
         kind: 'element',
@@ -153,6 +154,7 @@ describe('host finding locations', () => {
       name,
       type: 'text',
       status: 'optional',
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       options: [],
       defaultValue: { kind: 'none' },
@@ -176,7 +178,7 @@ describe('host finding locations', () => {
       {
         kind: 'element',
         id: 9,
-        placement: { deploymentName: 'Part', allowMultiple: false },
+        placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: false },
         definition: {
           id: 9,
           kind: 'element',
@@ -210,7 +212,6 @@ describe('host finding locations', () => {
     ['/properties/Term/_valueConstraints/branches/0', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Term/_valueConstraints/classes', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Term/_valueConstraints/valueSets', 4, 'controlledTerms', 'Constraints'],
-    ['/properties/Term/_valueConstraints/actions', 4, 'controlledTerms', 'Constraints'],
     ['/properties/Choice/_valueConstraints/literals/1', 3, 'option-1', 'Constraints'],
     ['/properties/Title/_valueConstraints/requiredValue', 1, 'layout', 'Configuration'],
     ['/properties/Title/_valueConstraints/recommendedValue', 1, 'layout', 'Configuration'],

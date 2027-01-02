@@ -25,13 +25,10 @@ test('the measured import heading still rejects low contrast and partially cover
   await expect(expectAccessible(page, 'low contrast heading')).rejects.toThrow(/color-contrast/);
   await heading.evaluate((node) => {
     node.style.removeProperty('color');
-    const text = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim())!;
-    const range = document.createRange();
-    range.setStart(text, 0);
-    range.setEnd(text, 1);
-    const box = range.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const coverWidth = Math.max(16, Math.ceil(box.width * 0.2));
     const cover = document.createElement('div');
-    cover.style.cssText = `position:fixed;left:${box.x}px;top:${box.y}px;width:${box.width}px;height:${box.height}px;background:white;z-index:9999`;
+    cover.style.cssText = `position:fixed;left:${box.x + (box.width - coverWidth) / 2}px;top:${box.y}px;width:${coverWidth}px;height:${box.height}px;background:white;z-index:9999`;
     node.closest('dialog')!.append(cover);
   });
   await expect(expectAccessible(page, 'partly covered heading')).rejects.toThrow(/color-contrast/);

@@ -5,14 +5,12 @@ import {
   BioportalTermType,
   CedarBuilders,
   CedarFieldType,
-  CedarWriters,
-  ControlledTermActionBuilder,
+  SchemaJsonWriters,
   ControlledTermBranchBuilder,
   ControlledTermClassBuilder,
   ControlledTermField,
   ControlledTermFieldBuilder,
   ControlledTermOntologyBuilder,
-  ControlledTermValueSetBuilder,
   ControlledTermVersion,
   Iri,
   JsonNode,
@@ -22,6 +20,7 @@ import {
   SchemaVersion,
   TemplateField,
   ValueConstraintReference,
+  PrefixedNames,
 } from 'cedar-model-typescript-library';
 
 let composedShell: JsonNode | null = null;
@@ -45,7 +44,7 @@ function composedFieldShell(): JsonNode {
         valueConstraintResolved: true,
       },
     );
-    composedShell = CedarWriters.json().getStrict().getFieldWriterForField(empty).getAsJsonNode(empty);
+    composedShell = SchemaJsonWriters.getStrict().getFieldWriterForField(empty).getAsJsonNode(empty);
   }
   return JsonSourcePolicy.clone(composedShell);
 }
@@ -62,8 +61,10 @@ export function readComposedRules(
   if (composed.exclude?.length) {
     vc['exclude'] = JsonSourcePolicy.clone(composed.exclude) as unknown as JsonNode;
   }
-  const field = JsonTemplateFieldReader.getStrict().readFromObject(shell).field as ControlledTermField;
-  return { values: field.valueConstraints.values, exclude: field.valueConstraints.exclude };
+  PrefixedNames.replace(shell);
+  const field = PrefixedNames.restore(JsonTemplateFieldReader.getStrict().readFromObject(shell).field);
+  const { values, exclude } = (field as ControlledTermField).valueConstraints;
+  return { values, exclude };
 }
 
 export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTermSet | undefined): void {
@@ -71,18 +72,6 @@ export function buildControlledTermSet(builder: FieldBuilder, set: ControlledTer
   // Composed rules live in `values` and `exclude` on the bound field; the grouped arrays stay empty.
   if (!set.composed) {
     for (const config of set.constraints) buildControlledTerm(builder, config);
-    for (const action of set.actions) {
-      (builder as ControlledTermFieldBuilder).addAction(
-        new ControlledTermActionBuilder()
-          .withAction(action.action)
-          .withTo(action.to ?? null)
-          .withTermUri(new Iri(action.termUri))
-          .withSourceUri(new Iri(action.sourceUri))
-          .withSource(action.source)
-          .withType(BioportalTermType.forJsonValue(action.type))
-          .build(),
-      );
-    }
   }
   // Only a set that admits inactive terms says so; the model library writes nothing for false.
   if (set.includeInactive === true) (builder as ControlledTermFieldBuilder).withIncludeInactive(true);
@@ -168,23 +157,6 @@ function buildControlledTerm(builder: FieldBuilder, config: ControlledTermConfig
         );
       }
       break;
-    case 'value-set':
-      if (config.sourceId) {
-        controlled.addValueSet(
-          new ControlledTermValueSetBuilder()
-            .withVersion(version)
-            .withLinks(config.links ?? null)
-            .withIri(config.iri ? new Iri(config.iri) : null)
-            .withSourceSystem(config.sourceSystem ?? null)
-            .withUri(new Iri(config.sourceId))
-            .withNumTerms(config.numTerms ?? null)
-            .withVsCollection(config.ontologyId ?? '')
-            .withName(config.sourceName ?? '')
-            .withExclusions(config.exclusions ?? [])
-            .build(),
-        );
-      }
-      break;
   }
 }
 
@@ -232,8 +204,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
   const ct = field as ControlledTermField;
   const c = ct.valueConstraints;
   if (c.isComposed) {
-    const written = CedarWriters.json()
-      .getStrict()
+    const written = SchemaJsonWriters.getStrict()
       .getFieldWriterForField(ct)
       .getAsJsonNode(
         c.defaultValue
@@ -252,18 +223,11 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         : undefined;
     return {
       constraints: [],
-      actions: [],
       ...(c.includeInactive ? { includeInactive: true } : {}),
       composed: { values, ...(exclude ? { exclude } : {}) },
     };
   }
-  const common = (
-    entry:
-      | (typeof c.ontologies)[number]
-      | (typeof c.branches)[number]
-      | (typeof c.classes)[number]
-      | (typeof c.valueSets)[number],
-  ) => ({
+  const common = (entry: (typeof c.ontologies)[number] | (typeof c.branches)[number] | (typeof c.classes)[number]) => ({
     iri: entry.iri?.getValue() ?? undefined,
     sourceSystem: entry.sourceSystem ?? undefined,
     version: versionRefOf(entry),
@@ -302,24 +266,7 @@ export function controlledTermConstraintsOf(field: TemplateField): ControlledTer
         sourceName: t.prefLabel,
         termType: t.type.getJsonValue() as 'OntologyClass' | 'Value',
       })),
-      ...c.valueSets.map((v): ControlledTermConfig => ({
-        ...common(v),
-        sourceType: 'value-set',
-        sourceId: v.uri.getValue() ?? '',
-        ontologyId: v.vsCollection,
-        sourceName: v.name,
-        numTerms: v.numTerms,
-        ...(v.exclusions.length ? { exclusions: [...v.exclusions] } : {}),
-      })),
     ],
-    actions: c.actions.map((a) => ({
-      action: a.action,
-      termUri: a.termUri.getValue() ?? '',
-      sourceUri: a.sourceUri.getValue() ?? '',
-      source: a.source,
-      type: a.type.getJsonValue() as 'OntologyClass' | 'Value',
-      ...(a.to === null ? {} : { to: a.to }),
-    })),
     ...(c.includeInactive ? { includeInactive: true } : {}),
   };
 }

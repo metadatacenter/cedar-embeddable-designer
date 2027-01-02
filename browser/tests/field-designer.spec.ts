@@ -138,6 +138,27 @@ for (const [label, type] of [
     await expect(page.getByRole('tab', { name: 'Presentation', exact: true })).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Metadata', exact: true })).toBeVisible();
     await page.getByRole('textbox', { name: 'Enter field name', exact: true }).fill(`My ${label}`);
+    if (label === 'Controlled Terms') {
+      // Nothing can store it until it states a source, which this host then supplies.
+      await page.keyboard.press('Tab');
+      await expect(page.locator('.validation-summary summary')).toHaveText('1 error — fix before saving');
+      await expect(page.locator('.validation-summary li')).toHaveText([
+        'My Controlled Terms: No constraint has been chosen.',
+      ]);
+      await page.evaluate(() => {
+        const field = document.getElementById('field') as CedarEmbeddableFieldDesignerElement;
+        expectBlocked(field.canSave);
+        const artifact = structuredClone(field.currentArtifact) as any;
+        artifact._valueConstraints.ontologies = [
+          { uri: 'https://data.bioontology.org/ontologies/DOID', acronym: 'DOID', name: 'Human Disease Ontology' },
+        ];
+        field.loadArtifact(artifact);
+        function expectBlocked(canSave: boolean): void {
+          if (canSave) throw new Error('A field with no constraint can be saved');
+        }
+      });
+      await expect(page.locator('.validation-summary')).toHaveCount(0);
+    }
     await expect
       .poll(() =>
         page.evaluate(() => (document.getElementById('field') as CedarEmbeddableFieldDesignerElement).canSave),

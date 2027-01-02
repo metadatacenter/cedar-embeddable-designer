@@ -20,9 +20,9 @@ import {
   readField,
   readTemplate,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ChildNode, ContainerDraft, fieldNode } from './container-draft';
 
 function field(overrides: Partial<Field> = {}): Field {
@@ -33,6 +33,7 @@ function field(overrides: Partial<Field> = {}): Field {
     status: 'optional',
     options: [],
     defaultValue: { kind: 'none' },
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     ...overrides,
   };
@@ -119,7 +120,7 @@ describe('documents the designer cannot edit', () => {
         kind: 'element',
         id: definition.id,
         definition,
-        placement: { deploymentName: name, allowMultiple: false },
+        placement: { propertyIri: 'urn:test:part', deploymentName: name, allowMultiple: false },
       };
     };
     const root: ContainerDraft = {
@@ -156,7 +157,12 @@ describe('documents the designer cannot edit', () => {
 describe('a document its author has not finished naming', () => {
   const element = (id: number, child: Field): ChildNode => {
     const definition: ContainerDraft = { ...newContainer('element'), id, children: [fieldNode(child)] };
-    return { kind: 'element', id, definition, placement: { deploymentName: 'Part', allowMultiple: false } };
+    return {
+      kind: 'element',
+      id,
+      definition,
+      placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: false },
+    };
   };
   const unnamed = (): ContainerDraft => ({
     ...newContainer('template'),
@@ -221,7 +227,6 @@ describe('what a template reads as', () => {
     expect(fields[1].textConstraints).toBeUndefined();
     for (const read of fields) {
       expect(read).not.toHaveProperty('width');
-      expect(read.valueRecommendationEnabled).toBe(false);
       expect(read.continuePreviousLine).toBe(false);
     }
   });
@@ -241,6 +246,7 @@ describe('what a template reads as', () => {
           id: part.id,
           definition: part,
           placement: {
+            propertyIri: 'urn:test:part',
             deploymentName: 'Part',
             allowMultiple: false,
             displayLabel: 'Shown label',
@@ -323,7 +329,7 @@ describe('supplied defaults the readers would refuse', () => {
             kind: 'element',
             id: part.id,
             definition: part,
-            placement: { deploymentName: 'Part', allowMultiple: true },
+            placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
           },
         ],
       };
@@ -419,7 +425,12 @@ describe('supplied defaults the readers would refuse', () => {
       ...newContainer('template', 'Root'),
       children: [
         fieldNode(field({ id: 8, type })),
-        { kind: 'element', id: part.id, definition: part, placement: { deploymentName: 'Part', allowMultiple: true } },
+        {
+          kind: 'element',
+          id: part.id,
+          definition: part,
+          placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
+        },
       ],
     };
     const conflictingJson = (document: JsonObject, ...paths: string[][]) => {
@@ -498,6 +509,20 @@ describe('supplied defaults the readers would refuse', () => {
     expect(read(document([], 'B'))).toBe('B');
   });
 
+  it.each(['multipleChoice', 'singleChoiceList'])(
+    'opens YAML whose %s default is not the selected option, and keeps both',
+    (type) => {
+      const yaml = templateToYaml(
+        buildTemplate(templateOf(field({ type, options: ['A', 'B'], defaultValue: { kind: 'literal', value: 'B' } }))),
+      );
+      const conflicting = yaml.replace(/^( +)type: (radio|single-select-list)-field$/m, '$&\n$1default: "A"');
+      expect(conflicting).not.toBe(yaml);
+      const opened = toDesignerTemplate(readTemplate(conflicting)).fields[0];
+      expect(opened.importedChoiceDefault).toBe('A');
+      expect(opened.defaultValue).toEqual({ kind: 'literal', value: 'B' });
+    },
+  );
+
   it('keeps an invalid default inside an element and inside a repeated field', () => {
     const date = (id: number, name: string, allowMultiple: boolean) =>
       field({
@@ -514,7 +539,12 @@ describe('supplied defaults the readers would refuse', () => {
     const root: ContainerDraft = {
       ...newContainer('template', 'Root'),
       children: [
-        { kind: 'element', id: part.id, definition: part, placement: { deploymentName: 'Part', allowMultiple: true } },
+        {
+          kind: 'element',
+          id: part.id,
+          definition: part,
+          placement: { propertyIri: 'urn:test:part', deploymentName: 'Part', allowMultiple: true },
+        },
       ],
     };
     const document = writtenJson(root);
@@ -537,5 +567,87 @@ describe('supplied defaults the readers would refuse', () => {
         { kind: 'temporal', value: '2026-13-02' },
       ],
     );
+  });
+});
+
+describe('a language the reader refuses', () => {
+  const repeated = (allowMultiple: boolean) => ({
+    propertyIri: 'urn:test:part',
+    deploymentName: 'Part',
+    allowMultiple,
+  });
+
+  /** A template holding an element that holds a field and a repeated field, with a language stated on each. */
+  function stating(languages: Record<string, string>, allowMultiple = true): JsonObject {
+    const part: ContainerDraft = {
+      ...newContainer('element', 'Part'),
+      children: [
+        fieldNode(field({ id: 7, name: 'Single' })),
+        fieldNode(field({ id: 9, name: 'Repeated', allowMultiple: true })),
+      ],
+    };
+    const document = writtenJson({
+      ...newContainer('template', 'Root'),
+      children: [{ kind: 'element', id: part.id, definition: part, placement: repeated(allowMultiple) }],
+    });
+    const element = at(document, 'properties', 'Part', ...(allowMultiple ? ['items'] : []));
+    const artifacts: Record<string, JsonObject> = {
+      template: document,
+      element,
+      single: at(element, 'properties', 'Single'),
+      repeated: at(element, 'properties', 'Repeated', 'items'),
+    };
+    for (const [name, language] of Object.entries(languages)) at(artifacts[name], '@context')['@language'] = language;
+    return document;
+  }
+
+  function languagesOf(root: ContainerDraft) {
+    const element = root.children[0];
+    if (element.kind !== 'element') throw new Error('the first child is the element');
+    const fields = element.definition.children.map((child) => child.kind === 'field' && child.definition.language);
+    return [root.metadata?.language, element.definition.metadata?.language, ...fields];
+  }
+
+  it.each([true, false])('is kept at every level for the author to repair, repeated element=%s', (allowMultiple) => {
+    const languages = { template: 'a b', element: 'not a tag', single: 'c d', repeated: '<fr>' };
+    const source = stating(languages, allowMultiple);
+    const before = JSON.stringify(source);
+    expect(languagesOf(readContainer(source))).toEqual(Object.values(languages));
+    expect(languagesOf(readContainer(before))).toEqual(Object.values(languages));
+    expect(JSON.stringify(source)).toBe(before);
+  });
+
+  it('is kept on an element document and on a standalone field', () => {
+    const element = writtenJson(newContainer('element', 'Part'));
+    at(element, '@context')['@language'] = 'a b';
+    expect(readContainer(element).metadata?.language).toBe('a b');
+    const text: unknown = JSON.parse(JSON.stringify(fieldToJson(field())));
+    if (!isObject(text)) throw new Error('a written field is an object');
+    at(text, '@context')['@language'] = 'a b';
+    expect(readField(JSON.stringify(text)).language).toBe('a b');
+  });
+
+  it('is kept beside a default the reader refuses', () => {
+    const document = writtenJson(templateOf(field({ type: 'link' })));
+    at(document, 'properties', 'Field', '@context')['@language'] = 'a b';
+    const [read] = toDesignerTemplate(readTemplate(withDefault(document, 'not an iri', 'properties', 'Field'))).fields;
+    expect(read.language).toBe('a b');
+    expect(read.defaultValue).toEqual({ kind: 'iri', iri: 'not an iri', label: null });
+  });
+
+  it('leaves the rest of a published field as it was stored', () => {
+    const document = writtenJson(templateOf(field({ helpText: 'Explain this field' })));
+    const child = at(document, 'properties', 'Field');
+    child['bibo:status'] = 'bibo:published';
+    child['pav:version'] = '1.2.0';
+    child['pav:createdOn'] = '2026-01-01T00:00:00Z';
+    at(child, '@context')['@language'] = 'a b';
+    const original = readTemplate(document);
+    expect(templateToJson(buildTemplate(toDesignerTemplate(original)))).toEqual(templateToJson(original));
+  });
+
+  it('is the only one held back, so any other text is read as the reader reads it', () => {
+    const languages = { template: 'en', element: 'english', single: 'de-CH', repeated: 'x_y' };
+    expect(languagesOf(readContainer(stating(languages)))).toEqual(Object.values(languages));
   });
 });

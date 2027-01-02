@@ -15,7 +15,7 @@ import {
 import { FIELD_DESCRIPTORS } from '../src/app/core/model/cedar-model/capabilities';
 import { allowedInContainer, fieldNode, fieldView, ContainerDraft } from '../src/app/core/model/container-draft';
 import { SHARED_CELLS, TYPE_CELLS, sharedField, typeField } from '../src/app/core/model/field-parameter-cases.testing';
-import type { Field } from '../src/app/core/models/types';
+import type { ControlledTermSet, Field } from '../src/app/core/models/types';
 import { EditorSession } from '../src/app/core/services/editor-session';
 import { ValidationCoordinator } from '../src/app/core/services/validation-coordinator';
 import { english } from '../src/app/i18n/messages';
@@ -62,6 +62,11 @@ class ThreadWorker {
 (globalThis as { Worker?: unknown }).Worker ??= ThreadWorker;
 
 type Case = { name: string; kind: 'template' | 'element' | 'field'; artifact: unknown; saveable: boolean };
+/** A controlled-terms field is stored only once it states where its terms come from. */
+const DOID: ControlledTermSet = {
+  constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' }],
+  actions: [],
+};
 const field = (type: string): Field => ({
   id: 100000000,
   type,
@@ -70,6 +75,7 @@ const field = (type: string): Field => ({
   allowMultiple: false,
   options: allowsOptions(type) ? ['A', 'B'] : [],
   defaultValue: { kind: 'none' },
+  ...(type === 'controlledTerms' ? { controlledTermConstraints: DOID } : {}),
   ...newFieldIdentity(),
 });
 /** A container holding one field inside the given depth of nested elements. */
@@ -78,7 +84,14 @@ function holding(definition: Field, kind: 'template' | 'element', depth: number,
   let parent = root;
   for (let level = 0; level < depth; level++) {
     const child = newContainer('element', `Level ${level}`);
-    parent.children = [{ id: child.id, kind: 'element', definition: child, placement: { allowMultiple: multiple } }];
+    parent.children = [
+      {
+        id: child.id,
+        kind: 'element',
+        definition: child,
+        placement: { allowMultiple: multiple, propertyIri: newFieldIdentity().propertyIri },
+      },
+    ];
     parent = child;
   }
   parent.children = [fieldNode(definition)];
@@ -234,6 +247,29 @@ export async function cases(): Promise<Case[]> {
     }
     rows.push({ name: 'negative:duplicate-constraints', kind: 'template', saveable: false, artifact: raw });
   }
+  // The designer and Java both refuse a controlled-terms field with no source, wherever it is.
+  for (const depth of [0, 2])
+    for (const multiple of [false, true]) {
+      const root = document('controlledTerms', 'template', depth, multiple);
+      let holder = root;
+      while (holder.children[0].kind === 'element') holder = holder.children[0].definition;
+      const child = holder.children[0];
+      if (child.kind === 'field') delete child.definition.controlledTermConstraints;
+      const session = new EditorSession(root);
+      const validation = new ValidationCoordinator(session, english);
+      const name = `negative:missing-terms-source:depth=${depth}:multiple=${multiple}`;
+      try {
+        await validation.settled();
+        assert.deepEqual(
+          validation.report().issues.map((issue) => issue.code),
+          ['controlledTerms.missingSource'],
+          name,
+        );
+      } finally {
+        validation.dispose();
+      }
+      rows.push({ name, kind: 'template', saveable: false, artifact: templateToJson(buildContainer(root)) });
+    }
   // Deterministic edit histories cover accepted values, pending invalid values and later repairs.
   let seed = 61741,
     blocked = 0;

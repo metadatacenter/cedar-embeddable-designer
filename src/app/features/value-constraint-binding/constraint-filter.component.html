@@ -1,0 +1,119 @@
+@let category = kind() === 'category';
+<span #chip class="chip" [class.active]="applied().length">
+  <button #trigger type="button" aria-haspopup="dialog" [attr.popovertarget]="'constraint-filter-' + kind()">
+    {{ title() }} <app-icon key="chevron-down" size="small" />
+  </button>
+  @if (applied().length) {
+    <button
+      type="button"
+      class="clear"
+      [attr.aria-label]="'constraintFilter.clear' | translate: { name: filterName() }"
+      (click)="apply([], trigger, panel)"
+    >
+      <app-icon key="close" size="small" />
+    </button>
+  }
+</span>
+<section
+  #panel
+  popover="auto"
+  [id]="'constraint-filter-' + kind()"
+  role="dialog"
+  [class.categories]="category"
+  [attr.aria-label]="filterName()"
+  (beforetoggle)="toggle($event, chip, panel)"
+>
+  @if (category) {
+    <div class="find">
+      <app-icon key="search" size="small" />
+      <input
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        autocorrect="off"
+        autocapitalize="off"
+        writingsuggestions="false"
+        [attr.aria-label]="'constraintFilter.find' | translate"
+        [placeholder]="'constraintFilter.find' | translate"
+        [value]="query()"
+        (input)="find($any($event.target).value, panel)"
+      />
+    </div>
+  }
+  <div class="options custom-scrollbar">
+    @for (row of choices(); track row.id) {
+      @let checked = draft().includes(row.id);
+      <div #option class="option" [class.chosen]="checked" (focusin)="option.scrollIntoView({ block: 'nearest' })">
+        @if (category) {
+          @if (row.expanded !== undefined) {
+            <button
+              type="button"
+              class="expand"
+              [style.--level]="row.level"
+              [attr.aria-expanded]="row.expanded"
+              [attr.aria-label]="
+                (row.expanded ? 'common.collapseNamed' : 'common.expandNamed')
+                  | translate: { name: row.label ?? row.name }
+              "
+              (click)="expand(row.id)"
+            >
+              <app-icon [key]="row.expanded ? 'chevron-down' : 'chevron-right'" size="small" />
+            </button>
+          } @else {
+            <span class="spacer" [style.--level]="row.level"></span>
+          }
+        }
+        <label
+          >{{ row.name }}
+          <input
+            type="checkbox"
+            [attr.aria-label]="row.label ?? null"
+            spellcheck="false"
+            [checked]="checked"
+            [disabled]="category && !checked && draft().length >= 20"
+            (change)="choose(row.id)"
+          />
+        </label>
+      </div>
+    } @empty {
+      @if (problem()) {
+        <p role="alert">{{ 'constraintFilter.failed' | translate }}</p>
+      } @else {
+        <p role="status">
+          {{
+            (!categories()
+              ? 'valueConstraintBinding.loading'
+              : query()
+                ? 'constraintFilter.noMatches'
+                : 'constraintFilter.empty'
+            ) | translate
+          }}
+        </p>
+      }
+    }
+    @if (category && draft().length > 1) {
+      <fieldset [attr.aria-label]="filterName()">
+        <label
+          >{{ 'constraintFilter.any' | translate
+          }}<input
+            type="radio"
+            spellcheck="false"
+            name="vc-category-match"
+            [checked]="!all()"
+            (change)="all.set(false)"
+        /></label>
+        <label
+          >{{ 'constraintFilter.all' | translate
+          }}<input type="radio" spellcheck="false" name="vc-category-match" [checked]="all()" (change)="all.set(true)"
+        /></label>
+      </fieldset>
+    }
+  </div>
+  <footer>
+    <button type="button" (click)="draft.set([]); all.set(false)">{{ 'constraintFilter.clearAll' | translate }}</button>
+    <button type="button" (click)="panel.hidePopover(); trigger.focus()">{{ 'common.cancel' | translate }}</button>
+    <button type="button" class="primary" (click)="apply(draft(), trigger, panel)">
+      {{ 'constraintFilter.apply' | translate }}
+    </button>
+  </footer>
+</section>

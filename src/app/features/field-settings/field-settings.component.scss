@@ -27,7 +27,7 @@
 label {
   display: flex;
   flex-direction: column;
-  @include spacing.apply(gap, compact);
+  gap: var(--cedar-space-0-5);
   @include authoring.label-text;
   /*
    * Shrinkable, or a wide control overflows the card that holds it.
@@ -75,7 +75,7 @@ select.wide {
   @include authoring.compact-control;
 }
 
-@include settings-panel.identity;
+@include authoring.identity;
 
 [hidden] {
   display: none !important;
@@ -146,15 +146,7 @@ select.wide {
 }
 
 .settings-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
-  align-items: start;
-  gap: var(--cedar-space-2);
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-  width: 100%;
+  @include authoring.settings-grid;
 }
 .settings-fields > .row {
   grid-column: 1 / -1;
@@ -223,14 +215,6 @@ select.wide {
   .constraint-fields > label {
     grid-column: 1 / -1;
   }
-}
-.preferred-label {
-  margin-top: var(--cedar-space-2);
-}
-.preferred-label input {
-  width: 100%;
-  box-sizing: border-box;
-  @include authoring.compact-control;
 }
 @container (max-width: 480px) {
   .display-fields > label {
@@ -325,7 +309,7 @@ select.wide {
 .default-label {
   display: block;
   @include authoring.label-text;
-  @include spacing.apply(margin-bottom, compact);
+  margin-bottom: var(--cedar-space-0-5);
 }
 
 .numeric-constraint-fields {
@@ -338,12 +322,12 @@ select.wide {
 
 fieldset[aria-invalid='true'] {
   border-left: 2px solid var(--cedar-control-error, var(--cedar-status-error-text));
-  @include spacing.apply(padding-left, control-inset);
+  padding-left: var(--cedar-space-1-5);
 }
 // The bar moves the bounds' boxes in, so their message moves with them.
 fieldset[aria-invalid='true'] + .configuration-bounds-error {
   border-left: 2px solid transparent;
-  @include spacing.apply(padding-left, control-inset);
+  padding-left: var(--cedar-space-1-5);
 }
 
 .identity dt.editable {

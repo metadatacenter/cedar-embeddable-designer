@@ -9,7 +9,7 @@ import type { TerminologyService } from './terminology.service';
 type Outcome = 'applied' | 'rejected' | 'stale' | 'needs-clear';
 
 /** The kinds of constraint in the order the dialog lists them. */
-const KINDS: readonly string[] = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
+const KINDS: readonly string[] = ['ontology-branch', 'ontology', 'ontology-term'];
 
 /**
  * Whether a set holds the same constraints and actions as the field's, and admits inactive terms
@@ -26,7 +26,6 @@ function sameConstraints(set: ControlledTermSet, current: ControlledTermSet | un
   const grouped = (of: ControlledTermSet) =>
     JSON.stringify([
       [...of.constraints].sort((a, b) => rank(a.sourceType) - rank(b.sourceType)),
-      of.actions,
       of.includeInactive === true,
       of.composed ?? null,
     ]);

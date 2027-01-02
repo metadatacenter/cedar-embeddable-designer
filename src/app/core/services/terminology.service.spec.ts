@@ -73,8 +73,7 @@ describe('TerminologyService', () => {
   describe('default term membership', () => {
     const field = {
       _valueConstraints: {
-        ontologies: [{ acronym: 'DOID', version: { id: 'release' } }],
-        actions: [{ action: 'delete', termUri: 'urn:removed' }],
+        ontologies: [{ acronym: 'DOID', version: { id: 'release' }, exclusions: ['urn:removed'] }],
       },
     };
     beforeEach(() => service.configure({ terminologyBaseUrl: 'https://terminology.example.org/' }));

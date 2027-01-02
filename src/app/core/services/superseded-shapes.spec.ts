@@ -81,7 +81,6 @@ const DOID = {
   constraints: [
     { sourceType: 'ontology' as const, sourceId: 'DOID', ontologyId: 'DOID', ontologyName: 'Human Disease Ontology' },
   ],
-  actions: [],
 };
 const field = (type: string, extra: Partial<Field> = {}): Field => ({
   id: 1,
@@ -124,12 +123,19 @@ function stored(value: Field, placement: Placement): { source: Json; pointer: st
     const definition = newContainer('element');
     definition.name = `Level ${level}`;
     container.children = [
-      { id: definition.id, kind: 'element', definition, placement: { allowMultiple: !!placement.repeatedElement } },
+      {
+        id: definition.id,
+        kind: 'element',
+        definition,
+        placement: { propertyIri: 'urn:test:part', allowMultiple: !!placement.repeatedElement },
+      },
     ];
     container = definition;
     pointer += `/properties/Level ${level}${placement.repeatedElement ? '/items' : ''}`;
   }
-  container.children = [fieldNode({ ...value, allowMultiple: !!placement.repeatedField })];
+  container.children = [
+    fieldNode({ ...value, propertyIri: 'urn:test:value', allowMultiple: !!placement.repeatedField }),
+  ];
   pointer += `/properties/Value${placement.repeatedField ? '/items' : ''}`;
   return { source: templateToJson(buildContainer(root)) as unknown as Json, pointer };
 }

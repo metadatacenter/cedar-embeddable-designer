@@ -736,7 +736,24 @@
       "source": [
         {
           "file": "src/app/features/value-constraint-binding/value-constraint-binding.component.html",
-          "anchor": "class=\"vc-binding-dialog vc-bind-picker-dialog\""
+          "anchor": "class=\"vc-binding-dialog vc-bind-picker-dialog resource-picker\""
+        }
+      ],
+      "test": "browser/tests/surfaces.spec.ts"
+    },
+    {
+      "id": "ced.vc-filter",
+      "name": "Published value constraint filter",
+      "section": "Template Designer",
+      "parent": "ced.vc-bind-picker",
+      "contract": "dialog",
+      "scenario": "vc-filter",
+      "selector": "app-constraint-filter section:popover-open",
+      "states": ["open"],
+      "source": [
+        {
+          "file": "src/app/features/value-constraint-binding/constraint-filter.component.html",
+          "anchor": "role=\"dialog\""
         }
       ],
       "test": "browser/tests/surfaces.spec.ts"

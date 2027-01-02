@@ -81,6 +81,30 @@ const SETTLED: Settled[] = [
   },
   {
     rule: 'color-contrast',
+    target: 'dialog[aria-labelledby="child-picker-title"] :is(h3, label, #child-search, button)',
+    measured:
+      'On 2026-12-30 at 375px: the headings, the search label and the search text, rgba(0, 0, 0, 0.87) on white, ' +
+      '16.1:1; Cancel, rgb(15, 118, 134) on white, 5.3:1; Search, the same colour on rgb(228, 241, 241), 4.6:1.',
+    passes:
+      'Axe takes the cards behind the open modal dialog to cover its controls, as it does the rows of its ' +
+      'tables, and asks for a value in the empty search box. Every scan measures the contrast and hit-tests ' +
+      'each text character; obscured or off-screen text still fails.',
+    check: { contrast: 4.5, unobscuredText: true },
+  },
+  {
+    rule: 'color-contrast',
+    target: 'dialog.vc-bind-picker-dialog[open] :is(.vc-load-more, .actions > button)',
+    coveredBy: 'app-constraint-filter :popover-open',
+    measured:
+      'On 2027-01-01 at 320px and 375px: Load more and Cancel, rgb(15, 118, 134) on white, 5.31:1. ' +
+      'At 375px Done has the same colours reversed.',
+    passes:
+      'An open filter can cover the picker actions on narrow screens. Hit-test the overlap and measure ' +
+      'each button against its own fill. The picker is also scanned before the filter opens.',
+    check: { contrast: 4.5 },
+  },
+  {
+    rule: 'color-contrast',
     target: '#host-heading',
     measured: 'the fixture heading, #831843 on #fdf2f8, 8.84:1, on 2026-11-12',
     passes:

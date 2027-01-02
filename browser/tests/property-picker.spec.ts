@@ -19,7 +19,7 @@ test('field and element property choices update only their parent context and ca
   const emit = async (constraints: object[]) =>
     picker.evaluate(
       (element, constraints) =>
-        element.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints, actions: [] } })),
+        element.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints } })),
       constraints,
     );
   await emit([]);

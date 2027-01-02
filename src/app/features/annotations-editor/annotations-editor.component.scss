@@ -2,6 +2,10 @@
 @use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/controls';
+
+// Below this width the table scrolls sideways.
+$table-min-width: 330px;
+
 :host {
   display: block;
   min-width: 0;
@@ -22,7 +26,7 @@ fieldset {
 table {
   border-collapse: collapse;
   width: 100%;
-  min-width: 330px;
+  min-width: $table-min-width;
   table-layout: fixed;
 }
 caption {
@@ -40,8 +44,9 @@ th {
 th:nth-child(1) {
   width: 28%;
 }
+// The heading stays on one line, so its column widens with text that a browser enlarges on its own.
 th:nth-child(2) {
-  width: spacing.$designer-annotation-type-column-width;
+  width: max(#{spacing.$designer-annotation-type-column-width}, 6.5em);
   white-space: nowrap;
 }
 th:nth-child(4) {
@@ -49,7 +54,7 @@ th:nth-child(4) {
 }
 th,
 td {
-  @include spacing.apply(padding, compact-row);
+  padding: var(--cedar-space-0-5) var(--cedar-space-2);
   vertical-align: top;
 }
 input,
@@ -89,7 +94,9 @@ button:disabled {
 :host {
   container-type: inline-size;
 }
-@container (max-width: 680px) {
+// The widths in em are close to the pixel ones at the ordinary text size and never exceed them. They
+// grow with text that a browser enlarges on its own, so a box has room for its example.
+@container (max-width: 680px) or (max-width: 48em) {
   .add-row {
     grid-template-columns: minmax(0, 1fr) spacing.$designer-annotation-type-column-width;
   }
@@ -101,7 +108,14 @@ button:disabled {
     justify-self: start;
   }
 }
-@container (max-width: 340px) {
+// WebKit briefly draws its scrollbar over the bottom of a box that has scrolled, where it takes a click.
+// The space keeps the last row's Remove button clear of it.
+@container (max-width: #{$table-min-width - 0.02px}) {
+  .table-scroll {
+    padding-bottom: var(--cedar-space-4);
+  }
+}
+@container (max-width: 340px) or (max-width: 24em) {
   .add-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -109,12 +123,8 @@ button:disabled {
 .empty {
   color: var(--cedar-text-muted);
 }
-// The shared field-error role, with the host's override of its colour as the designer's other
-// errors take it.
 p[role='alert'] {
-  @include patterns.field-error;
-  --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-  color: var(--cedar-control-error, var(--cedar-status-error-text));
+  @include authoring.field-error;
 }
 .remove {
   @include patterns.icon-button;

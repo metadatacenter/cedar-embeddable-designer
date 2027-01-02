@@ -1,56 +1,24 @@
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
-@use '@org.metadatacenter/cedar-design-tokens/controls';
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
 
+// The package's authoring dialog under the names the child picker, the version panel and the value
+// constraint binding read. Other dialogs include the package's recipes themselves.
 @mixin surface {
-  @include patterns.dialog-surface;
-  @include patterns.dialog-placement;
+  @include authoring.dialog;
 }
 
-// A dialog's title takes the shared title role.
 @mixin heading {
-  @include patterns.artifact-title;
-  margin: 0 0 var(--cedar-space-6);
+  @include authoring.dialog-heading;
 }
 
 @mixin actions {
   @include patterns.dialog-actions;
 }
 
-// The shared bordered action, whose states include the disabled one; a label stays on one line.
 @mixin button {
-  white-space: nowrap;
-  @include controls.secondary-action;
+  @include authoring.dialog-button;
 }
 
 @mixin primary {
-  @include controls.primary-action;
-  border-color: transparent;
-}
-
-// The question asked before a field or an element is deleted.
-@mixin delete-question {
-  @include surface;
-  max-width: calc(100vw - var(--cedar-space-6));
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-
-  h2 {
-    display: flex;
-    align-items: center;
-    gap: var(--cedar-space-2);
-    @include heading;
-  }
-  p {
-    margin-block: var(--cedar-space-4);
-  }
-  form {
-    @include actions;
-  }
-  button {
-    @include button;
-  }
-  .primary {
-    @include primary;
-  }
+  @include authoring.dialog-primary;
 }

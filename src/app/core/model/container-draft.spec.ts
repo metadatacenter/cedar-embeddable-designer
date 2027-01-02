@@ -6,9 +6,7 @@ import {
   fieldNode,
   fieldView,
   flatView,
-  newNodeId,
   replaceFields,
-  reserveNodeIds,
   updateContainer,
   updateFieldNode,
 } from './container-draft';
@@ -126,33 +124,5 @@ describe('structural sharing on container and field updates', () => {
     expect(viaUpdate.definition).toBe(original.definition);
     expect(viaUpdate.placement.displayLabel).toBe('Shown title');
     expect(updateFieldNode(original, { status: 'optional' })).toBe(original);
-  });
-});
-
-/**
- * Restoring a session reserves the identities it already holds. These tests move the shared
- * counter, so they come last, and each reads the counter it starts from.
- */
-describe('reserving session identities', () => {
-  it('never moves the counter backwards', () => {
-    const current = newNodeId();
-    reserveNodeIds(0);
-    expect(newNodeId()).toBe(current + 1);
-  });
-
-  it('continues above a restored identity', () => {
-    const current = newNodeId();
-    reserveNodeIds(current + 50);
-    expect(newNodeId()).toBe(current + 51);
-  });
-
-  it.each([-1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER - 999999])('refuses %s', (maximum) => {
-    expect(() => reserveNodeIds(maximum)).toThrow();
-  });
-
-  it('accepts the largest identity that leaves room for new children', () => {
-    const largest = Number.MAX_SAFE_INTEGER - 1000000;
-    expect(() => reserveNodeIds(largest)).not.toThrow();
-    expect(newNodeId()).toBe(largest + 1);
   });
 });

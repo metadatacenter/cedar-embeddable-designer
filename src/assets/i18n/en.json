@@ -364,8 +364,7 @@
     "move": {
       "missing": "The child or destination no longer exists.",
       "intoItself": "An element cannot be moved into itself or one of its descendants.",
-      "nameTaken": "The destination already has a field or element with the key “{{key}}”. Change one of the keys first.",
-      "nameReserved": "The key “{{key}}” is reserved in the destination. Change it first."
+      "nameTaken": "The destination already has a field or element with the key “{{key}}”. Change one of the keys first."
     },
     "attributeGroupProperty": "Only individual attributes can have a property IRI in a new attribute-value group.",
     "pageBreakPlacement": "Page breaks can only be placed in templates.",
@@ -784,8 +783,8 @@
       "objectInternals": "This key is reserved for object internals.",
       "cedarMetadata": "This key is reserved for CEDAR metadata.",
       "period": "Key must not contain a period.",
+      "leadingDollar": "Key must not start with $.",
       "controlCharacters": "Key must not contain control characters.",
-      "yamlMetadata": "This key is reserved for CEDAR YAML metadata.",
       "duplicate": "Another field or element here already uses this key.",
       "duplicateName": "“{{name}}” is already the name of another field or element here. Give this one a different name."
     },
@@ -803,7 +802,7 @@
     "optionRepeated": "“{{option}}” is listed twice.",
     "unfinished": {
       "options": "It has no options yet. Add at least one.",
-      "terms": "No source of terms has been chosen.",
+      "terms": "No constraint has been chosen.",
       "image": "No image address has been entered.",
       "video": "No YouTube video ID has been entered.",
       "address": "This is not a web address. It should start with https://.",
@@ -919,6 +918,37 @@
   "valueConstraint": {
     "versionBadge": "Version {{version}}"
   },
+  "constraintFilter": {
+    "category": "Category",
+    "rule": "Rule kind",
+    "datatype": "Datatype",
+    "named": "{{name}}: {{choice}}",
+    "clear": "Clear {{name}} filter",
+    "clearAll": "Clear all",
+    "apply": "Apply",
+    "find": "Find a category",
+    "noMatches": "No matching categories.",
+    "empty": "No categories yet.",
+    "failed": "Could not load categories. Reopen the filter to try again.",
+    "any": "In any of these",
+    "all": "In all of these",
+    "options": {
+      "enumerated": "Listed terms",
+      "branch": "Branch",
+      "ontology": "Ontology",
+      "reference": "Referenced value constraint",
+      "intersection": "Intersection",
+      "date": "Date",
+      "dateTime": "Date Time",
+      "decimal": "Decimal",
+      "long": "Long",
+      "int": "Int",
+      "short": "Short",
+      "byte": "Byte",
+      "double": "Double",
+      "float": "Float"
+    }
+  },
   "valueConstraintBinding": {
     "cardLabel": "Value constraint",
     "datatypeFamily": "Value constraint type",
@@ -932,9 +962,7 @@
     },
     "sharedConstraint": "Shared value constraint",
     "privateConstraint": "Private value constraint",
-    "open": "Open",
     "openTitle": "Open the value constraint",
-    "rulesLabel": "Rules of the value constraint",
     "rules": {
       "type": "Type",
       "timezone": "Timezone",
@@ -948,12 +976,15 @@
     "detachConfirmBodyComposed": "Detach this field from the published value constraint? Composed rules cannot be edited inline, so detaching will clear the field's controlled-term constraints.",
     "detachConfirmAction": "Detach binding",
     "cancel": "Cancel",
-    "close": "Close",
     "pickerTitle": "Choose a published value constraint",
     "searchLabel": "Search published value constraints",
-    "searchPlaceholder": "Search value constraints by name",
+    "retry": "Retry",
+    "selectVersion": "Select {{name}}, version {{version}}",
+    "added": {
+      "one": "{{count}} more result loaded.",
+      "other": "{{count}} more results loaded."
+    },
     "loading": "Loading…",
-    "bind": "Bind",
     "noMatches": "No compatible published value constraints found.",
     "publishedOnlyHint": "Only published value constraints appear here. Publish a draft in Workspace to bind it.",
     "loadMore": "Load more",

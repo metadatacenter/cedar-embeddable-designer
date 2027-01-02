@@ -1,4 +1,4 @@
-import { AttributeValueFieldParent, ReservedNames } from './cedar-model/reserved-names';
+import { ReservedNames } from './cedar-model/reserved-names';
 import { isBlank, trimInputPadding } from './cedar-model/text-policy';
 import type { ChildNode } from './container-draft';
 import { LocalizedError, Translate, english, message } from '../../i18n/messages';
@@ -6,38 +6,28 @@ import { LocalizedError, Translate, english, message } from '../../i18n/messages
 /**
  * Why a child's key is unusable, rendered through `t`, or null for a usable key.
  *
- * The model library's `ReservedNames` decides which names are reserved. `parent` is the kind of
- * container the child sits in, and matters only for an attribute-value field: the YAML form writes
- * that field beside its parent's metadata, and a template carries more metadata keys than an element.
+ * The model library's `ReservedNames` decides which names are reserved, alike for every kind of child.
  */
-export function childKeyError(
-  value: string,
-  attributeValue = false,
-  t: Translate = english,
-  parent: AttributeValueFieldParent = 'template',
-): string | null {
+export function childKeyError(value: string, t: Translate = english): string | null {
   const key = value;
   if (isBlank(key)) return t('validation.key.required');
   if (['__proto__', 'prototype', 'constructor'].includes(key)) return t('validation.key.objectInternals');
-  // JSON Schema forbids periods in the keys of _ui.propertyLabels and _ui.propertyDescriptions.
+  // JSON Schema and MongoDB forbid periods and leading '$' in property keys.
   if (key.includes('.')) return t('validation.key.period');
+  if (key.startsWith('$')) return t('validation.key.leadingDollar');
   if (ReservedNames.isReservedName(key)) return t('validation.key.cedarMetadata');
   if ([...key].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127))
     return t('validation.key.controlCharacters');
-  if (attributeValue && ReservedNames.isReservedAttributeValueFieldName(key, parent))
-    return t('validation.key.yamlMetadata');
   return null;
 }
 
 /**
- * A child as the key policy sees it: its name, the key it is stored under when it has one, and the
- * two facts the policy depends on, its kind and whether it is an attribute-value field.
+ * A child as the key policy sees it: its name, its kind, and the key it is stored under when it has one.
  */
 export interface KeyedChild {
   readonly name: string;
   readonly deploymentName?: string;
   readonly kind: 'field' | 'element';
-  readonly attributeValue: boolean;
 }
 
 export function keyedChild(node: ChildNode): KeyedChild {
@@ -45,7 +35,6 @@ export function keyedChild(node: ChildNode): KeyedChild {
     name: node.definition.name,
     deploymentName: node.placement.deploymentName,
     kind: node.kind,
-    attributeValue: node.kind === 'field' && node.definition.type === 'attributeValue',
   };
 }
 
@@ -64,20 +53,16 @@ const controlCharacter = (value: string) =>
  * spaces as underscores, and a numeric suffix past any key a sibling holds or the policy refuses.
  * Suffixing cannot repair a name that starts with @ or holds a control character, so such a name
  * falls back to the child's kind, "field" or "element". `taken` names the keys the child's siblings
- * hold; the policy is applied here, for the parent the child sits in. A child takes its name as
- * written as its key; this only keeps a document whose key the author has yet to choose buildable.
+ * hold. A child takes its name as written as its key; this only keeps a document whose key the author
+ * has yet to choose buildable.
  */
-export function freshChildKey(
-  name: string,
-  child: Pick<KeyedChild, 'kind' | 'attributeValue'>,
-  parent: AttributeValueFieldParent,
-  taken: (key: string) => boolean,
-): string {
+export function freshChildKey(name: string, kind: KeyedChild['kind'], taken: (key: string) => boolean): string {
   const candidate = trimInputPadding(name)
     .toLowerCase()
     .replace(/[.\t\n\r ]+/g, '_');
-  const base = candidate.startsWith('@') || controlCharacter(candidate) ? child.kind : candidate || child.kind;
-  return suffixed(base, (key) => !taken(key) && !childKeyError(key, child.attributeValue, english, parent));
+  const base =
+    candidate.startsWith('@') || candidate.startsWith('$') || controlCharacter(candidate) ? kind : candidate || kind;
+  return suffixed(base, (key) => !taken(key) && !childKeyError(key));
 }
 
 /**
@@ -88,16 +73,10 @@ export function freshChildKey(
  * from an artifact always has a key of its own; this keys a child the designer has not keyed yet,
  * and a field read on its own through a template that has to hold it.
  */
-function keptChildKey(
-  name: string,
-  child: Pick<KeyedChild, 'kind' | 'attributeValue'>,
-  parent: AttributeValueFieldParent,
-  taken: (key: string) => boolean,
-): string {
+function keptChildKey(name: string, kind: KeyedChild['kind'], taken: (key: string) => boolean): string {
   const written = trimInputPadding(name);
-  if (isBlank(written) || childKeyError(written, child.attributeValue, english, parent))
-    return freshChildKey(name, child, parent, taken);
-  return suffixed(written, (key) => !taken(key) && !childKeyError(key, child.attributeValue, english, parent));
+  if (isBlank(written) || childKeyError(written)) return freshChildKey(name, kind, taken);
+  return suffixed(written, (key) => !taken(key) && !childKeyError(key));
 }
 
 /**
@@ -106,18 +85,18 @@ function keptChildKey(
  * child's own is returned as it is, so a parent holding an unusable one still has a key for each
  * child; reporting such a key is the validator's job. `deploymentKeys` is the strict form.
  */
-export function childKeys(children: readonly KeyedChild[], parent: AttributeValueFieldParent): string[] {
+export function childKeys(children: readonly KeyedChild[]): string[] {
   const used = new Set(children.flatMap((child) => (child.deploymentName === undefined ? [] : [child.deploymentName])));
   return children.map((child) => {
     if (child.deploymentName !== undefined) return child.deploymentName;
-    const key = keptChildKey(child.name, child, parent, (candidate) => used.has(candidate));
+    const key = keptChildKey(child.name, child.kind, (candidate) => used.has(candidate));
     used.add(key);
     return key;
   });
 }
 
 /** The keys `childKeys` gives, refusing a parent whose own keys are blank or repeated. */
-export function deploymentKeys(children: readonly KeyedChild[], parent: AttributeValueFieldParent): string[] {
+export function deploymentKeys(children: readonly KeyedChild[]): string[] {
   const seen = new Set<string>();
   for (const { deploymentName } of children) {
     if (deploymentName === undefined) continue;
@@ -125,5 +104,5 @@ export function deploymentKeys(children: readonly KeyedChild[], parent: Attribut
     if (seen.has(deploymentName)) throw new LocalizedError(message('validation.key.duplicate'));
     seen.add(deploymentName);
   }
-  return childKeys(children, parent);
+  return childKeys(children);
 }

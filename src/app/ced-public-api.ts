@@ -289,9 +289,9 @@ export interface CedValidationIssue {
   /** Unsupported paths remain in the report without navigating to an unrelated control. */
   unmapped?: boolean;
   /**
-   * Whether the designer's error summary lists the issue. A name nobody has touched yet, and a new
-   * choice field's blank starter option, block saving without being listed until the author
-   * reaches them.
+   * Whether the designer's error summary lists the issue. A name nobody has touched yet, a new
+   * choice field's blank starter option and a new controlled-terms field's missing source block
+   * saving without being listed until the author reaches them.
    */
   shown: boolean;
 }
@@ -327,10 +327,32 @@ export interface CedValueConstraintSummary {
   version?: string | null;
   status?: string | null;
   datatype?: string | null;
+  /** All rule kinds recorded for this constraint, independent of the active search filters. */
+  ruleKinds?: readonly CedConstraintRuleKind[];
+}
+
+/** One selectable node. The repository's internal root is not a choice. */
+export interface CedConstraintCategory {
+  id: string;
+  name: string;
+  children?: readonly CedConstraintCategory[];
+}
+
+export type CedConstraintRuleKind = 'enumerated' | 'branch' | 'ontology' | 'reference' | 'intersection';
+
+export interface CedConstraintSearchFilters {
+  datatypes?: readonly string[];
+  category?: { ids: readonly string[]; match: 'any' | 'all' };
+  ruleKinds?: readonly CedConstraintRuleKind[];
 }
 
 /** Host-owned repository search and retrieval for binding fields to published value constraints. */
 export interface CedValueConstraintSource {
+  /** Offering these optional filters means search honors them before paging, together with the query
+   * and datatypes. Return the user's top-level categories, and list the supported controlled-term rules.
+   * A constraint containing any requested rule kind matches the rule filter. */
+  categoryTree?(options: { signal: AbortSignal }): Promise<readonly CedConstraintCategory[]>;
+  ruleKinds?: readonly CedConstraintRuleKind[];
   /**
    * Return one page of published value constraints. Omit nextCursor on the final page; honor the abort
    * signal. `datatypes` lists the datatypes the field can bind to, such as `['xsd:date', 'xsd:dateTime']`
@@ -339,7 +361,7 @@ export interface CedValueConstraintSource {
    */
   search(
     query: string,
-    options: { signal: AbortSignal; cursor?: string; datatypes?: readonly string[] },
+    options: CedConstraintSearchFilters & { signal: AbortSignal; cursor?: string },
   ): Promise<{
     results: CedValueConstraintSummary[];
     nextCursor?: string;

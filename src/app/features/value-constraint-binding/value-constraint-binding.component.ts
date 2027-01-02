@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -6,11 +7,18 @@ import {
   effect,
   ElementRef,
   inject,
+  Injector,
   Input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
-import type { CedArtifactVersion, CedJsonObject, CedValueConstraintSummary } from '../../ced-public-api';
+import type {
+  CedArtifactVersion,
+  CedConstraintSearchFilters,
+  CedJsonObject,
+  CedValueConstraintSummary,
+} from '../../ced-public-api';
 import {
   bindableFamilyForFieldType,
   compatibleDatatypesForFieldType,
@@ -19,12 +27,15 @@ import {
 import type { Field } from '../../core/models/types';
 import { TemplateService, type BindOutcome } from '../../core/services/template.service';
 import { CedLanguageService } from '../../i18n/ced-language.service';
+import { countKey } from '../../i18n/messages';
 import { TranslatePipe } from '../../i18n/i18n';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { deepestActiveElement } from '../../shared/focus-trap';
+import { ResultGrid } from '../../shared/result-grid';
 import { publicationStatusLabel } from '../../shared/publication-status';
+import { ConstraintFilterComponent, constraintOptionLabel } from './constraint-filter.component';
 import {
-  boundRuleSummary,
   cachedFailure,
   cachedIdentity,
   failureOf,
@@ -42,7 +53,7 @@ const SEARCH_DEBOUNCE_MS = 200;
   selector: 'app-value-constraint-binding',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DialogHeaderComponent, IconComponent, TranslatePipe],
+  imports: [ConstraintFilterComponent, DialogHeaderComponent, IconComponent, TranslatePipe],
   templateUrl: './value-constraint-binding.component.html',
   styleUrl: './value-constraint-binding.component.scss',
 })
@@ -50,6 +61,8 @@ export class ValueConstraintBindingComponent {
   readonly service = inject(TemplateService);
   private readonly i18n = inject(CedLanguageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  readonly bindingChanged = output<void>();
 
   private readonly fieldSignal = signal<Field | undefined>(undefined);
   @Input({ required: true })
@@ -65,12 +78,29 @@ export class ValueConstraintBindingComponent {
     const f = this.fieldSignal();
     return f ? bindableFamilyForFieldType(f.type) : null;
   });
-  datatypeFamily(datatype: string | null | undefined): string | null {
-    if (datatype === 'iri') return 'iri';
-    if (datatype === 'xsd:string') return 'text';
-    if (datatype === 'xsd:boolean') return 'boolean';
-    if (datatype === 'xsd:duration') return 'duration';
-    return null;
+  readonly compatibleDatatypes = computed(() => compatibleDatatypesForFieldType(this.field.type));
+  readonly hasDatatypeFilter = computed(() => this.compatibleDatatypes().length > 1);
+  readonly typeHeadingKey = computed(() => {
+    if (this.bindableFamily() === 'iri') return 'constraintFilter.rule';
+    if (this.hasDatatypeFilter()) return 'constraintFilter.datatype';
+    return 'childPicker.columns.type';
+  });
+
+  rowLabel({ name, version }: CedValueConstraintSummary): string {
+    return version
+      ? this.i18n.t('valueConstraintBinding.selectVersion', { name, version })
+      : this.i18n.t('childPicker.selectRow', { name });
+  }
+
+  typeLabel(item: CedValueConstraintSummary): string {
+    const family = this.bindableFamily();
+    if (family === 'iri') {
+      return item.ruleKinds?.map((kind) => constraintOptionLabel(this.i18n, kind)).join(', ') || '—';
+    }
+    if (!item.datatype) return '—';
+    if (this.hasDatatypeFilter()) return constraintOptionLabel(this.i18n, item.datatype);
+    if (family === 'temporal' || !family) return item.datatype;
+    return this.i18n.t('valueConstraintBinding.families.' + family);
   }
   readonly locked = computed(() => {
     const f = this.fieldSignal();
@@ -100,16 +130,20 @@ export class ValueConstraintBindingComponent {
   });
   readonly statusKey = computed(() => publicationStatusLabel(this.identity()?.status));
   readonly description = computed(() => this.identity()?.description ?? '');
-  readonly rules = computed(() => {
-    const f = this.fieldSignal();
-    return f?.valueConstraintBinding ? boundRuleSummary(f, (k, p) => this.i18n.t(k, p)) : [];
-  });
 
   readonly pickerOpen = signal(false);
   readonly searchQuery = signal('');
   readonly loading = signal(false);
   readonly loadingMore = signal(false);
+  readonly readingChoice = signal(false);
+  readonly pageAnnouncement = signal('');
   readonly results = signal<CedValueConstraintSummary[]>([]);
+  readonly selected = signal<CedValueConstraintSummary | null>(null);
+  readonly grid = new ResultGrid(
+    this.results,
+    (row) => row.id,
+    (row) => this.selectCandidate(row),
+  );
   /** The cursor of the next page of the search whose results are shown, or null after the last page. */
   readonly nextCursor = signal<string | null>(null);
   readonly pickerError = signal<string | null>(null);
@@ -135,15 +169,14 @@ export class ValueConstraintBindingComponent {
   readonly busyKey = computed(() =>
     this.checkingDefault() ? 'valueConstraintBinding.checkingDefault' : 'valueConstraintBinding.loading',
   );
-  readonly actionError = signal<string | null>(null);
 
   private readonly pickerDialog = viewChild<ElementRef<HTMLDialogElement>>('pickerDialog');
-  private readonly pickerTrigger = viewChild<ElementRef<HTMLButtonElement>>('pickerTrigger');
+  readonly focusTarget = viewChild<ElementRef<HTMLElement>>('focusTarget');
+  private readonly detachTrigger = viewChild<ElementRef<HTMLButtonElement>>('detachTrigger');
   private readonly versionsDialog = viewChild<ElementRef<HTMLDialogElement>>('versionsDialog');
   private readonly versionsTrigger = viewChild<ElementRef<HTMLButtonElement>>('versionsTrigger');
   private activeAbort: AbortController | null = null;
-  /** The query whose results are shown, which Load more continues. */
-  private shownQuery = '';
+  private filters: CedConstraintSearchFilters = {};
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -197,74 +230,109 @@ export class ValueConstraintBindingComponent {
 
   async openPicker(): Promise<void> {
     if (this.locked() || !this.source()) return;
-    this.pickerError.set(null);
-    this.pendingDefaultClear.set(null);
-    this.actionError.set(null);
     this.searchQuery.set('');
+    this.filters = {};
     this.results.set([]);
     this.nextCursor.set(null);
     this.pickerOpen.set(true);
-    await this.runSearch('');
+    await this.runSearch();
   }
 
-  closePicker(): void {
+  closePicker(bound = false): void {
     clearTimeout(this.searchTimer);
     this.activeAbort?.abort();
     this.pickerDialog()?.nativeElement.close();
     this.pickerOpen.set(false);
-    // Not every engine returns focus from a closed dialog inside a shadow root. After a binding the
-    // trigger is gone and the bound card takes its place.
-    this.pickerTrigger()?.nativeElement.focus();
+    this.selected.set(null);
+    this.grid.focused.set(null);
+    if (bound) this.bindingChanged.emit();
+    else this.focusTarget()?.nativeElement.focus();
     this.loading.set(false);
     this.loadingMore.set(false);
+    this.readingChoice.set(false);
     this.checkingDefault.set(false);
     this.pendingDefaultClear.set(null);
     this.pickerError.set(null);
   }
 
-  /** Search once typing pauses, so each keystroke does not send a request. */
-  onSearchInput(query: string): void {
-    this.searchQuery.set(query);
-    clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => void this.runSearch(query), SEARCH_DEBOUNCE_MS);
+  private beginRequest(): AbortSignal {
+    this.activeAbort?.abort();
+    this.activeAbort = new AbortController();
+    return this.activeAbort.signal;
   }
 
-  async loadMore(): Promise<void> {
-    const cursor = this.nextCursor();
-    if (cursor !== null && !this.loading() && !this.loadingMore()) await this.runSearch(this.shownQuery, cursor);
+  private resetSearch(): void {
+    // A new search replaces the choices. Load more only extends them.
+    this.activeAbort?.abort();
+    clearTimeout(this.searchTimer);
+    this.readingChoice.set(false);
+    this.checkingDefault.set(false);
+    this.pickerError.set(null);
+    this.selected.set(null);
+    this.pendingDefaultClear.set(null);
+    this.loading.set(true);
+  }
+
+  /** Search once typing pauses, so each keystroke does not send a request. */
+  onSearchInput(query: string): void {
+    this.resetSearch();
+    this.searchQuery.set(query);
+    this.searchTimer = setTimeout(() => void this.runSearch(), SEARCH_DEBOUNCE_MS);
+  }
+
+  async filterChanged(patch: CedConstraintSearchFilters): Promise<void> {
+    this.resetSearch();
+    this.filters = { ...this.filters, ...patch };
+    await this.runSearch();
+  }
+
+  /** Keep a user's new focus if they left Load more while the request was in flight. */
+  private pageLoaded(count: number, signal: AbortSignal): void {
+    this.pageAnnouncement.set(this.i18n.t(countKey('valueConstraintBinding.added', count), { count }));
+    const dialog = this.pickerDialog()?.nativeElement;
+    if (!dialog?.querySelector('.vc-load-more:focus') || (!count && this.nextCursor())) return;
+    afterNextRender(
+      () => {
+        if (signal.aborted) return;
+        const rows = dialog.querySelectorAll<HTMLElement>('tr.result-row');
+        // A legacy source can return a final page without any compatible rows.
+        (rows[rows.length - (count || 1)] ?? dialog.querySelector('input'))?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   /**
    * Whether the picker offers a search result: a published value constraint whose datatype the field
-   * can bind to. A result that states no datatype stays, since a host may not know it; the bind itself
-   * refuses an incompatible one.
+   * can bind to. Keep unknown datatypes unless the author requested a specific datatype.
+   * Binding still checks the loaded definition.
    */
   private offered(item: CedValueConstraintSummary, datatypes: readonly string[]): boolean {
     if (item.status && item.status !== 'bibo:published') return false;
-    return !item.datatype || datatypes.includes(item.datatype);
+    return item.datatype ? datatypes.includes(item.datatype) : !this.filters.datatypes;
   }
 
-  /** Show the first page of `query`, or, given a cursor, append the next page to the results shown. */
-  private async runSearch(query: string, cursor?: string): Promise<void> {
+  /** A query or filter change blocks paging until its first page arrives. */
+  async runSearch(cursor?: string): Promise<void> {
     const src = this.source();
-    if (!src) return;
     const more = cursor !== undefined;
+    if (!src || (more && (this.loading() || this.loadingMore() || this.readingChoice()))) return;
     // A search still waiting for typing to pause replaces the results a further page would extend.
     if (!more) clearTimeout(this.searchTimer);
-    this.activeAbort?.abort();
-    const controller = new AbortController();
-    this.activeAbort = controller;
+    const signal = this.beginRequest();
     this.loading.set(!more);
     this.loadingMore.set(more);
+    this.pageAnnouncement.set('');
     this.pickerError.set(null);
     try {
-      const datatypes = compatibleDatatypesForFieldType(this.field.type);
-      const page = await src.search(query, {
-        signal: controller.signal,
+      const datatypes = this.filters.datatypes ?? this.compatibleDatatypes();
+      const page = await src.search(this.searchQuery(), {
+        ...this.filters,
+        signal,
         ...(more ? { cursor } : {}),
         datatypes,
       });
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       const seen = new Set(more ? this.results().map((item) => item.id) : []);
       const fresh = page.results.filter((item) => {
         if (seen.has(item.id) || !this.offered(item, datatypes)) return false;
@@ -273,11 +341,11 @@ export class ValueConstraintBindingComponent {
       });
       this.results.set(more ? [...this.results(), ...fresh] : fresh);
       this.nextCursor.set(page.nextCursor || null);
-      this.shownQuery = query;
+      if (more) this.pageLoaded(fresh.length, signal);
     } catch (error: unknown) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       this.pickerError.set(
-        error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.searchFailed'),
+        (error instanceof Error && error.message) || this.i18n.t('valueConstraintBinding.errors.searchFailed'),
       );
       // A page that fails to load leaves the results shown, and Load more can ask for it again.
       if (!more) {
@@ -285,39 +353,26 @@ export class ValueConstraintBindingComponent {
         this.nextCursor.set(null);
       }
     } finally {
-      if (!controller.signal.aborted) {
+      if (!signal.aborted) {
         this.loading.set(false);
         this.loadingMore.set(false);
       }
     }
   }
 
-  async selectCandidate(item: CedValueConstraintSummary): Promise<void> {
-    const src = this.source();
-    if (!src) return;
-    clearTimeout(this.searchTimer);
-    this.activeAbort?.abort();
-    const controller = new AbortController();
-    this.activeAbort = controller;
-    this.loading.set(true);
-    this.loadingMore.set(false);
-    this.pickerError.set(null);
+  selectCandidate(item: CedValueConstraintSummary): void {
+    if (this.readingChoice() || this.selected() === item) return;
     this.pendingDefaultClear.set(null);
-    try {
-      const artifact = await src.load(item.id, {
-        version: item.version ?? undefined,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      await this.bindLoaded(artifact, item.name, 'picker', controller.signal);
-    } catch (error: unknown) {
-      if (controller.signal.aborted) return;
-      this.pickerError.set(
-        error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.loadFailed'),
-      );
-    } finally {
-      if (!controller.signal.aborted) this.loading.set(false);
-    }
+    this.pickerError.set(null);
+    this.selected.set(item);
+  }
+
+  async done(): Promise<void> {
+    const item = this.selected();
+    if (!item || this.loading() || this.readingChoice() || this.pendingDefaultClear() || this.locked()) return;
+    clearTimeout(this.searchTimer);
+    this.loadingMore.set(false);
+    await this.loadChoice(item, 'picker');
   }
 
   async openVersions(): Promise<void> {
@@ -328,22 +383,20 @@ export class ValueConstraintBindingComponent {
     this.pendingDefaultClear.set(null);
     this.versionsOpen.set(true);
     this.versionsLoading.set(true);
-    this.activeAbort?.abort();
-    const controller = new AbortController();
-    this.activeAbort = controller;
+    const signal = this.beginRequest();
     try {
-      const list = await versionsFn(binding.id, { signal: controller.signal });
-      if (controller.signal.aborted) return;
+      const list = await versionsFn(binding.id, { signal });
+      if (signal.aborted) return;
       const published = (list ?? []).filter((v) => v.publicationStatus === 'bibo:published' && v.version);
       this.versions.set(published);
     } catch (error: unknown) {
-      if (controller.signal.aborted) return;
+      if (signal.aborted) return;
       this.versionError.set(
         error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.versionsFailed'),
       );
       this.versions.set([]);
     } finally {
-      if (!controller.signal.aborted) this.versionsLoading.set(false);
+      if (!signal.aborted) this.versionsLoading.set(false);
     }
   }
 
@@ -356,30 +409,43 @@ export class ValueConstraintBindingComponent {
     this.versionError.set(null);
   }
 
-  async selectVersion(version: CedArtifactVersion): Promise<void> {
+  async loadChoice(item: CedValueConstraintSummary | CedArtifactVersion, origin: 'picker' | 'versions'): Promise<void> {
     const src = this.source();
     if (!src) return;
-    this.activeAbort?.abort();
-    const controller = new AbortController();
-    this.activeAbort = controller;
-    this.versionsLoading.set(true);
-    this.versionError.set(null);
+    const loading = origin === 'picker' ? this.readingChoice : this.versionsLoading;
+    const problem = origin === 'picker' ? this.pickerError : this.versionError;
+    const signal = this.beginRequest();
+    loading.set(true);
+    problem.set(null);
     this.pendingDefaultClear.set(null);
     try {
-      const artifact = await src.load(version.id, {
-        version: version.version ?? undefined,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      await this.bindLoaded(artifact, version.name, 'versions', controller.signal);
+      const artifact = await src.load(item.id, { version: item.version ?? undefined, signal });
+      if (!signal.aborted) await this.bindLoaded(artifact, item.name, origin, signal);
     } catch (error: unknown) {
-      if (controller.signal.aborted) return;
-      this.versionError.set(
-        error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.loadFailed'),
-      );
+      if (!signal.aborted)
+        problem.set(error instanceof Error ? error.message : this.i18n.t('valueConstraintBinding.errors.loadFailed'));
     } finally {
-      if (!controller.signal.aborted) this.versionsLoading.set(false);
+      if (!signal.aborted) {
+        loading.set(false);
+        if (origin === 'picker' && problem()) this.revealFailedChoice(signal);
+      }
     }
+  }
+
+  /** The alert can reduce the list height. Keep the selection visible without stealing a new focus. */
+  private revealFailedChoice(signal: AbortSignal): void {
+    afterNextRender(
+      () => {
+        const dialog = this.pickerDialog()?.nativeElement;
+        if (signal.aborted || !dialog?.open || !this.pickerError()) return;
+        const active = deepestActiveElement();
+        const done = dialog.querySelector<HTMLButtonElement>('.actions .primary');
+        if (active && active !== document.body && active !== dialog && active !== done) return;
+        done?.focus({ preventScroll: true });
+        dialog.querySelector('.result-row.selected')?.scrollIntoView?.({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The binding just made reads its identity from the document it was made from. */
@@ -419,7 +485,7 @@ export class ValueConstraintBindingComponent {
   ): void {
     if (outcome.ok) {
       this.rememberBound(artifact);
-      if (origin === 'picker') this.closePicker();
+      if (origin === 'picker') this.closePicker(true);
       else this.closeVersions();
       return;
     }
@@ -450,16 +516,16 @@ export class ValueConstraintBindingComponent {
 
   requestDetach(): void {
     if (this.locked() || !this.field.valueConstraintBinding) return;
-    this.actionError.set(null);
     this.detachConfirmOpen.set(true);
   }
 
   cancelDetach(): void {
     this.detachConfirmOpen.set(false);
+    this.detachTrigger()?.nativeElement.focus();
   }
 
   confirmDetach(): void {
     this.detachConfirmOpen.set(false);
-    this.service.detachValueConstraint(this.field.id);
+    if (this.service.detachValueConstraint(this.field.id)) this.bindingChanged.emit();
   }
 }

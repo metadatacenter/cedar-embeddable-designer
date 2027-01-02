@@ -1,5 +1,4 @@
-import { validAbsoluteIri } from '../../core/model/cedar-model/iri-syntax';
-import { trimIriInputPadding } from '../../core/model/cedar-model/iri-syntax';
+import { trimIriInputPadding, validStandaloneIri } from '../../core/model/cedar-model/iri-syntax';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -10,9 +9,11 @@ let nextManualIriId = 0;
 @Component({
   selector: 'app-manual-iri',
   imports: [FormsModule, TranslatePipe],
+  host: {
+    '(keydown.escape)': 'cancelled.emit(); $event.stopPropagation()',
+  },
   template: `
-    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape from the input inside it -->
-    <div class="entry" (keydown.escape)="cancelled.emit(); $event.stopPropagation()">
+    <div class="entry">
       <label
         >{{ 'manualIri.label' | translate }}
         <input
@@ -75,11 +76,9 @@ let nextManualIriId = 0;
       opacity: var(--cedar-control-disabled-opacity);
       cursor: default;
     }
-    // The shared field-error role, with the host's override of its colour as the designer's other
-    // errors take it.
+    // A host can override the colour of an error.
     p {
-      @include patterns.field-error;
-      color: var(--cedar-control-error, var(--cedar-status-error-text));
+      @include patterns.field-error($color: var(--cedar-control-error, var(--cedar-status-error-text)));
     }
   `,
 })
@@ -115,7 +114,7 @@ export class ManualIriComponent {
   }
   private check(iri: string): string | null {
     if (!iri) return null;
-    if (!validAbsoluteIri(iri)) return this.i18n.t('manualIri.invalid', { example: this.example() });
+    if (!validStandaloneIri(iri)) return this.i18n.t('manualIri.invalid', { example: this.example() });
     if (this.existing().includes(iri)) return this.i18n.t('manualIri.duplicate');
     return null;
   }

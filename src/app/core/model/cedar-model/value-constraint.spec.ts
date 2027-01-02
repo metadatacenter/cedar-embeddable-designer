@@ -2,7 +2,6 @@ import type { CedJsonObject } from '../../../ced-public-api';
 import type { Field } from '../../models/types';
 import {
   compatibleDatatypesForFieldType,
-  datatypeFamilyOf,
   isDraftCompatibleWithFieldType,
   isValueConstraintResolutionError,
   materializeValueConstraintToFieldPatch,
@@ -266,7 +265,7 @@ describe('what an author sees of a constraint', () => {
       coarsestGranularity: null,
       durationMin: null,
       timezoneEnabled: null,
-      controlledTermSet: { constraints: [], actions: [] },
+      controlledTermSet: { constraints: [] },
     });
   });
 
@@ -274,18 +273,10 @@ describe('what an author sees of a constraint', () => {
     const rules = { datatype: 'iri', values: [neuron] };
     const draft = (extra: CedJsonObject) =>
       readValueConstraint({ ...published({ ...rules, ...extra }), 'bibo:status': 'bibo:draft' });
-    expect(draft({}).controlledTermSet).toEqual({ constraints: [], actions: [] });
+    expect(draft({}).controlledTermSet).toEqual({ constraints: [] });
     expect(draft({ includeInactive: true }).controlledTermSet).toEqual({
       constraints: [],
-      actions: [],
       includeInactive: true,
     });
-  });
-});
-
-describe('datatypeFamilyOf', () => {
-  it('is nothing for an absent or unknown datatype', () => {
-    expect(datatypeFamilyOf('xsd:long')).toBe('numeric');
-    for (const datatype of [null, undefined, '', 'xsd:anyURI']) expect(datatypeFamilyOf(datatype)).toBeNull();
   });
 });

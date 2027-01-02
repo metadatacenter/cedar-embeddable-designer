@@ -102,8 +102,8 @@
       @if (checking()) {
         <p role="status" class="picker-status">{{ 'controlledTerms.checkingDefault' | translate }}</p>
       }
-      @if (error()) {
-        <p role="alert" class="picker-status ced-field-error">{{ error() }}</p>
+      @if (dialogError()) {
+        <p role="alert" class="picker-status ced-field-error">{{ dialogError() }}</p>
       }
       @if (invalidDefault()) {
         <button type="button" class="ced-text-action picker-status" (click)="clearDefaultAndApply()">

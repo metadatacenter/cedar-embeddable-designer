@@ -1,17 +1,11 @@
 import type { Field } from '../models/types';
 import type { ContainerMetadata, DesignerTemplate } from './cedar-model/types';
 import { LocalizedError, message, type Message } from '../../i18n/messages';
-import { childKeyError } from './child-key-policy';
 
 /** Session identity, independent of reusable CEDAR artifact identifiers. */
 let nextId = 10000;
 export function newNodeId(): number {
   return ++nextId;
-}
-/** Restored session identities must never collide with subsequently added children. */
-export function reserveNodeIds(maximum: number): void {
-  if (!Number.isSafeInteger(maximum) || maximum < 0 || maximum > Number.MAX_SAFE_INTEGER - 1000000) throw new Error();
-  nextId = Math.max(nextId, maximum);
 }
 
 const placementKeys = [
@@ -26,7 +20,6 @@ const placementKeys = [
   'maxItems',
   'propertyIri',
   'legacyGroupMapping',
-  'valueRecommendationEnabled',
 ] as const;
 type PlacementKey = (typeof placementKeys)[number];
 /** Whether a field property belongs to its placement in a parent rather than to its definition. */
@@ -41,10 +34,7 @@ export type Placement = Pick<Field, PlacementKey>;
  * order, property labels and property descriptions, and an element has no `_valueConstraints` — so
  * the model library's element deployment builder has none of those setters to call.
  */
-export type ElementPlacement = Omit<
-  Placement,
-  'continuePreviousLine' | 'valueRecommendationEnabled' | 'hidden' | 'status'
->;
+export type ElementPlacement = Omit<Placement, 'continuePreviousLine' | 'hidden' | 'status'>;
 export type FieldDefinition = Omit<Field, PlacementKey | 'id'>;
 export interface FieldNode {
   kind: 'field';
@@ -237,9 +227,6 @@ export function parentOf(root: ContainerDraft, childId: number): ContainerDraft 
   }
   return undefined;
 }
-export function childName(node: ChildNode): string {
-  return node.definition.name;
-}
 
 /** Page breaks divide a template form into pages; the production palette excludes them from elements. */
 export function allowedInContainer(type: string, kind: ContainerDraft['kind']): boolean {
@@ -266,13 +253,7 @@ export function moveRefusal(root: ContainerDraft, childId: number, targetId: num
   if (key === undefined) return null;
   if (target.children.some((child) => child.id !== childId && child.placement.deploymentName === key))
     return { message: message('errors.move.nameTaken', { key }), repairable: true };
-  // A template reserves more attribute-value keys than an element does, so a key that is valid where
-  // the child sits may not be valid where it is going.
-  const attributeValue = node.kind === 'field' && node.definition.type === 'attributeValue';
-  return !childKeyError(key, attributeValue, undefined, parent.kind) &&
-    childKeyError(key, attributeValue, undefined, target.kind)
-    ? { message: message('errors.move.nameReserved', { key }), repairable: true }
-    : null;
+  return null;
 }
 
 export function moveChild(root: ContainerDraft, childId: number, targetId: number, index: number): ContainerDraft {

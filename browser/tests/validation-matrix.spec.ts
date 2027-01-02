@@ -35,12 +35,20 @@ function source(type: string, depth: number, kind: 'template' | 'element' = 'tem
   for (let level = 1; level <= depth; level++) {
     const definition = newContainer('element');
     definition.name = `Level ${level}`;
-    parent.children = [{ id: definition.id, kind: 'element', definition, placement: { allowMultiple: multiple } }];
+    parent.children = [
+      {
+        id: definition.id,
+        kind: 'element',
+        definition,
+        placement: { allowMultiple: multiple, propertyIri: 'urn:test:level:' + level },
+      },
+    ];
     parent = definition;
   }
   const field: Field = {
     id: 1,
     name: 'Value',
+    propertyIri: 'urn:test:value',
     type,
     status: 'optional',
     allowMultiple: multiple,
@@ -48,6 +56,10 @@ function source(type: string, depth: number, kind: 'template' | 'element' = 'tem
     defaultValue: { kind: 'none' },
   };
   if (type === 'number') field.numeric = { type: 'xsd:decimal', min: 10, max: 100, decimalPlaces: null, unit: null };
+  if (type === 'controlledTerms')
+    field.controlledTermConstraints = {
+      constraints: [{ sourceType: 'ontology', ontologyId: 'CL', ontologyName: 'Cell Ontology' }],
+    };
   parent.children = [fieldNode(field)];
   const artifact = templateToJson(buildContainer(root)) as Record<string, unknown>;
   let container = artifact;
@@ -96,7 +108,6 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       const preview = await openPreview(page);
       await load(page, source(type, depth));
       await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(false);
-      // The template names no source of terms either, which is pointed out and blocks nothing.
       const issues = (await report(page)).issues.filter((issue) => issue.severity === 'error');
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ setting: 'defaultValue', tab: 'Constraints', shown: true });
@@ -126,10 +137,7 @@ for (const type of ['link', 'controlledTerms', 'orcid', 'ror', 'pfas', 'rrid', '
       await card.getByRole('button', { name: 'Clear invalid default', exact: true }).click();
       await expect.poll(async () => (await report(page)).canSave, FAST_POLL).toBe(true);
       await expect(designer.locator('.outline-row.invalid')).toHaveCount(0);
-      // What is left is the missing source of terms, which is not an error.
-      if (type === 'controlledTerms')
-        await expect(designer.locator('.validation-summary summary')).toHaveText('Validation issues (1)');
-      else await expect(designer.locator('.validation-summary')).toHaveCount(0);
+      await expect(designer.locator('.validation-summary')).toHaveCount(0);
       await expect(preview.locator('cedar-embeddable-editor')).toBeVisible();
       const repaired = await currentTemplate(page);
       await load(page, repaired);

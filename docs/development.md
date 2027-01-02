@@ -119,9 +119,10 @@ npm run dist
 ```
 
 Builds the element, flattens Angular's module output into one classic script with
-esbuild, holds it to its size ceiling, and stages `dist-npm/cedar-embeddable-designer/`
-from those exact bytes. The staging step builds nothing of its own: it copies the
-file the size gate measured, and verifies the result byte for byte afterwards.
+esbuild, minifies it with Terser, holds it to its size ceiling, and stages
+`dist-npm/cedar-embeddable-designer/` from those exact bytes. The staging step builds
+nothing of its own: it copies the file the size gate measured, and verifies the result
+byte for byte afterwards.
 
 The package carries two bundles. `cedar-embeddable-designer.js` is self-contained and embeds
 CEDAR Roboto 400 and 500. `cedar-embeddable-designer.host-fonts.js` is the same element without

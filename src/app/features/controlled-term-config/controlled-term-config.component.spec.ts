@@ -13,9 +13,6 @@ describe('applying complete constraints', () => {
       { sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease' },
       { sourceType: 'ontology', ontologyId: 'NCIT', ontologyName: 'Cancer' },
     ],
-    actions: [
-      { action: 'delete', termUri: 'urn:excluded', sourceUri: 'urn:source', source: 'DOID', type: 'OntologyClass' },
-    ],
   };
   let fixture: import('@angular/core/testing').ComponentFixture<ControlledTermConfigComponent>;
   let panel: ControlledTermConfigComponent;
@@ -34,6 +31,7 @@ describe('applying complete constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'iri', iri: 'urn:term', label: 'Term' },
     } as Field;
@@ -43,9 +41,16 @@ describe('applying complete constraints', () => {
   it('validates the whole set and keeps a permitted default', async () => {
     await panel.applyPicked(new CustomEvent('constraintsSelected', { detail: set }));
     expect(allows.mock.calls[0][0]._valueConstraints.ontologies).toHaveLength(2);
-    expect(allows.mock.calls[0][0]._valueConstraints.actions).toEqual(set.actions);
     expect(service.fields()[0].defaultValue).toEqual(panel.field.defaultValue);
     expect(service.fields()[0].controlledTermConstraints).toEqual(set);
+  });
+  it('says that a source is missing in the panel, and only what an attempt was refused for in the dialog', async () => {
+    const missing = english('validation.unfinished.terms');
+    expect(panel.error()).toBe(missing);
+    expect(panel.dialogError()).toBeNull();
+    allows.mockResolvedValue(false);
+    await panel.applyPicked(new CustomEvent('constraintsSelected', { detail: set }));
+    expect(panel.dialogError()).toBe(english('controlledTerms.defaultNotPermitted'));
   });
   it('requires explicit clearing of an excluded default before applying', async () => {
     allows.mockResolvedValue(false);
@@ -128,6 +133,7 @@ describe('the box that says no constraint is chosen', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
     } as Field);
@@ -160,11 +166,11 @@ describe('displaying composed controlled-term constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
       controlledTermConstraints: {
         constraints: [],
-        actions: [],
         composed: {
           values: [
             { type: 'ontology', sourceAcronym: 'GAZ', sourceSystem: 'bioportal-current', sourceName: 'Gazetteer' },
@@ -187,6 +193,7 @@ describe('displaying composed controlled-term constraints', () => {
       type: 'controlledTerms',
       status: 'optional',
       options: [],
+      propertyIri: 'urn:test:value',
       allowMultiple: false,
       defaultValue: { kind: 'none' },
       valueConstraintBinding: {
@@ -196,7 +203,6 @@ describe('displaying composed controlled-term constraints', () => {
       },
       controlledTermConstraints: {
         constraints: [],
-        actions: [],
         includeInactive: true,
         composed: {
           values: [
@@ -229,12 +235,14 @@ describe('displaying composed controlled-term constraints', () => {
             },
             {
               type: 'class',
-              sourceAcronym: 'LOCAL',
+              termType: 'value',
+              sourceAcronym: 'caDSR',
               termLabel: 'ALIVE',
               termIri: 'https://repo.metadatacenter.org/cadsr/value-domains/2015151/codes/Alive',
             },
             {
               type: 'class',
+              termType: 'value',
               sourceAcronym: 'LOCAL',
               termLabel: 'Other',
               termIri: 'https://example.org/values/other',

@@ -101,7 +101,7 @@ These components are loaded separately and are not included in the CED bundle.
 
 Choose **Constraints → Edit** on an editable controlled field. The term picker
 shows the current selection above the search box. Use **Terms** for individual
-answers, **Branches** for descendants, or select ontologies or value sets.
+answers, **Branches** for descendants, or select whole ontologies.
 
 **Done** returns the draft constraints to the designer. The designer checks
 the existing default and asks before clearing an incompatible one.

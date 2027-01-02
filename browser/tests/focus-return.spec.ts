@@ -171,7 +171,9 @@ test.describe('adding', () => {
 async function controlledTermsField(page: Page): Promise<Locator> {
   const designer = await openDesigner(page, '?picker=stub');
   await applyPreset(page, 'semantic');
+  await recordListScrolling(designer);
   await designer.getByRole('button', { name: /^Add field$/ }).click();
+  await paletteAtRest(designer);
   await designer.getByRole('button', { name: 'Controlled Terms', exact: true }).click();
   const field = designer
     .locator('app-field-card')

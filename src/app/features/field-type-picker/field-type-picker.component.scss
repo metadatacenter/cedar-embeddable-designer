@@ -1,5 +1,4 @@
 @use '@org.metadatacenter/cedar-design-tokens/controls';
-@use '@org.metadatacenter/cedar-design-tokens/spacing';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 :host {
   display: block;
@@ -47,7 +46,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--cedar-space-2);
-  @include spacing.apply(padding, control-row);
+  padding: var(--cedar-space-1-5) var(--cedar-space-3);
   font-size: var(--cedar-font-size);
   border: 1px solid var(--cedar-control-border-default);
   border-radius: var(--cedar-radius);
@@ -111,7 +110,7 @@
   flex: 1 1 auto;
   width: 0;
   min-width: 0;
-  @include spacing.apply(padding, field-control);
+  padding: var(--cedar-space-1-5) var(--cedar-space-2);
   font-size: var(--cedar-font-size);
   border: 0;
   border-radius: var(--cedar-radius);
@@ -182,8 +181,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  @include spacing.apply(gap, compact);
-  @include spacing.apply(padding, field-heading);
+  gap: var(--cedar-space-0-5);
+  padding: var(--cedar-space-1) var(--cedar-space-1-5);
   border-radius: var(--cedar-radius);
   border: 1px solid var(--cedar-border-rule);
   background-color: var(--cedar-surface-raised);

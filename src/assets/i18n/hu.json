@@ -364,8 +364,7 @@
     "move": {
       "missing": "A gyermekelem vagy a cél már nem létezik.",
       "intoItself": "Egy elem nem helyezhető át önmagába vagy a leszármazottai közé.",
-      "nameTaken": "A célban már van „{{key}}” kulcsú mező vagy elem. Előbb módosítsa az egyik kulcsot.",
-      "nameReserved": "A „{{key}}” kulcs a célban foglalt. Előbb módosítsa."
+      "nameTaken": "A célban már van „{{key}}” kulcsú mező vagy elem. Előbb módosítsa az egyik kulcsot."
     },
     "attributeGroupProperty": "Új attribútum-érték csoportban csak az egyes attribútumokhoz rendelhető tulajdonság-IRI.",
     "pageBreakPlacement": "Oldaltörés csak sablonban helyezhető el.",
@@ -784,8 +783,8 @@
       "objectInternals": "Ez a kulcs az objektumok belső használatára van fenntartva.",
       "cedarMetadata": "Ez a kulcs a CEDAR-metaadatok számára van fenntartva.",
       "period": "A kulcs nem tartalmazhat pontot.",
+      "leadingDollar": "A kulcs nem kezdődhet $ jellel.",
       "controlCharacters": "A kulcs nem tartalmazhat vezérlőkaraktereket.",
-      "yamlMetadata": "Ez a kulcs a CEDAR YAML-metaadatok számára van fenntartva.",
       "duplicate": "Itt egy másik mező vagy elem már használja ezt a kulcsot.",
       "duplicateName": "„{{name}}” néven itt már van egy másik mező vagy elem. Adjon ennek másik nevet."
     },
@@ -803,7 +802,7 @@
     "optionRepeated": "„{{option}}” kétszer szerepel.",
     "unfinished": {
       "options": "Még nincs lehetősége. Adjon hozzá legalább egyet.",
-      "terms": "Nincs kiválasztva kifejezésforrás.",
+      "terms": "Nincs kiválasztva megkötés.",
       "image": "Nincs megadva a kép webcíme.",
       "video": "Nincs megadva a YouTube-videó azonosítója.",
       "address": "Ez nem webcím. A webcím így kezdődik: https://.",
@@ -919,6 +918,37 @@
   "valueConstraint": {
     "versionBadge": "Verzió: {{version}}"
   },
+  "constraintFilter": {
+    "category": "Kategória",
+    "rule": "Szabálytípus",
+    "datatype": "Adattípus",
+    "named": "{{name}}: {{choice}}",
+    "clear": "Szűrő törlése: {{name}}",
+    "clearAll": "Összes törlése",
+    "apply": "Alkalmaz",
+    "find": "Kategória keresése",
+    "noMatches": "Nincs megfelelő kategória.",
+    "empty": "Még nincsenek kategóriák.",
+    "failed": "Nem sikerült betölteni a kategóriákat. Új próbálkozáshoz nyissa meg újra a szűrőt.",
+    "any": "Ezek bármelyikében",
+    "all": "Ezek mindegyikében",
+    "options": {
+      "enumerated": "Felsorolt fogalmak",
+      "branch": "Ág",
+      "ontology": "Ontológia",
+      "reference": "Hivatkozott értékkorlát",
+      "intersection": "Metszet",
+      "date": "Dátum",
+      "dateTime": "Dátum és idő",
+      "decimal": "Tizedes tört",
+      "long": "Hosszú egész",
+      "int": "32 bites egész",
+      "short": "Rövid egész",
+      "byte": "Bájt",
+      "double": "Dupla pontosságú",
+      "float": "Lebegőpontos"
+    }
+  },
   "valueConstraintBinding": {
     "cardLabel": "Értékmegkötés",
     "datatypeFamily": "Értékmegkötés típusa",
@@ -932,9 +962,7 @@
     },
     "sharedConstraint": "Megosztott értékmegkötés",
     "privateConstraint": "Privát értékmegkötés",
-    "open": "Megnyitás",
     "openTitle": "Az értékmegkötés megnyitása",
-    "rulesLabel": "Az értékmegkötés szabályai",
     "rules": {
       "type": "Típus",
       "timezone": "Időzóna",
@@ -948,12 +976,15 @@
     "detachConfirmBodyComposed": "Leválasztja ezt a mezőt a közzétett értékmegkötésről? Az összetett szabályok nem szerkeszthetők helyben, ezért a leválasztás törli a mező kontrollált fogalmakra vonatkozó megkötéseit.",
     "detachConfirmAction": "Kötés leválasztása",
     "cancel": "Mégse",
-    "close": "Bezárás",
     "pickerTitle": "Közzétett értékmegkötés kiválasztása",
     "searchLabel": "Közzétett értékmegkötések keresése",
-    "searchPlaceholder": "Értékmegkötések keresése név alapján",
+    "retry": "Újra",
+    "selectVersion": "{{name}} kiválasztása, verzió: {{version}}",
+    "added": {
+      "one": "{{count}} további találat betöltve.",
+      "other": "{{count}} további találat betöltve."
+    },
     "loading": "Betöltés…",
-    "bind": "Kötés",
     "noMatches": "Nem található kompatibilis közzétett értékmegkötés.",
     "publishedOnlyHint": "Itt csak közzétett értékmegkötések jelennek meg. Kötéshez előbb tegye közzé a vázlatot a Munkaterületen.",
     "loadMore": "Továbbiak betöltése",

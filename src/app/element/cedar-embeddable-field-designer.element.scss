@@ -1,5 +1,6 @@
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
+@use '@org.metadatacenter/cedar-design-tokens/patterns';
 @use '@org.metadatacenter/cedar-design-tokens/tokens';
-@use '../shared/dialog-style';
 @use '../shared/panel-toggle';
 
 :host {
@@ -8,8 +9,8 @@
 }
 
 dialog {
-  @include dialog-style.surface;
-  width: min(800px, calc(100vw - 2 * var(--cedar-space-4)));
+  @include authoring.dialog;
+  @include patterns.viewport-fit(800px);
   padding: 0;
   box-sizing: border-box;
 }
@@ -22,6 +23,6 @@ dialog {
   display: inline-flex;
   align-items: center;
   gap: var(--cedar-space-2);
-  @include dialog-style.button;
-  @include dialog-style.primary;
+  @include authoring.dialog-button;
+  @include authoring.dialog-primary;
 }

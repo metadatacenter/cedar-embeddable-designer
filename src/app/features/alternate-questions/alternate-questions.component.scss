@@ -52,7 +52,7 @@ th {
   border-bottom: 1px solid var(--cedar-border-rule);
 }
 th.actions {
-  width: 32px;
+  width: spacing.$designer-icon-cell-width;
 }
 td {
   @include spacing.apply(padding, compact-cell);
@@ -69,12 +69,9 @@ td {
 .empty {
   color: var(--cedar-text-muted);
 }
-// The shared field-error role, with the host's override of its colour as the designer's other
-// errors take it. A gap separates it from the table below.
+// A gap separates the error from the table below.
 p[role='alert'] {
-  @include patterns.field-error;
-  --cedar-icon-color: var(--cedar-control-error, var(--cedar-status-error-text));
-  color: var(--cedar-control-error, var(--cedar-status-error-text));
+  @include authoring.field-error;
   margin-bottom: var(--cedar-space-1);
 }
 .sr-only {

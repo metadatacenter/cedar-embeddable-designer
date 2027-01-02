@@ -20,7 +20,7 @@
   width: 100%;
   min-width: 0;
 }
-.constraint-edit-action {
+.constraint-summary:not(.constraint-summary--empty) .constraint-edit-action {
   align-self: flex-start;
 }
 

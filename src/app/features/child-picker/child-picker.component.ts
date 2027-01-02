@@ -1,12 +1,11 @@
+import { ResultGrid } from '../../shared/result-grid';
 import { focusDropped } from '../../shared/focus-dropped';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import {
-  ChangeDetectorRef,
   Component,
   ElementRef,
   Injector,
   OnDestroy,
-  computed,
   afterNextRender,
   inject,
   input,
@@ -32,21 +31,17 @@ export class ChildPickerComponent implements OnDestroy {
   readonly service = inject(TemplateService);
   private readonly language = inject(CedLanguageService);
   private readonly injector = inject(Injector);
-  private readonly changeDetector = inject(ChangeDetectorRef);
   /** The locale the picker formats dates in. */
   readonly locale = this.language.locale;
   readonly target = input.required<{ targetId: number; position: number; type?: 'field' | 'element' }>();
   readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   readonly selected = signal<CedChildResult[]>([]);
   readonly results = signal<CedChildResult[]>([]);
-  /** The result row focus last rested on, whose row keeps the grid's one Tab stop. */
-  readonly focusedResult = signal<string | null>(null);
-  /** The grid's one Tab stop: the row focus last rested on while it is still a result, else the first. */
-  readonly resultTabStop = computed(() => {
-    const keys = this.results().map((row) => this.key(row));
-    const focused = this.focusedResult();
-    return focused !== null && keys.includes(focused) ? focused : (keys[0] ?? null);
-  });
+  readonly grid = new ResultGrid(
+    this.results,
+    (row) => this.key(row),
+    (row) => this.select(row),
+  );
   readonly searching = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
@@ -92,37 +87,6 @@ export class ChildPickerComponent implements OnDestroy {
   }
   select(row: CedChildResult): void {
     if (!this.saving() && !this.isSelected(row)) this.selected.update((items) => [...items, row]);
-  }
-  /**
-   * Up, Down, Home and End move focus between result rows and stop at the ends. Enter and Space choose
-   * the focused row, as a click does; a row already chosen, or a picker that is adding, ignores them.
-   */
-  onResultKeydown(event: KeyboardEvent, row: CedChildResult, index: number): void {
-    const element = event.currentTarget;
-    if (!(element instanceof HTMLElement) || event.target !== element) return;
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      this.select(row);
-      return;
-    }
-    const last = this.results().length - 1;
-    const target =
-      event.key === 'ArrowUp'
-        ? index - 1
-        : event.key === 'ArrowDown'
-          ? index + 1
-          : event.key === 'Home'
-            ? 0
-            : event.key === 'End'
-              ? last
-              : null;
-    if (target === null) return;
-    event.preventDefault();
-    // Past either end there is no row, so focus stays where it is.
-    element.parentElement?.querySelectorAll<HTMLElement>(':scope > tr.result-row')[target]?.focus();
-    // The Tab stop follows focus at once, so a Tab pressed before the next render leaves from here.
-    this.changeDetector.detectChanges();
   }
   remove(row: CedChildResult, index?: number): void {
     if (this.saving()) return;

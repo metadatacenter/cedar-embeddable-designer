@@ -34,9 +34,9 @@ import {
   readField,
   readTemplate,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { fieldNode } from './container-draft';
 import type { Field } from '../models/types';
 
@@ -231,6 +231,7 @@ describe('a bound child field', () => {
       options: [],
       defaultValue: { kind: 'none' },
       allowMultiple: false,
+      propertyIri: 'urn:test:' + field.id,
       valueConstraintBinding: { id: CONSTRAINT_ID, version: CONSTRAINT_VERSION, fieldType: field.type },
       ...field,
     });
@@ -267,7 +268,6 @@ describe('a bound child field', () => {
                 uri: 'https://data.bioontology.org/ontologies/DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),

@@ -16,11 +16,11 @@ function setup() {
     name: 'Disease',
     status: 'optional',
     options: [],
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     defaultValue: { kind: 'none' },
     controlledTermConstraints: {
       constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease', version: { id: 'pin' } }],
-      actions: [],
     },
   };
   service.fields.set([field]);
@@ -81,7 +81,6 @@ it('offers only what the field permits by handing the picker its whole constrain
         searchDepth: 0,
       },
     ],
-    actions: [],
   };
   fixture.componentRef.setInput('field', { ...field, controlledTermConstraints: constraints });
   fixture.detectChanges();
@@ -102,7 +101,6 @@ it('deduplicates source scopes while retaining distinct release pins', () => {
     ...field,
     controlledTermConstraints: {
       constraints: [constraint, constraint, { ...constraint, version: { id: 'other' } }],
-      actions: [],
     },
   });
   expect(panel.pickerSources()).toEqual([

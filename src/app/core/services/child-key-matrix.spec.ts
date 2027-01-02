@@ -5,14 +5,13 @@
  * as written until the name first loses focus, and stays put after that; an imported child takes
  * its name as its key once; neither name moves a key that has stopped following; an author's key
  * stays fixed; and a key travels with the child when it moves.
- * A name can give a key the parent refuses: one a sibling already holds, one the model reserves for
- * CEDAR's own metadata, or one an attribute-value field cannot take because its YAML form writes it
- * beside its parent's metadata. Such a key is kept and reported at once, so the author decides.
+ * A name can give a key the parent refuses: one a sibling already holds, or one the model reserves for
+ * CEDAR's own metadata. Such a key is kept and reported at once, so the author decides.
  *
  * The matrix crosses the kind of child, the container it sits in, the name or key it is given, and
  * the path. Every case asserts the key the path should produce, and then either that the parent
  * reports it at once or the same four invariants of the whole document: keys are unique within
- * each parent, every key passes the key policy for its parent, the saved artifact stores each child
+ * each parent, every key passes the key policy, the saved artifact stores each child
  * under the key the designer shows, and saving and reopening changes no key.
  */
 import { TestBed } from '@angular/core/testing';
@@ -48,7 +47,7 @@ function element(name: string, ...children: ChildNode[]): ChildNode {
     kind: 'element',
     id: definition.id,
     definition,
-    placement: { deploymentName: name.toLowerCase(), allowMultiple: false },
+    placement: { propertyIri: 'urn:test:part', deploymentName: name.toLowerCase(), allowMultiple: false },
   };
 }
 /** Study holds Taken and Group; Group holds Taken and Inner; Inner holds Taken. Elsewhere is empty. */
@@ -83,26 +82,25 @@ const NAMES = [
 ];
 
 /** Whether the key a name gives is one the parent accepts, beside a sibling holding `taken` or not. */
-function usable(name: string, kind: Kind, parent: ContainerDraft['kind'], holdsTaken = true): boolean {
-  return (
-    !(holdsTaken && name === 'taken') && !childKeyError(name, kind === 'an attribute-value field', undefined, parent)
-  );
+function usable(name: string, holdsTaken = true): boolean {
+  return !(holdsTaken && name === 'taken') && !childKeyError(name);
 }
 
-/** A key the author types, and whether the policy for that child in that parent accepts it. */
-const KEYS: { key: string; accepted: (kind: Kind, parent: ContainerDraft['kind']) => boolean; stored?: string }[] = [
-  { key: 'chosen', accepted: () => true },
-  { key: 'with space', accepted: () => true },
-  { key: '  padded  ', accepted: () => true, stored: 'padded' },
-  { key: 'Sample.ID', accepted: () => false },
-  { key: 'taken', accepted: () => false },
-  { key: '', accepted: () => false },
-  { key: '   ', accepted: () => false },
-  { key: '@id', accepted: () => false },
-  { key: 'schema:name', accepted: () => false },
-  { key: '__proto__', accepted: () => false },
-  { key: 'annotations', accepted: (kind, parent) => kind !== 'an attribute-value field' || parent === 'element' },
-  { key: 'name', accepted: (kind) => kind !== 'an attribute-value field' },
+/** A key the author types, and whether the policy accepts it. */
+const KEYS: { key: string; accepted: boolean; stored?: string }[] = [
+  { key: 'chosen', accepted: true },
+  { key: 'with space', accepted: true },
+  { key: '  padded  ', accepted: true, stored: 'padded' },
+  { key: 'Sample.ID', accepted: false },
+  { key: 'taken', accepted: false },
+  { key: '', accepted: false },
+  { key: '   ', accepted: false },
+  { key: '@id', accepted: false },
+  { key: 'schema:name', accepted: false },
+  { key: '__proto__', accepted: false },
+  { key: 'annotations', accepted: true },
+  { key: 'isBasedOn', accepted: true },
+  { key: 'name', accepted: true },
 ];
 
 describe('child keys', () => {
@@ -194,8 +192,7 @@ describe('child keys', () => {
       const keys = from.children.map((child) => service.childKey(child.id));
       expect(new Set(keys).size, `keys in ${from.name}`).toBe(keys.length);
       from.children.forEach((child, index) => {
-        const attributeValue = child.kind === 'field' && child.definition.type === 'attributeValue';
-        expect(childKeyError(keys[index], attributeValue, undefined, from.kind), `key ${keys[index]}`).toBeNull();
+        expect(childKeyError(keys[index]), `key ${keys[index]}`).toBeNull();
         if (child.kind === 'element') walk(child.definition);
       });
     };
@@ -215,7 +212,7 @@ describe('child keys', () => {
     const target = container(CONTAINERS[where]);
     const id = add(kind, target);
     rename(kind, id, name);
-    expectNamedKey(id, name, usable(name, kind, target.kind));
+    expectNamedKey(id, name, usable(name));
   });
 
   // A child added and not yet named holds a key all the same, and it must be one the policy accepts.
@@ -237,7 +234,7 @@ describe('child keys', () => {
     rename(kind, id, 'First');
     expect(service.childKey(id)).toBe('First');
     rename(kind, id, name);
-    expectNamedKey(id, name, usable(name, kind, target.kind));
+    expectNamedKey(id, name, usable(name));
   });
 
   it.each(cross(NAMES))('%s in %s named and left keeps its key when renamed to %j', (kind, where, name) => {
@@ -282,7 +279,7 @@ describe('child keys', () => {
     const target = container(CONTAINERS[where]);
     service.importChildren([artifact(kind, name)], target.id, target.children.length);
     const id = findContainer(service.document(), target.id)!.children.at(-1)!.id;
-    expectNamedKey(id, name, usable(name, kind, target.kind));
+    expectNamedKey(id, name, usable(name));
   });
 
   it.each(cross(KEYS))('%s in %s keyed %j', (kind, where, { key, accepted, stored }) => {
@@ -290,7 +287,7 @@ describe('child keys', () => {
     const id = add(kind, target);
     rename(kind, id, 'Sample');
     const error = setKey(kind, id, key);
-    if (accepted(kind, target.kind)) {
+    if (accepted) {
       expect(error).toBeNull();
       expect(service.childKey(id)).toBe(stored ?? key);
       expect(service.validationReport().canSave).toBe(true);
@@ -306,18 +303,18 @@ describe('child keys', () => {
   });
 
   // Elsewhere holds nothing, so each name there gives a key only the policy can refuse.
-  it.each(cross(NAMES.filter((name) => !childKeyError(name, false, undefined, 'element'))))(
+  it.each(cross(NAMES.filter((name) => !childKeyError(name))))(
     '%s moved from elsewhere into %s after being named %j',
     (kind, where, name) => {
       const source = container('Elsewhere');
       const target = container(CONTAINERS[where]);
       const id = add(kind, source);
       rename(kind, id, name);
-      if (!usable(name, kind, 'element', false)) return;
+      if (!usable(name, false)) return;
       expect(service.childKey(id)).toBe(name);
       service.moveChild(id, target.id);
-      // A key the destination already holds, or reserves, refuses the move; the child stays put.
-      const refused = !usable(name, kind, target.kind);
+      // A key the destination already holds refuses the move; the child stays put.
+      const refused = !usable(name);
       const parent = refused ? source : target;
       expect(findContainer(service.document(), parent.id)!.children.some((child) => child.id === id)).toBe(true);
       expect(service.loadError()).toEqual(refused ? expect.any(String) : null);

@@ -17,6 +17,25 @@ import {
   newFieldIdentity,
 } from './cedar-template';
 
+/**
+ * The model library setters each parameter is written through, all of which a
+ * type's builder must have for the descriptor's claim to hold.
+ */
+export const PARAMETER_SETTERS: Record<FieldParameter, readonly string[]> = {
+  textLength: ['withMinLength', 'withMaxLength'],
+  textPattern: ['withRegex'],
+  durationRules: ['withMinValue', 'withMaxValue', 'withCoarsestGranularity', 'withFinestGranularity'],
+  numericBounds: ['withMinValue', 'withMaxValue'],
+  numericPrecision: ['withDecimalPlaces'],
+  numericType: ['withNumberType'],
+  numericUnit: ['withUnitOfMeasure'],
+  temporalPrecision: ['withConstraintRules', 'withTemporalType', 'withTemporalGranularity'],
+  temporalTimezone: ['withTimezoneEnabled'],
+  temporalTimeFormat: ['withInputTimeFormat'],
+  mediaDimensions: ['withWidth', 'withHeight'],
+  controlledTermConstraints: ['addOntology', 'addBranch', 'addClass', 'withIncludeInactive'],
+};
+
 const paletteTypes = Object.keys(FIELD_TYPES);
 
 function field(overrides: Partial<Field> = {}): Field {
@@ -51,7 +70,6 @@ function withTypeEssentials(paletteType: string): Partial<Field> {
           ontologyName: 'Human Disease Ontology',
         },
       ],
-      actions: [],
     },
   };
 }
@@ -100,19 +118,12 @@ export interface SharedParameter {
 /**
  * What YAML does with a parameter.
  *
- * `templateToYaml` writes the YAML, reads it back and compares the two as JSON,
- * refusing to return a string that would lose anything. So a parameter YAML cannot
- * carry does not come back wrong: the export fails, and says why. Those are the only
- * two outcomes a cell may have, and the matrix records which — a parameter moving
- * between them is a change worth being told about, in either direction.
- *
- * `refused` is not a statement about the YAML format. The Java matrix in
- * `cedar-artifact-library` asserts that a child field's version, provenance,
- * `pav:derivedFrom` and `pav:previousVersion` all survive non-compact YAML, so what
- * is refused here is what the TypeScript writer and reader lose between them. The
- * guard is CED's; the gap is the model library's.
+ * A parameter is `lost` where the TypeScript writer and reader drop it between them, and the
+ * matrices make no YAML claim about it. That is no statement about the format: the Java matrix in
+ * `cedar-artifact-library` asserts that a child field's version, provenance, `pav:derivedFrom` and
+ * `pav:previousVersion` all survive non-compact YAML.
  */
-export type YamlOutcome = 'lossless' | 'refused';
+export type YamlOutcome = 'lossless' | 'lost';
 
 export const SHARED_PARAMETERS: readonly SharedParameter[] = [
   {
@@ -162,31 +173,31 @@ export const SHARED_PARAMETERS: readonly SharedParameter[] = [
   },
   {
     name: 'version',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({ artifact: metadata({ version: '2.3.4' }) }),
     read: (field) => field.artifact?.version,
   },
   {
     name: 'published',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({ artifact: metadata({ version: '2.3.4', publicationStatus: 'bibo:published' }) }),
     read: (field) => [field.artifact?.version, field.artifact?.publicationStatus],
   },
   {
     name: 'derivedFrom',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({ artifact: metadata({ derivedFrom: 'https://example.org/fields/source' }) }),
     read: (field) => field.artifact?.derivedFrom,
   },
   {
     name: 'previousVersion',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({ artifact: metadata({ previousVersion: 'https://example.org/fields/previous' }) }),
     read: (field) => field.artifact?.previousVersion,
   },
   {
     name: 'provenance',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({
       artifact: metadata({
         createdBy: 'https://example.org/users/creator',
@@ -204,7 +215,7 @@ export const SHARED_PARAMETERS: readonly SharedParameter[] = [
   },
   {
     name: 'schemaText',
-    yaml: 'refused',
+    yaml: 'lost',
     set: () => ({ artifact: metadata({ title: 'Custom schema title', description: 'Custom schema description' }) }),
     read: (field) => [field.artifact?.title, field.artifact?.description],
   },
@@ -366,7 +377,6 @@ export const TYPE_PARAMETER_CASES: Record<TypeParameter, ParameterCase> = {
             operator: 'descendant-of' as const,
           },
         ],
-        actions: [],
         includeInactive: true,
       },
     }),

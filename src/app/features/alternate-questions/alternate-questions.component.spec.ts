@@ -2,7 +2,8 @@ import { FieldSettingsComponent } from '../field-settings/field-settings.compone
 import { TestBed } from '@angular/core/testing';
 import { AlternateQuestionsComponent } from './alternate-questions.component';
 import { TemplateService } from '../../core/services/template.service';
-import { buildContainer, readContainer, templateToJson, templateToYaml } from '../../core/model/cedar-template';
+import { buildContainer, readContainer, templateToJson } from '../../core/model/cedar-template';
+import { templateToYaml } from '../../core/model/cedar-model/template-yaml.testing';
 
 it('rejects blank questions on Add, saves alternate labels, and supports round trips and removal', async () => {
   localStorage.clear();

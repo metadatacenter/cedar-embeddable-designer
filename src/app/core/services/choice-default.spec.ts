@@ -27,6 +27,7 @@ function colour(type: string, selected: string[], stored?: string): Field {
     type,
     name: 'Colour',
     status: 'optional',
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     options: ['Red', 'Green', 'Blue'],
     defaultValue: defaults(type, selected),

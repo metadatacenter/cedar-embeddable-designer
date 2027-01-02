@@ -1,5 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { openSettings, openDesigner, currentTemplate, applyPreset, addElementFixture } from './support';
+import {
+  openSettings,
+  openDesigner,
+  currentTemplate,
+  applyPreset,
+  addElementFixture,
+  recordListScrolling,
+  paletteAtRest,
+} from './support';
 
 test('authors occurrence limits and rejects an inverted range', async ({ page }) => {
   await openDesigner(page);
@@ -288,6 +296,7 @@ test('one Temporal palette entry supports date, time and date-time without chang
   page,
 }) => {
   const designer = await openDesigner(page);
+  await recordListScrolling(designer);
   await designer
     .getByRole('button', { name: /^Add field$/ })
     .last()
@@ -295,6 +304,7 @@ test('one Temporal palette entry supports date, time and date-time without chang
   const picker = designer.locator('app-field-type-picker');
   await expect(picker.getByRole('button', { name: 'Temporal', exact: true })).toHaveCount(1);
   await expect(picker.getByRole('button', { name: /^(Date|Time|Date and time)$/ })).toHaveCount(0);
+  await paletteAtRest(designer);
   await picker.getByRole('button', { name: 'Temporal', exact: true }).click();
   await designer.locator('[aria-label="Enter field name"]:focus').fill('Temporal');
   await expect(designer.locator('app-field-card')).toHaveCount(4);

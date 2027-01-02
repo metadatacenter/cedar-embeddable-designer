@@ -44,6 +44,9 @@ const ignoredSpecs = [
   ...(process.env.CED_VISUAL ? [] : ['**/visual.spec.ts']),
 ];
 
+// Firefox alone applies text-only zoom on request.
+const FIREFOX_ONLY = '**/text-zoom.spec.ts';
+
 export default defineConfig({
   testDir: './tests',
   /**
@@ -74,10 +77,10 @@ export default defineConfig({
     screenshot: process.env.CI ? 'only-on-failure' : 'off',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'chromium', testIgnore: [...ignoredSpecs, FIREFOX_ONLY], use: { ...devices['Desktop Chrome'] } },
     ...(['firefox', 'webkit'] as const).map((browserName) => ({
       name: browserName,
-      testIgnore: [...ignoredSpecs, '**/visual.spec.ts'],
+      testIgnore: [...ignoredSpecs, '**/visual.spec.ts', ...(browserName === 'firefox' ? [] : [FIREFOX_ONLY])],
       use: {
         browserName,
         viewport: { width: 1280, height: 720 },

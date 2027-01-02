@@ -22,6 +22,7 @@ import { Field, ControlledTermSet } from '../../core/models/types';
 import { TerminologyService } from '../../core/services/terminology.service';
 import { focusPickerDialog, hasPendingSelection, termPickerAvailable } from '../../core/model/term-picker';
 import { fieldDisplayName } from '../../core/model/field-display-name';
+import { termsChosen } from '../../core/model/unfinished-settings';
 import { trapTab } from '../../shared/focus-trap';
 import { countKey, Message } from '../../i18n/messages';
 import { DialogHeaderComponent } from '../../shared/components/dialog-header/dialog-header.component';
@@ -78,6 +79,11 @@ export class ControlledTermConfigComponent implements OnChanges {
     const id = this.fieldSignal()?.id;
     return id === undefined ? null : this.service.settingError(id, 'controlledTerms');
   });
+  /** What the open dialog says. A field with no source yet is what its author opened the dialog to settle. */
+  readonly dialogError = computed(() => {
+    const field = this.fieldSignal();
+    return !field || termsChosen(field) ? this.error() : this.service.validation.error(field.id, 'controlledTerms');
+  });
   readonly invalidDefault = signal(false);
   private pending: TerminologyEdit | null = null;
   /** The set the pending Apply would commit, which "Clear default and apply" announces. */
@@ -89,17 +95,15 @@ export class ControlledTermConfigComponent implements OnChanges {
   get field(): Field {
     return this.fieldSignal()!;
   }
-  pickerConstraints: ControlledTermSet = { constraints: [], actions: [] };
+  pickerConstraints: ControlledTermSet = { constraints: [] };
 
-  get pickerTermTypes(): readonly ('ontology' | 'class' | 'branch' | 'valueSet')[] {
-    return this.pickerConstraints.constraints.some((c) => c.sourceType === 'value-set')
-      ? ['ontology', 'class', 'branch', 'valueSet']
-      : ['ontology', 'class', 'branch'];
+  get pickerTermTypes(): readonly ('ontology' | 'class' | 'branch')[] {
+    return ['ontology', 'class', 'branch'];
   }
 
   private orderedConstraints(set: ControlledTermSet): ControlledTermSet {
     // Match the CEF summary's grouping; retain order within each kind.
-    const order = ['ontology-branch', 'ontology', 'value-set', 'ontology-term'];
+    const order = ['ontology-branch', 'ontology', 'ontology-term'];
     return {
       ...set,
       constraints: [...set.constraints].sort((a, b) => order.indexOf(a.sourceType) - order.indexOf(b.sourceType)),
@@ -204,9 +208,7 @@ export class ControlledTermConfigComponent implements OnChanges {
   }
 
   ngOnChanges(): void {
-    this.pickerConstraints = this.orderedConstraints(
-      this.field.controlledTermConstraints ?? { constraints: [], actions: [] },
-    );
+    this.pickerConstraints = this.orderedConstraints(this.field.controlledTermConstraints ?? { constraints: [] });
   }
 
   openPicker(): void {
@@ -340,8 +342,12 @@ export class ControlledTermConfigComponent implements OnChanges {
       });
     }
     const name = str('termDisplayLabel') || str('termLabel') || str('termIri');
-    // A list defines an answer whose source is LOCAL itself, so there is no vocabulary to name.
-    const source = acronym !== 'LOCAL' ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
+    const listed =
+      str('termType') === 'value' &&
+      !release &&
+      !str('sourceIri') &&
+      (str('sourceSystem') || 'bioportal').toLowerCase() === 'bioportal';
+    const source = !listed ? acronym : str('termIri').includes('/cadsr/value-domains/') ? 'caDSR' : '';
     const details = [source, release].filter(Boolean);
     return this.i18n.t('controlledTerms.composed.term', {
       label: details.length ? `${name} (${details.join(', ')})` : name,

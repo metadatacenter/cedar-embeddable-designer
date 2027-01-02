@@ -17,7 +17,7 @@ import {
   YamlTemplateElementReader,
   YamlTemplateFieldReader,
   YamlTemplateReader,
-  CedarWriters,
+  SchemaJsonWriters,
   ChildDeploymentInfo,
   ControlledTermDefaultValue,
   ControlledTermField,
@@ -44,6 +44,7 @@ import {
   TextArea,
   TextField,
   YamlSourcePolicy,
+  PrefixedNames,
 } from 'cedar-model-typescript-library';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { FIELD_DESCRIPTORS, allowsOptions, descriptorOf } from './capabilities';
@@ -55,7 +56,15 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
-import { holdYamlRules, restoreYamlRules, takeRefusedRules, withHeldRules } from './refused-rules';
+import {
+  holdYamlRules,
+  refusedLanguage,
+  restoreYamlRules,
+  takeRefusedLanguage,
+  takeRefusedRules,
+  withHeldLanguage,
+  withHeldRules,
+} from './refused-rules';
 
 /**
  * Whether a YAML document is the compact form, which is the form to refuse.
@@ -89,7 +98,7 @@ export function readTemplate(source: string | object): Template {
     ).template;
     template = restoreDeclaredDefaults(template, json);
     template = restoreStatedNames(template, json);
-    return template;
+    return PrefixedNames.restore(template);
   }
 
   if (isCompactYaml(trimmed)) {
@@ -98,7 +107,10 @@ export function readTemplate(source: string | object): Template {
 
   const document = YamlSourcePolicy.parse(trimmed);
   const held = holdYamlRules(document);
-  const template = restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held);
+  PrefixedNames.replace(document);
+  const template = PrefixedNames.restore(
+    restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held),
+  );
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
     throw new LocalizedError(message('errors.open.notTemplate'));
   }
@@ -222,13 +234,9 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
     fields.push({
       id: index + 1,
       artifact: artifactMetadataOf(field),
-      valueRecommendationEnabled:
-        info instanceof AbstractFieldChildDeploymentInfo ? info.valueRecommendationEnabled : false,
       publishedDefinition:
         field.bibo_status === BiboStatus.PUBLISHED
-          ? JsonSourcePolicy.stringify(
-              CedarWriters.json().getStrict().getFieldWriterForField(field).getAsJsonNode(field),
-            )
+          ? JsonSourcePolicy.stringify(SchemaJsonWriters.getStrict().getFieldWriterForField(field).getAsJsonNode(field))
           : undefined,
       type: paletteTypeOf(field),
       name: field.schema_name ?? info.name,
@@ -336,14 +344,12 @@ function projectContainerFields(template: Template | TemplateElement): DesignerT
 /**
  * The key a field is filed under while it is read through a template.
  *
- * A field's name need not be a key the model accepts. An author may name a field "@id", or an
- * attribute-value field "name", and the designer files such a field under a key derived from the
- * name instead. Reading it files it the same way, so a field the designer can write is one it can
+ * A field's name need not be a key the model accepts. An author may name a field "@id",
+ * and the designer files such a field under a key derived from the name instead. Reading it files it the same way, so a field the designer can write is one it can
  * read back.
  */
 function readingKey(field: TemplateField): string {
-  const attributeValue = field.cedarFieldType === CedarFieldType.ATTRIBUTE_VALUE;
-  return childKeys([{ name: field.schema_name ?? '', kind: 'field', attributeValue }], 'template')[0];
+  return childKeys([{ name: field.schema_name ?? '', kind: 'field' }])[0];
 }
 
 /** Read a first-class field through the model, then reuse the template field mapping. */
@@ -377,11 +383,11 @@ export function readField(source: string): Field {
   const reader = YamlTemplateFieldReader.getStrict();
   const document = YamlSourcePolicy.parse(text);
   const held = holdYamlRules(document);
+  PrefixedNames.replace(document);
   const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = restoreYamlRules(
-    reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field,
-    held,
+  const field = PrefixedNames.restore(
+    restoreYamlRules(reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field, held),
   );
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
   const container = CedarBuilders.templateBuilder().withSchemaName('Field import').build().withChild(field, deployment);
@@ -442,9 +448,9 @@ export function readContainer(source: string | object): ContainerDraft {
         withoutCheckedDefaults(withStandInNames(json)),
       ).element;
       model = restoreDeclaredDefaults(model, json);
-      model = restoreStatedNames(model, json);
+      model = PrefixedNames.restore(restoreStatedNames(model, json));
     } else {
-      // `readTemplate` already runs `restoreDeclaredDefaults` and `restoreStatedNames`.
+      // `readTemplate` puts back everything held back from the read.
       model = readTemplate(json);
     }
     return toContainerDraft(model);
@@ -456,12 +462,13 @@ export function readContainer(source: string | object): ContainerDraft {
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
   const held = holdYamlRules(document);
+  PrefixedNames.replace(document);
   const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
-  const model = restoreYamlRules<Template | TemplateElement>(read, held);
+  const model = PrefixedNames.restore(restoreYamlRules<Template | TemplateElement>(read, held));
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
@@ -472,6 +479,8 @@ export function readContainer(source: string | object): ContainerDraft {
  * retain a well-shaped but invalid supplied value so it can be repaired. Read the
  * schema without those values, then restore them on the model before projection;
  * never change the caller's object or its rules.
+ * The language of a template, element or field that its reader refuses is held back with them, and a
+ * prefixed name is read through a stand-in.
  *
  * Only an IRI this designer reports as invalid is held back. A valid one is left
  * to the reader, so it is read exactly as the library reads it.
@@ -546,7 +555,21 @@ function isControlledTermField(field: TemplateField): field is ControlledTermFie
 function withoutCheckedDefaults(source: JsonNode): JsonNode {
   const copy = JsonSourcePolicy.clone(source);
   const visit = (node: JsonNode) => {
+    takeRefusedLanguage(node);
     takeRefusedRules(node);
+    const inputType = (node['_ui'] as JsonNode | undefined)?.['inputType'];
+    const constraints = node['_valueConstraints'] as JsonNode | undefined;
+    if (
+      constraints &&
+      typeof constraints === 'object' &&
+      constraints['defaultValue'] === '' &&
+      (inputType === 'textfield' ||
+        inputType === 'textarea' ||
+        inputType === 'email' ||
+        inputType === 'phone-number' ||
+        (typeof inputType === 'string' && IRI_INPUT_TYPES.has(inputType)))
+    )
+      delete constraints['defaultValue'];
     if (deferredDefault(node) !== undefined) delete (node['_valueConstraints'] as JsonNode)['defaultValue'];
     const properties = node['properties'] as JsonNode | undefined;
     for (const value of Object.values(properties ?? {}))
@@ -554,6 +577,7 @@ function withoutCheckedDefaults(source: JsonNode): JsonNode {
     if (node['items'] && typeof node['items'] === 'object') visit(node['items'] as JsonNode);
   };
   visit(copy);
+  PrefixedNames.replace(copy);
   return copy;
 }
 
@@ -563,6 +587,7 @@ function restoreDeclaredDefaults(
   source: JsonNode,
 ): Template | TemplateElement | TemplateField {
   const definition = (source['items'] ?? source) as JsonNode;
+  model = withHeldLanguage(model, refusedLanguage(definition));
   if (model instanceof Template || model instanceof TemplateElement) {
     const properties = definition['properties'] as JsonNode | undefined;
     for (const child of model.getChildrenInfo().children) {

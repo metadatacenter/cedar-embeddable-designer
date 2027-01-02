@@ -32,7 +32,6 @@ test('template settings preserve header, footer and multiple types, and element 
                 sourceName: 'Class ' + i,
                 ontologyId: 'TEST',
               })),
-              actions: [],
             },
           }),
         ),
@@ -65,7 +64,7 @@ test('template settings preserve header, footer and multiple types, and element 
   }
   await settings.getByRole('tab', { name: 'Metadata', exact: true }).click();
   await settings.getByRole('button', { name: 'Add types' }).click();
-  expect(await picker.evaluate((p: any) => p.constraintSet)).toEqual({ constraints: [], actions: [] });
+  expect(await picker.evaluate((p: any) => p.constraintSet)).toEqual({ constraints: [] });
   await pick(['urn:two', 'urn:three']);
   expect(((await currentTemplate(page)) as any).properties['@type'].oneOf[0].enum).toEqual([
     'urn:one',

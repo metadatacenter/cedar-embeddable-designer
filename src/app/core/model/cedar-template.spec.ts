@@ -39,10 +39,10 @@ import {
   readTemplate,
   readValueConstraint,
   templateToJson,
-  templateToYaml,
   toDesignerTemplate,
   undescribedFieldToJson,
 } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 
 /** A field with the identity the designer mints when the author adds one. */
 function field(overrides: Partial<Field> = {}): Field {
@@ -150,11 +150,11 @@ describe('field types', () => {
                 {
                   sourceType: 'ontology' as const,
                   sourceId: 'DOID',
+                  sourceSystem: 'bioportal',
                   ontologyId: 'DOID',
                   ontologyName: 'Human Disease Ontology',
                 },
               ],
-              actions: [],
             },
           }
         : {}),
@@ -421,7 +421,6 @@ describe('controlled-term constraints', () => {
                 sourceId: 'DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -450,7 +449,6 @@ describe('controlled-term constraints', () => {
                 searchDepth: 3,
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -476,7 +474,6 @@ describe('controlled-term constraints', () => {
                 branchRootName: 'disease',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -501,7 +498,6 @@ describe('controlled-term constraints', () => {
                 ontologyId: 'DOID',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -509,31 +505,6 @@ describe('controlled-term constraints', () => {
 
     expect(built.valueConstraints.classes).toHaveLength(1);
     expect(built.valueConstraints.classes[0].prefLabel).toBe('cancer');
-  });
-
-  it('carries a value-set constraint', () => {
-    const built = buildTemplate(
-      templateOf(
-        field({
-          type: 'controlledTerms',
-          name: 'F',
-          controlledTermConstraints: {
-            constraints: [
-              {
-                sourceType: 'value-set',
-                sourceId: 'https://cadsr.nci.nih.gov/metadata/CADSR-VS/Delivery',
-                sourceName: 'Delivery Procedures',
-                ontologyId: 'CADSR-VS',
-              },
-            ],
-            actions: [],
-          },
-        }),
-      ),
-    ).getField('F') as ControlledTermField;
-
-    expect(built.valueConstraints.valueSets).toHaveLength(1);
-    expect(built.valueConstraints.valueSets[0].name).toBe('Delivery Procedures');
   });
 
   it('keeps an empty controlled-term field IRI-valued through JSON and YAML', () => {
@@ -560,7 +531,6 @@ describe('controlled-term constraints', () => {
                 ontologyName: 'Human Disease Ontology',
               },
             ],
-            actions: [],
           },
         }),
       ),
@@ -574,6 +544,7 @@ describe('branch operators and inactive terms', () => {
   const branch = (operator?: BranchOperator): BranchConstraint => ({
     sourceType: 'ontology-branch',
     sourceId: 'DOID',
+    sourceSystem: 'bioportal',
     source: 'DOID',
     branchRootId: 'http://purl.obolibrary.org/obo/DOID_4',
     branchRootName: 'disease',
@@ -590,10 +561,22 @@ describe('branch operators and inactive terms', () => {
       (source) => toDesignerTemplate(readTemplate(source)).fields[0].controlledTermConstraints,
     );
 
+  it('exports an implicit JSON system explicitly without modifying the original branch', () => {
+    const { sourceSystem, ...implicit } = branch();
+    const state = terms({ constraints: [implicit] });
+    const model = buildTemplate(state);
+    const original = templateToJson(model);
+    const [fromJson, fromYaml] = reopened(state);
+    expect(fromJson?.constraints).toEqual([implicit]);
+    expect(fromYaml?.constraints).toEqual([{ ...implicit, sourceSystem }]);
+    expect(templateToYaml(model)).toContain('system: "bioportal"');
+    expect(templateToJson(model)).toEqual(original);
+  });
+
   it.each(['is-a', 'descendant-of', 'descendant-leaf'] as const)(
     'writes and reads back the %s operator',
     (operator) => {
-      const state = terms({ constraints: [branch(operator)], actions: [] });
+      const state = terms({ constraints: [branch(operator)] });
 
       expect((stored(state)['branches'] as Record<string, unknown>[])[0]['operator']).toBe(operator);
       for (const set of reopened(state)) {
@@ -619,7 +602,7 @@ describe('branch operators and inactive terms', () => {
     ],
   ])("writes a new branch's ontology as %s, and reads its name back", (_what, named, source, name) => {
     const added = { ...branch(), source: undefined, ...named };
-    const state = terms({ constraints: [added], actions: [] });
+    const state = terms({ constraints: [added] });
 
     expect((stored(state)['branches'] as Record<string, unknown>[])[0]).toMatchObject({ source, acronym: 'DOID' });
     for (const set of reopened(state)) {
@@ -630,7 +613,7 @@ describe('branch operators and inactive terms', () => {
   });
 
   it('writes a branch that states no operator without one, and reads it back without one', () => {
-    const state = terms({ constraints: [branch()], actions: [] });
+    const state = terms({ constraints: [branch()] });
 
     expect((stored(state)['branches'] as Record<string, unknown>[])[0]).not.toHaveProperty('operator');
     for (const set of reopened(state)) {
@@ -640,18 +623,17 @@ describe('branch operators and inactive terms', () => {
   });
 
   it('writes and reads back a set that admits inactive terms', () => {
-    const state = terms({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+    const state = terms({ constraints: [branch('descendant-of')], includeInactive: true });
 
     expect(stored(state)['includeInactive']).toBe(true);
     for (const set of reopened(state)) {
-      expect(set).toEqual({ constraints: [branch('descendant-of')], actions: [], includeInactive: true });
+      expect(set).toEqual({ constraints: [branch('descendant-of')], includeInactive: true });
     }
   });
 
   it.each([undefined, false])('writes nothing for includeInactive %s, and reads it back absent', (includeInactive) => {
     const state = terms({
       constraints: [branch()],
-      actions: [],
       ...(includeInactive === undefined ? {} : { includeInactive }),
     });
 
@@ -774,15 +756,11 @@ describe('round trips', () => {
     expect(reread).toEqual(written);
   });
 
-  it('marks repeated inline dates in YAML and leaves legacy dates unmarked', () => {
-    for (const legacyTemporal of [undefined, 'ui'] as const) {
-      const built = buildTemplate(
-        templateOf(field({ type: 'date', name: 'Published', allowMultiple: true, legacyTemporal })),
-      );
-      const yaml = templateToYaml(built);
-      expect(yaml.includes('temporalRules: true')).toBe(!legacyTemporal);
-      expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(built));
-    }
+  it('round-trips repeated inline dates in YAML without legacy markers', () => {
+    const inline = buildTemplate(templateOf(field({ type: 'date', name: 'Published', allowMultiple: true })));
+    const yaml = templateToYaml(inline);
+    expect(yaml).not.toContain('temporalRules');
+    expect(templateToJson(readTemplate(yaml))).toEqual(templateToJson(inline));
   });
 
   it('reads back the YAML it wrote', () => {
@@ -871,7 +849,6 @@ describe('typed field defaults', () => {
         type === 'controlledTerms'
           ? {
               constraints: [{ sourceType: 'ontology', ontologyId: 'DOID', ontologyName: 'Disease Ontology' }],
-              actions: [],
             }
           : undefined,
     });
@@ -1145,61 +1122,32 @@ describe('complete controlled-term constraints', () => {
         maxDepth: i,
       })),
       classes: [0, 1].map((i) => ({
-        ...common,
-        source: `C${i}`,
+        ...(i ? {} : common),
+        source: i ? 'Study' : 'C0',
         uri: `urn:term:${i}`,
         label: `Label ${i}`,
         prefLabel: `Preferred ${i}`,
         type: i ? 'Value' : 'OntologyClass',
       })),
-      valueSets: [0, 1].map((i) => ({
-        ...common,
-        uri: `urn:set:${i}`,
-        vsCollection: `VS${i}`,
-        name: `Set ${i}`,
-        numTerms: i + 5,
-      })),
-      actions: [
-        { action: 'delete', termUri: 'urn:term:0', sourceUri: 'urn:branch:0', source: 'B0', type: 'OntologyClass' },
-        { action: 'move', termUri: 'urn:term:1', sourceUri: 'urn:set:1', source: 'VS1', type: 'Value', to: 0 },
-      ],
+      valueSets: [],
     };
     initial.properties.Terms._valueConstraints = constraints;
     const customUriSource = JSON.parse(JSON.stringify(initial));
     customUriSource.properties.Terms._valueConstraints.ontologies[0].uri = 'https://custom.example/ontology/0';
     const customUriModel = readTemplate(JSON.stringify(customUriSource));
     expect(templateToJson(customUriModel)).toEqual(customUriSource);
-    // YAML keeps an ontology address outside BioPortal as its sourceUri, so the template survives it.
+    // YAML keeps an ontology address outside BioPortal as vocabulary.serviceUri, so the template survives it.
     expect(templateToJson(readTemplate(templateToYaml(customUriModel)))).toEqual(customUriSource);
     const imported = readTemplate(JSON.stringify(initial));
     for (const source of [templateToJson(imported), templateToYaml(imported)]) {
       const opened = toDesignerTemplate(readTemplate(source));
-      expect(opened.fields[0].controlledTermConstraints?.constraints).toHaveLength(8);
+      expect(opened.fields[0].controlledTermConstraints?.constraints).toHaveLength(6);
       const saved = templateToJson(buildTemplate(opened)) as unknown as typeof initial;
       expect(saved.properties.Terms._valueConstraints).toEqual(constraints);
       const again = toDesignerTemplate(readTemplate(templateToYaml(buildTemplate(opened))));
       expect(
         (templateToJson(buildTemplate(again)) as unknown as typeof initial).properties.Terms._valueConstraints,
       ).toEqual(constraints);
-    }
-  });
-  it('retains unrelated actions after removing the last vocabulary entry', () => {
-    const actions = [
-      {
-        action: 'delete',
-        termUri: 'urn:term',
-        sourceUri: 'urn:source',
-        source: 'DOID',
-        type: 'OntologyClass' as const,
-      },
-    ];
-    const model = buildTemplate(
-      templateOf(field({ type: 'controlledTerms', controlledTermConstraints: { constraints: [], actions } })),
-    );
-    for (const source of [templateToJson(model), templateToYaml(model)]) {
-      const opened = toDesignerTemplate(readTemplate(source));
-      expect(opened.fields[0].type).toBe('controlledTerms');
-      expect(opened.fields[0].controlledTermConstraints).toEqual({ constraints: [], actions });
     }
   });
 });
@@ -1222,7 +1170,6 @@ describe('complete field specification transfer', () => {
             hidden: true,
             displayLabel: 'Display',
             displayDescription: 'Display help',
-            valueRecommendationEnabled: true,
           }),
         ),
       );
@@ -1248,7 +1195,6 @@ describe('complete field specification transfer', () => {
       expectedDefinition['title'] = 'Original field schema';
       expect(json(imported)).toEqual(expected);
       expect(imported.fields[0].artifact?.version).toBe('2.3.4');
-      expect(() => templateToYaml(buildTemplate(imported))).toThrow(/Export JSON/);
     });
     it(`imports the complete standalone ${type} definition`, () => {
       const original = fieldToJson(field({ type, name: 'Standalone', preferredLabel: 'Preferred' }));
@@ -1443,17 +1389,12 @@ it('preserves genuine description text when loading older artifacts', () => {
 
 /**
  * A field's name is a label, and need not be a key the model accepts. The designer files a field
- * named "@id", or an attribute-value field named "name", under a key derived from the name, so a
- * standalone field with such a name is one the designer writes. Reading it back must not refuse it.
+ * named "@id" under a key derived from the name, so a standalone field with such a name is one the
+ * designer writes. Reading it back must not refuse it.
  */
 describe('a standalone field whose name is not a usable key', () => {
-  const names = (type: string) => [
-    '@id',
-    'schema:name',
-    '__proto__',
-    ...(type === 'attributeValue' ? ['name', 'annotations'] : []),
-  ];
-  const cases = ['text', 'attributeValue'].flatMap((type) => names(type).map((name) => [type, name] as const));
+  const names = ['@id', 'schema:name', '__proto__'];
+  const cases = ['text', 'attributeValue'].flatMap((type) => names.map((name) => [type, name] as const));
 
   it.each(cases)('a %s field named %j reads back from JSON', (type, name) => {
     const original = field({ type, name, allowMultiple: type === 'attributeValue' });

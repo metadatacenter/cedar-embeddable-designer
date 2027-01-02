@@ -36,10 +36,10 @@ jobs:
       # ships is produced by the toolchain that exercised it. 24 rather than 22 of
       # the versions Angular 22 accepts: 24 is the active LTS where 22 is in
       # maintenance. CEE and CEVCD are on the same version.
-      - name: Use Node.js 24
+      - name: Use Node.js 26
         uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -154,12 +154,12 @@ jobs:
   performance:
     name: Standalone performance
     needs: test
-    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@e4e1aff83d10f2b5c8672e6bf0edb3689439892a
+    uses: metadatacenter/cedar-development/.github/workflows/frontend-performance-paired.yml@adcc94e69db542ddcc48635bd5ebb9e9be3130de
     with:
       component: ced
       baseline-ref: ${{ github.event.pull_request.base.sha || github.event.before }}
       candidate-artifact: ced-performance-bundle
-      harness-ref: e4e1aff83d10f2b5c8672e6bf0edb3689439892a
+      harness-ref: adcc94e69db542ddcc48635bd5ebb9e9be3130de
 
   cef-bundles:
     name: Fetch the released CEE, CEF and CEVCD integration bundles
@@ -170,12 +170,12 @@ jobs:
     # Each package carries the bundle its own release built and verified: CEE's is the CEF
     # bundle, and CEVCD's carries the sibling term picker.
     env:
-      CEE_VERSION: '2.0.53'
-      CEVCD_VERSION: '1.0.3'
+      CEE_VERSION: '2.0.55'
+      CEVCD_VERSION: '1.0.5'
     steps:
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
       - name: Download the released packages
         run: |
           cee_version="${CED_CEE_VERSION:-$CEE_VERSION}"
@@ -224,7 +224,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -291,7 +291,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.24.0
+          node-version: 26.15.1
           cache: npm
       - uses: actions/setup-java@v6
         with:

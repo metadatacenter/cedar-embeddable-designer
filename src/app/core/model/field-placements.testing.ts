@@ -10,15 +10,8 @@
  * The field designer exports a standalone field as JSON alone, so that placement has no YAML form.
  */
 import { Field } from '../models/types';
-import {
-  buildContainer,
-  fieldToJson,
-  newContainer,
-  readContainer,
-  readField,
-  templateToJson,
-  templateToYaml,
-} from './cedar-template';
+import { buildContainer, fieldToJson, newContainer, readContainer, readField, templateToJson } from './cedar-template';
+import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ChildNode, ContainerDraft, ElementPlacement, fieldNode, fieldView } from './container-draft';
 
 export type Form = 'json' | 'yaml';
@@ -44,7 +37,7 @@ function element(name: string, placement: Partial<ElementPlacement> = {}) {
       kind: 'element',
       id: definition.id,
       definition,
-      placement: { deploymentName: name, allowMultiple: false, ...placement },
+      placement: { propertyIri: 'urn:test:part', deploymentName: name, allowMultiple: false, ...placement },
     };
   };
 }

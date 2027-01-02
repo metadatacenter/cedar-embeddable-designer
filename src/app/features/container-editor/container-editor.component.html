@@ -22,8 +22,7 @@
       <div class="template-header-card__inputs">
         <div class="template-header-row">
           <div class="template-field-group name-group">
-            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
-            <label class="template-field-label">{{ 'containerEditor.name' | translate }}</label>
+            <span class="template-field-label">{{ 'containerEditor.name' | translate }}</span>
             <textarea
               appWrappingName
               rows="1"
@@ -62,8 +61,7 @@
           </div>
 
           <div class="template-field-group version-group">
-            <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- the input names itself; a click on this label toggles the header settings -->
-            <label class="template-field-label">{{ 'containerEditor.version' | translate }}</label>
+            <span class="template-field-label">{{ 'containerEditor.version' | translate }}</span>
             <div class="version-value-row">
               <input
                 spellcheck="false"
@@ -131,10 +129,9 @@
         </div>
 
         <div class="template-field-group template-description">
-          <!-- eslint-disable-next-line @angular-eslint/template/label-has-associated-control -- names the box through aria-labelledby; a click on it toggles the header settings -->
-          <label class="template-field-label" [id]="'description-label-' + container().id">{{
+          <span class="template-field-label" [id]="'description-label-' + container().id">{{
             'containerEditor.description' | translate
-          }}</label>
+          }}</span>
           <textarea
             [attr.aria-labelledby]="'description-label-' + container().id"
             [appArtifactName]="container().id"
@@ -237,7 +234,6 @@
             </div>
           }
         }
-        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events -- focusing the card selects it, as this click does -->
         <div
           cdkDrag
           [cdkDragData]="node.id"
@@ -249,6 +245,7 @@
           [attr.data-drop-open]="node.kind === 'element' && !service.collapsedElements().has(node.id)"
           [class.drop-into]="node.kind === 'element' && drag.marksInto(node.id)"
           (click)="selectCard($event, node.id)"
+          (keydown.enter)="selectCardFromKeyboard($event, node.id)"
           (focus)="activate(); service.selectedField.set(node.id)"
           tabindex="0"
           role="group"

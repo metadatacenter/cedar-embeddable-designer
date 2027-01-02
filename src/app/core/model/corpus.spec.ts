@@ -19,8 +19,8 @@ import { TemplateService } from '../services/template.service';
  * Some of those rules are about the artifacts rather than about CED, and they are the
  * more interesting half. Real templates are not all well formed: one names a child in
  * `_ui.order` that its `properties` does not contain and omits one it does declare,
- * one stores a default that violates its own regular expression, and two store a
- * choice default that disagrees with their options. These are defects of the kind
+ * the same template lacks child property IRIs, one stores a default that violates its own regular expression, and one stores a
+ * choice default that disagrees with its options. These are defects of the kind
  * the CEDAR production audits look for, and none is CED's to fix.
  * What is CED's is behaving predictably in their presence, and
  * saying so here is what stops someone reading a red test as a regression.
@@ -107,8 +107,8 @@ function textDefaultContradictsConstraints(definition: Json): boolean {
  * Whether a choice field's stored default disagrees with its options.
  *
  * A stored default must name one of the options, and the option it names must be the selected
- * one where any is selected. The Java validator refuses the first; the designer refuses both, and
- * keeps the default until the author resolves it.
+ * one where any is selected. The designer refuses a template that breaks either rule, and keeps the
+ * default until the author resolves it.
  */
 function choiceDefaultDisagrees(definition: Json): boolean {
   const constraints = definition['_valueConstraints'] as Json | undefined;
@@ -122,7 +122,21 @@ function choiceDefaultDisagrees(definition: Json): boolean {
 /** Why the designer must refuse to save a template, as read from the template itself. */
 function refusals(template: CorpusTemplate): string[] {
   const definitions = fieldDefinitions(template.source);
+  const properties = template.source['properties'] as Record<string, Json>;
+  const mappings = properties['@context']['properties'] as Json;
+  const noValue = new Set(['page-break', 'section-break', 'richtext', 'image', 'youtube', 'attribute-value']);
+  const unbound = template.declaredChildren.some((key) => {
+    const property = properties[key];
+    const field = (property['items'] as Json) ?? property;
+    const input = (field['_ui'] as Json)?.['inputType'];
+    return (
+      !noValue.has(String(input)) &&
+      !String(field['@type']).endsWith('StaticTemplateField') &&
+      !Object.hasOwn(mappings, key)
+    );
+  });
   return [
+    ...(unbound ? ['missing child property'] : []),
     ...(template.source['bibo:status'] === 'bibo:published' ? ['published'] : []),
     ...(definitions.some(textDefaultContradictsConstraints) ? ['text default'] : []),
     ...(definitions.some(choiceDefaultDisagrees) ? ['choice default'] : []),
@@ -230,12 +244,12 @@ describe('what the corpus holds', () => {
       .filter(([, reasons]) => reasons.length > 0);
 
     expect(Object.fromEntries(refusing)).toEqual({
+      'template-003': ['missing child property'],
       'template-008': ['text default'],
       'template-020': ['choice default'],
       'template-027': ['published'],
       'template-028': ['published'],
       'template-033': ['published'],
-      'template-038': ['choice default'],
     });
   });
 });

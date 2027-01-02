@@ -19,7 +19,6 @@ import {
   ControlledTermConfig,
   ControlledTermSet,
   OntologyConstraint,
-  ValueSetConstraint,
 } from './types';
 
 describe('the constraint union', () => {
@@ -35,12 +34,10 @@ describe('the constraint union', () => {
     expect(missing.sourceType).toBe('ontology');
   });
 
-  it('will not let a term or a value set be built without its IRI', () => {
+  it('will not let a term be built without its IRI', () => {
     // @ts-expect-error a term constraint is the term's IRI
     const term: ClassConstraint = { sourceType: 'ontology-term', label: 'melanoma' };
-    // @ts-expect-error a value-set constraint is the value set's IRI
-    const set: ValueSetConstraint = { sourceType: 'value-set', sourceName: 'A list' };
-    expect([term.sourceType, set.sourceType]).toEqual(['ontology-term', 'value-set']);
+    expect(term.sourceType).toBe('ontology-term');
   });
 
   /** Each constraint kind exposes only its own properties, preventing cross-kind field access. */
@@ -72,10 +69,10 @@ describe('the constraint union', () => {
   });
 
   it('says whether a set admits inactive terms with a boolean, or not at all', () => {
-    const admitting: ControlledTermSet = { constraints: [], actions: [], includeInactive: true };
-    const silent: ControlledTermSet = { constraints: [], actions: [] };
+    const admitting: ControlledTermSet = { constraints: [], includeInactive: true };
+    const silent: ControlledTermSet = { constraints: [] };
     // @ts-expect-error includeInactive is a boolean, not its spelling
-    const spelled: ControlledTermSet = { constraints: [], actions: [], includeInactive: 'true' };
+    const spelled: ControlledTermSet = { constraints: [], includeInactive: 'true' };
 
     expect([admitting.includeInactive, silent.includeInactive, spelled.includeInactive]).toEqual([
       true,
@@ -140,14 +137,6 @@ describe('the constraint union', () => {
             source?: string;
             termType?: 'OntologyClass' | 'Value';
           }
-        | {
-            sourceType: 'value-set';
-            sourceId: string;
-            sourceName?: string;
-            ontologyId?: string;
-            ontologyName?: string;
-            numTerms?: number | null;
-          }
       );
 
     const ours: ControlledTermConfig[] = [
@@ -168,26 +157,19 @@ describe('the constraint union', () => {
         operator: 'descendant-leaf',
       },
       { sourceType: 'ontology-term', sourceId: 'urn:melanoma', label: 'melanoma' },
-      { sourceType: 'value-set', sourceId: 'urn:list', sourceName: 'A list' },
     ];
     // Assignable both ways: neither side accepts a constraint the other would refuse.
     const asPublished: PublishedConfig[] = ours;
     const asOurs: ControlledTermConfig[] = asPublished;
 
-    expect(asOurs.map((constraint) => constraint.sourceType)).toEqual([
-      'ontology',
-      'ontology-branch',
-      'ontology-term',
-      'value-set',
-    ]);
+    expect(asOurs.map((constraint) => constraint.sourceType)).toEqual(['ontology', 'ontology-branch', 'ontology-term']);
 
     // The set itself: the picker publishes whether it admits inactive terms beside the constraints.
     type PublishedSet = {
       constraints: PublishedConfig[];
-      actions: ControlledTermSet['actions'];
       includeInactive?: boolean;
     };
-    const ourSet: ControlledTermSet = { constraints: ours, actions: [], includeInactive: true };
+    const ourSet: ControlledTermSet = { constraints: ours, includeInactive: true };
     const setAsPublished: PublishedSet = ourSet;
     const setAsOurs: ControlledTermSet = setAsPublished;
     expect(setAsOurs.includeInactive).toBe(true);

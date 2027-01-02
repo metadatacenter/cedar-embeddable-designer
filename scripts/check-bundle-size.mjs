@@ -91,9 +91,31 @@ import { HOST_FONTS_OUT, OUT, VARIANTS, readManifest } from './make-bundle.mjs';
 // 2,077,351 to 2,100,087 (451,510 to 453,276 gzip-9). The compiled schema validators account for
 // 19,388 of the extra 22,736 bytes. Both raw ceilings rise by 24,000 bytes and gzip by 3,000.
 // Both Angular budgets now match the standalone ceiling, including room for the standalone app.
+// 2026-12-30: moving cedar-model-typescript-library to 64488bce alongside CED 92838bc (terminology
+// roundtrip) and 01697cf (high-zoom dialog scroll, wrapped-header user menu, and text-only heading
+// width, +1,028 raw / +190 gzip-9) takes standalone to 2,234,599 raw bytes (547,779 gzip-9),
+// host-fonts to 2,111,959 (454,273 gzip-9), Angular production initial JS to 2,235,434, and the
+// standalone app to 2,238,607. Both raw ceilings and both Angular initial budgets rise by 16,000
+// bytes (preserving ~8.4 KB headroom above the standalone app and the 122 KB host-fonts offset),
+// and both gzip ceilings rise by 1,000 bytes to keep Linux CI zlib headroom.
+// 2026-12-31: Terser minifies the bundles in place of esbuild, and every component stylesheet is stored
+// side by side. The standalone bundle goes from 2,169,513 to 2,157,633 raw bytes (542,846 to 523,770
+// gzip-9) and the host-font bundle from 2,046,873 to 2,035,011 (430,292 gzip-9). Both gzip ceilings fall
+// by 19,000 bytes. The raw ceilings stay, because Angular's budgets share them and measure its output
+// before this step.
+// 2027-01-01: the model library's readers refuse more of what Java's refuse, among them repeated
+// controlled-term entries, labels that are not text and an attribute-value minimum above zero. Moving the
+// library from 34dd50f to e139435 takes the standalone application from 2,246,862 to 2,248,837 raw bytes
+// (+1,975), 1,837 over its budget. With it the standalone bundle measures 2,163,439 raw bytes and the
+// host-font bundle 2,040,817. Both raw ceilings and Angular's budgets rise by 8,000 bytes. The gzip
+// ceilings stay.
+// 2027-01-01: the published constraint picker's searchable categories, rule kinds and numeric
+// datatypes, including the Workspace popovers and both languages, take the standalone application
+// from 2,253,663 to 2,274,666 bytes (+21,003). Both Angular initial budgets and the paired raw
+// ceilings rise by 24,000 bytes, leaving 4,334 bytes for the application. Gzip limits stay fixed.
 const LIMITS = {
-  [OUT]: { raw: 2_231_000, gzip: 550_000 },
-  [HOST_FONTS_OUT]: { raw: 2_109_000, gzip: 457_000 },
+  [OUT]: { raw: 2_279_000, gzip: 532_000 },
+  [HOST_FONTS_OUT]: { raw: 2_157_000, gzip: 439_000 },
 };
 
 const format = (bytes) => `${bytes.toLocaleString('en-US')} bytes`;

@@ -13,7 +13,7 @@
           class="panel-toggle overview-toggle"
           (click)="toggleOverview()"
           [attr.aria-expanded]="overviewShown()"
-          aria-controls="ced-overview"
+          [attr.aria-controls]="overviewShown() ? 'ced-overview' : null"
           [attr.aria-label]="(overviewShown() ? 'app.overview.close' : 'app.overview.open') | translate"
           [title]="(overviewShown() ? 'app.overview.close' : 'app.overview.open') | translate"
         >
@@ -54,12 +54,11 @@
       </div>
 
       <div class="app-header__actions">
-        <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- catches Escape and focus leaving from the menu buttons inside it -->
-        <div class="user-menu-container" (keydown)="onUserMenuKeydown($event)" (focusout)="onUserMenuFocusout($event)">
+        <div class="user-menu-container" (focusout)="onUserMenuFocusout($event)">
           <button
             #userMenuTrigger
             type="button"
-            (click)="service.showUserMenu.set(!service.showUserMenu())"
+            (click)="toggleUserMenu()"
             [attr.aria-expanded]="service.showUserMenu()"
             class="user-menu-trigger"
             [title]="'app.userMenu.title' | translate"
@@ -70,7 +69,7 @@
           </button>
 
           @if (service.showUserMenu()) {
-            <div class="user-menu-dropdown">
+            <div class="user-menu-dropdown" [class.user-menu-dropdown--start]="userMenuFromStart()">
               <button
                 (click)="service.showPreferencesModal.set(true); service.showUserMenu.set(false)"
                 class="user-menu-item"
@@ -94,7 +93,7 @@
           class="panel-toggle preview-toggle"
           (click)="togglePreview()"
           [attr.aria-expanded]="service.showPreview()"
-          aria-controls="ced-preview"
+          [attr.aria-controls]="service.showPreview() ? 'ced-preview' : null"
           [attr.aria-label]="(service.showPreview() ? 'app.preview.close' : 'app.preview.open') | translate"
           [title]="(service.showPreview() ? 'app.preview.closeTitle' : 'app.preview.openTitle') | translate"
         >

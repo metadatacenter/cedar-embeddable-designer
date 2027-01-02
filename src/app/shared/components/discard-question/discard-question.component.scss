@@ -1,4 +1,4 @@
-@use '../../dialog-style';
+@use '@org.metadatacenter/cedar-design-tokens/authoring';
 @use '@org.metadatacenter/cedar-design-tokens/patterns';
 
 .question {
@@ -6,7 +6,7 @@
   // In the middle, over the edits it is about, rather than at the top where the dialog itself hangs.
   margin: auto;
   box-sizing: border-box;
-  width: min(420px, calc(100vw - 2 * var(--cedar-space-4)));
+  @include patterns.viewport-fit(420px);
   font-size: var(--cedar-font-size);
 
   h2 {
@@ -21,14 +21,14 @@
 }
 
 .actions {
-  @include dialog-style.actions;
+  @include patterns.dialog-actions;
   flex-wrap: wrap;
 }
 
 button {
-  @include dialog-style.button;
+  @include authoring.dialog-button;
 }
 
 .keep {
-  @include dialog-style.primary;
+  @include authoring.dialog-primary;
 }

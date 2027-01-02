@@ -42,7 +42,7 @@ import { CedLanguageService } from '../../i18n/ced-language.service';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 import { countKey, LocalizedError, message } from '../../i18n/messages';
 import { Injectable, Injector, signal, computed, inject, effect, DestroyRef } from '@angular/core';
-import { Field, FieldDefaultValue, CustomField, ControlledTermSet, UserPreferences } from '../models/types';
+import { Field, FieldDefaultValue, CustomField, UserPreferences } from '../models/types';
 import { PreferencesService } from './preferences.service';
 import {
   allowsOptions,
@@ -505,9 +505,8 @@ export class TemplateService {
     if (this.validation.readOnly()) return null;
     return (
       this.validation.error(id, setting) ??
-      this.displayedIssues().find(
-        (issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting,
-      )?.message ??
+      this.visibleIssues().find((issue) => issue.source !== 'draft' && issue.nodeId === id && issue.setting === setting)
+        ?.message ??
       null
     );
   }
@@ -594,7 +593,6 @@ export class TemplateService {
       return { artifact: null, error: this.i18n.describe(error) };
     }
   });
-  readonly previewJson = computed(() => this.previewState().artifact);
 
   readonly fieldLibrary = inject(FieldLibraryService);
   readonly libraries = this.fieldLibrary.libraries;
@@ -733,7 +731,7 @@ export class TemplateService {
     this.linkedNames.add(newField.id);
     this.linkedDescriptions.add(newField.id);
     this.insertNode(fieldNode(newField), position, targetId);
-    if (newField.options[0] === '') this.validation.startOption(newField.id);
+    this.validation.startField(newField);
     this.nameFocusRequest.set(newField.id);
 
     this.showPicker.set(null);
@@ -1046,7 +1044,7 @@ export class TemplateService {
     const search = (container: ContainerDraft, prefix: string[]): string[] | null => {
       let keys: string[];
       try {
-        keys = deploymentKeys(container.children.map(keyedChild), container.kind);
+        keys = deploymentKeys(container.children.map(keyedChild));
       } catch {
         return null;
       }
@@ -1066,7 +1064,7 @@ export class TemplateService {
   childKey(id: number): string {
     const parent = parentOf(this.session.document(), id);
     const siblings = parent?.children ?? [];
-    const keys = childKeys(siblings.map(keyedChild), parent?.kind ?? 'template');
+    const keys = childKeys(siblings.map(keyedChild));
     return keys[siblings.findIndex((node) => node.id === id)] ?? '';
   }
 
@@ -1140,14 +1138,6 @@ export class TemplateService {
     if (!field || !this.validation.canEdit(id)) return;
     if (this.fieldDescribedAsItself(field)) this.describeField(field, helpText);
     else this.fieldsFor(id).update((prev) => prev.map((f) => (f.id === id ? { ...f, helpText } : f)));
-  }
-
-  updateControlledTermConstraints(id: number, constraints: ControlledTermSet) {
-    if (!this.validation.canEdit(id) || this.fieldOf(id)?.valueConstraintBinding) return;
-    const owned = JsonSourcePolicy.clone(constraints);
-    this.fieldsFor(id).update((prev) =>
-      prev.map((f) => (f.id === id ? { ...f, controlledTermConstraints: owned } : f)),
-    );
   }
 
   updatePreference<K extends keyof UserPreferences>(key: K, value: UserPreferences[K]) {
@@ -1563,7 +1553,7 @@ export class TemplateService {
             ? {
                 ...f,
                 valueConstraintBinding: undefined,
-                controlledTermConstraints: { constraints: [], actions: [] },
+                controlledTermConstraints: { constraints: [] },
                 defaultValue: { kind: 'none' },
               }
             : { ...f, valueConstraintBinding: undefined },

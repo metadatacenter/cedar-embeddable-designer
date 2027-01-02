@@ -21,7 +21,8 @@
 import { describe, expect, it } from 'vitest';
 import { CedarFieldType } from 'cedar-model-typescript-library';
 import { FIELD_TYPES } from '../models/types';
-import { FieldParameter, PARAMETER_SETTERS, descriptorOf } from './cedar-template';
+import { FieldParameter, descriptorOf } from './cedar-template';
+import { PARAMETER_SETTERS } from './field-parameter-cases.testing';
 
 const paletteTypes = Object.keys(FIELD_TYPES);
 
@@ -70,6 +71,8 @@ const UNADOPTED: Record<string, string> = {
   withSchemaVersion: 'The model schema version is preserved, not edited.',
   withStatus: 'Publication authoring is deferred.',
   withVersion: 'Field version authoring is deferred.',
+  withInstanceTypeSpecification: 'Field instance-type authoring is deferred.',
+  withInstanceTypeSpecifications: 'Field instance-type authoring is deferred.',
   withValueConstraintRef: 'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',
   withBoundValueConstraint:
     'An imported value-constraint binding is preserved exactly; authoring a binding is deferred.',

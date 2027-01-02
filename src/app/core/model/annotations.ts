@@ -1,7 +1,7 @@
 import { isBlank } from './cedar-model/text-policy';
 import { Field } from '../models/types';
 import { Message, message } from '../../i18n/messages';
-import { validAbsoluteIri, validAnnotationKey } from './cedar-model/iri-syntax';
+import { validAbsoluteIri, validStandaloneIri } from './cedar-model/iri-syntax';
 
 /**
  * One rule for supplied annotations, model construction and the row editor.
@@ -12,7 +12,7 @@ export function annotationError(rows: NonNullable<Field['annotations']>): Messag
   const names = new Set<string>();
   for (const row of rows) {
     if (isBlank(row.name)) return message('annotations.nameRequired');
-    if (!validAnnotationKey(row.name)) return message('annotations.nameIri');
+    if (!validStandaloneIri(row.name)) return message('annotations.nameIri');
     if (names.has(row.name)) return message('annotations.nameUnique');
     names.add(row.name);
     if (isBlank(row.value)) return message('annotations.valueRequired');

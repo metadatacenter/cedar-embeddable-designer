@@ -108,7 +108,6 @@ function fieldOf(paletteType: string, value: FieldDefaultValue): Field {
                 ontologyName: 'Human Disease Ontology',
               },
             ],
-            actions: [],
           },
         }
       : {}),

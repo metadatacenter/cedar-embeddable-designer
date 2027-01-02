@@ -59,6 +59,25 @@ async function pickConstraint(page: Page, field: Locator): Promise<void> {
   await page.locator(DESIGNER).locator('#stub-pick').click();
 }
 
+/**
+ * Apply an empty set in the open constraint dialog. The constraint summary shows the constraints in a
+ * read-only picker of its own, so the editable one is found in the dialog.
+ */
+async function applyNoConstraints(designer: Locator): Promise<void> {
+  await designer
+    .getByRole('dialog', { name: 'Controlled-term constraints' })
+    .locator('cedar-embeddable-term-picker')
+    .evaluate((picker) =>
+      picker.dispatchEvent(
+        new CustomEvent('constraintsSelected', {
+          detail: { constraints: [] },
+          bubbles: true,
+          composed: true,
+        }),
+      ),
+    );
+}
+
 test('an applied constraint set says how many constraints the field now has', async ({ page }) => {
   const field = await controlledTermsField(page);
   const designer = page.locator(DESIGNER);
@@ -68,21 +87,70 @@ test('an applied constraint set says how many constraints the field now has', as
   await expect(region(designer)).toHaveText('Disease now has 2 constraints.');
   await openSettings(field);
   await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
-  // The constraint summary shows the constraints in a read-only picker of its own, so the
-  // editable one is found in the dialog.
-  await designer
-    .getByRole('dialog', { name: 'Controlled-term constraints' })
-    .locator('cedar-embeddable-term-picker')
-    .evaluate((picker) =>
-      picker.dispatchEvent(
-        new CustomEvent('constraintsSelected', {
-          detail: { constraints: [], actions: [] },
-          bubbles: true,
-          composed: true,
-        }),
-      ),
-    );
+  await applyNoConstraints(designer);
   await expect(region(designer)).toHaveText('Disease no longer has constraints.');
+});
+
+test('a new controlled-terms field reports a missing constraint once and again when the last is removed', async ({
+  page,
+}) => {
+  const designer = await openDesigner(page, '?picker=stub');
+  await applyPreset(page, 'semantic');
+  const canSave = () =>
+    page.evaluate(() => (document.querySelector('cedar-embeddable-designer') as any).validate().canSave as boolean);
+  await designer.getByRole('textbox', { name: 'Template name', exact: true }).fill('Study');
+  await expect.poll(canSave).toBe(true);
+  const summary = designer.locator('.validation-summary');
+  await designer.getByRole('button', { name: /^Add field$/ }).click();
+  await designer.getByRole('button', { name: 'Controlled Terms', exact: true }).click();
+  const field = designer
+    .locator('app-field-card')
+    .filter({ has: page.locator('.field-type-label', { hasText: 'Controlled Terms' }) });
+  const missing = field.getByText('No constraint has been chosen.', { exact: true });
+  await field.getByRole('textbox', { name: 'Enter field name', exact: true }).pressSequentially('Disease');
+  // Its author is still naming it, so what it lacks is not pointed out yet.
+  await expect(summary).toHaveCount(0);
+  await expect(missing).toHaveCount(0);
+  expect(await canSave()).toBe(false);
+  await page.keyboard.press('Tab');
+  await expect(summary.locator('summary')).toHaveText('1 error — fix before saving');
+  await expect(summary.locator('li')).toHaveText(['Disease: No constraint has been chosen.']);
+  await openSettings(field);
+  await expect(missing).toHaveCount(1);
+  await expect(region(designer)).toHaveText('1 error — fix before saving');
+
+  const select = field.getByRole('button', { name: 'Select controlled-term constraints' });
+  const box = field.getByRole('button', { name: 'Choose a constraint' });
+  const centerY = (node: Element) => {
+    const rect = node.getBoundingClientRect();
+    return rect.top + rect.height / 2;
+  };
+  expect(Math.abs((await select.evaluate(centerY)) - (await box.evaluate(centerY)))).toBeLessThan(1);
+
+  await clickCentred(select);
+  const dialog = designer.getByRole('dialog', { name: 'Controlled-term constraints' });
+  // Choosing one is what the dialog is for, so it does not open on a complaint.
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await dialog.locator('#stub-pick').click();
+  await expect(region(designer)).toHaveText('Disease now has 1 constraint.');
+  await expect(summary).toHaveCount(0);
+  await expect(missing).toHaveCount(0);
+  await expect.poll(canSave).toBe(true);
+  expect(
+    await page.evaluate(() =>
+      Object.keys((document.querySelector('cedar-embeddable-designer') as any).currentTemplate.properties),
+    ),
+  ).toContain('Disease');
+
+  await openSettings(field);
+  await clickCentred(field.getByRole('button', { name: 'Select controlled-term constraints' }));
+  await applyNoConstraints(designer);
+  await expect(region(designer)).toHaveText('Disease no longer has constraints.');
+  await expect(dialog).toHaveCount(0);
+  await expect(summary.locator('li')).toHaveText(['Disease: No constraint has been chosen.']);
+  await openSettings(field);
+  await expect(missing).toHaveCount(1);
+  expect(await canSave()).toBe(false);
 });
 
 test('Clear default and apply says the default went, and what the constraints now are', async ({ page }) => {

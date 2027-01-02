@@ -185,7 +185,7 @@ for (const [name, create] of Object.entries(overlays)) {
 
     it('lets Apply close with the pending attribute still set', async () => {
       picker.setAttribute('cetp-pending', '');
-      picker.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints: [], actions: [] } }));
+      picker.dispatchEvent(new CustomEvent('constraintsSelected', { detail: { constraints: [] } }));
       await vi.waitFor(() => expect(overlay.isOpen()).toBe(false));
     });
 

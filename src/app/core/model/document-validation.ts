@@ -16,10 +16,24 @@ import {
 } from './cedar-template';
 import { SchemaArtifactValidator } from './cedar-model/value-policy';
 import { hostFindings } from './host-findings';
+import { termsChosen } from './unfinished-settings';
 import { Translate, describeError, english, translationLocale } from '../../i18n/messages';
 import { SETTINGS_TABS } from '../../shared/settings-tabs';
 
 export type DraftIssues = Readonly<Record<string, { message: string; tab: string; setting?: string }>>;
+
+/** Identifies a controlled-terms field with no source of terms, which CEDAR cannot store. */
+export const MISSING_TERMS_SOURCE = 'controlledTerms.missingSource';
+
+/**
+ * Whether a finding comes from the validator reading a controlled-terms field as a literal one, which it
+ * does when the field states no source. It then asks for the parts of a literal and refuses the term's IRI.
+ */
+function readAsLiteral({ code, path }: { code: string; path: string }): boolean {
+  return code === 'schema.required'
+    ? path.endsWith('/required') || path.endsWith('/properties/@value')
+    : code === 'schema.additionalProperties' && path.endsWith('/properties/@id');
+}
 
 /** An issue names a child as its card heading does, so a key or plain name never stands in for a display name. */
 function issueLabel(node: ChildNode): string {
@@ -161,6 +175,7 @@ function inspectDocumentDual(
   const combinedIssues: (CedValidationIssue & { rule: ValidationRule })[] = [];
   let modelInvalid = false;
   let pendingValidation = false;
+  const missingSources = new Set<number>();
   const visit = (container: ContainerDraft, ancestors: number[]) => {
     const path = [...ancestors, container.id];
     const add = (
@@ -179,7 +194,9 @@ function inspectDocumentDual(
         pendingValidation = true;
         return;
       }
-      if (source === 'model') modelInvalid = true;
+      // The document can still be built without a source of terms, so its other findings are still looked for.
+      const missingSource = rule.code === MISSING_TERMS_SOURCE;
+      if (source === 'model' && !missingSource) modelInvalid = true;
       const prefix = t('errors.namedField', { name: isBlank(name) ? t('common.anUnnamedField') : name, message: '' });
       const issue: CedValidationIssue & { rule: ValidationRule } = {
         nodeId: id,
@@ -188,11 +205,12 @@ function inspectDocumentDual(
         setting,
         message: message.startsWith(prefix) && message.length > prefix.length ? message.slice(prefix.length) : message,
         tab,
-        code: `${setting}.invalid`,
+        code: missingSource ? MISSING_TERMS_SOURCE : `${setting}.invalid`,
         rule,
         severity: 'error',
         source,
         shown: true,
+        ...(missingSource ? { unmapped: false } : {}),
       };
       if (collectModel && source === 'model') modelIssues.push(issue);
       // A control has one current verdict. Its rejected draft supersedes the
@@ -274,14 +292,13 @@ function inspectDocumentDual(
     }
 
     // A blank or repeated key of a child's own is reported below, so the keys are read leniently.
-    const keys = childKeys(container.children.map(keyedChild), container.kind);
+    const keys = childKeys(container.children.map(keyedChild));
     const keyCounts = new Map<string, number>();
     for (const key of keys) keyCounts.set(key, (keyCounts.get(key) ?? 0) + 1);
     for (const [index, node] of container.children.entries()) {
       const key = keys[index];
       const keyError =
-        childKeyError(key, node.kind === 'field' && fieldView(node).type === 'attributeValue', t, container.kind) ??
-        ((keyCounts.get(key) ?? 0) > 1 ? repeatedKeyMessage(container, node, key, t) : null);
+        childKeyError(key, t) ?? ((keyCounts.get(key) ?? 0) > 1 ? repeatedKeyMessage(container, node, key, t) : null);
       if (keyError)
         add(
           node.id,
@@ -361,6 +378,20 @@ function inspectDocumentDual(
           field.name,
           issue.rule,
         );
+      if (field.type === 'controlledTerms' && !termsChosen(field)) {
+        missingSources.add(node.id);
+        add(
+          node.id,
+          issueLabel(node),
+          nodePath,
+          'controlledTerms',
+          t('validation.unfinished.terms'),
+          SETTINGS_TABS.constraints,
+          'model',
+          field.name,
+          { code: MISSING_TERMS_SOURCE },
+        );
+      }
       const deployment = descriptorOf(field.type).deployment;
       const checkOccurrences =
         deployment !== 'static' &&
@@ -441,6 +472,9 @@ function inspectDocumentDual(
           fieldDocument,
         );
         mapped.forEach((issue, index) => {
+          // The missing source is already reported, in the author's terms.
+          if (missingSources.has(issue.nodeId) && issue.setting === 'artifact' && readAsLiteral(findings[index]))
+            return;
           const structural: CedValidationIssue & { rule: ValidationRule } = {
             ...issue,
             source: 'model',

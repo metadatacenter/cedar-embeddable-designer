@@ -29,6 +29,7 @@ function field(overrides: Partial<Field> = {}): Field {
     status: 'optional',
     options: [],
     defaultValue: { kind: 'none' },
+    propertyIri: 'urn:test:value',
     allowMultiple: false,
     ...overrides,
   };

@@ -5,6 +5,7 @@ import { childLocks } from './child-locks';
 import { ChildNode, ContainerDraft, fieldView } from './container-draft';
 import { allowsOptions, contentKindOf, descriptorOf } from './cedar-template';
 import { isBlank } from './cedar-model/text-policy';
+import { validStandaloneIri } from './cedar-model/iri-syntax';
 
 /**
  * A setting CEDAR would store as it is, although nobody could answer the field or see what it shows.
@@ -16,7 +17,7 @@ export interface UnfinishedSetting {
   readonly node: ChildNode;
   /** The document's own container first, then each element down to the child. */
   readonly path: readonly number[];
-  readonly setting: 'options' | 'content' | 'controlledTerms' | 'occurrences' | 'placement';
+  readonly setting: 'options' | 'content' | 'occurrences' | 'placement';
   readonly tab: string;
   readonly message: string;
   readonly severity: 'error' | 'warning';
@@ -28,16 +29,17 @@ type Finding = Pick<UnfinishedSetting, 'setting' | 'tab' | 'message' | 'severity
 
 /** An address a browser can load an image from. */
 function imageAddress(content: string): boolean {
-  if (/^data:image\//i.test(content)) return true;
+  if (/^data:image\//i.test(content)) return validStandaloneIri(content);
   try {
     const url = new URL(content);
-    return /^https?:$/.test(url.protocol) && /^https?:\/\/[^/\s]/i.test(content);
+    return /^https?:$/.test(url.protocol) && /^https?:\/\/[^/\s]/i.test(content) && validStandaloneIri(content);
   } catch {
     return false;
   }
 }
 
-function termsChosen(field: Field): boolean {
+/** Whether a controlled-terms field states where its terms come from, without which CEDAR cannot store it. */
+export function termsChosen(field: Field): boolean {
   if (field.valueConstraintBinding) return true;
   const terms = field.controlledTermConstraints;
   return !!terms && (terms.constraints.length > 0 || !!terms.composed);
@@ -53,18 +55,6 @@ function fieldFindings(field: Field, t: Translate): Finding[] {
             tab: SETTINGS_TABS.constraints,
             message: t('validation.unfinished.options'),
             severity: 'error',
-            state: 'none',
-          },
-        ];
-  if (field.type === 'controlledTerms')
-    return termsChosen(field)
-      ? []
-      : [
-          {
-            setting: 'controlledTerms',
-            tab: SETTINGS_TABS.constraints,
-            message: t('validation.unfinished.terms'),
-            severity: 'warning',
             state: 'none',
           },
         ];

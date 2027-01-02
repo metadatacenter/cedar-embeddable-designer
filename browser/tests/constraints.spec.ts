@@ -185,15 +185,6 @@ test(
                   version: { id: 'other' },
                 },
               ],
-              actions: [
-                {
-                  action: 'delete',
-                  termUri: 'urn:cancer',
-                  sourceUri: 'urn:doid',
-                  source: 'DOID',
-                  type: 'OntologyClass',
-                },
-              ],
             },
           },
         ],
@@ -326,12 +317,9 @@ test(
     await expect(picker).toHaveCount(0);
     const saved = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as Record<string, unknown>;
     expect(saved['defaultValue']).toBeUndefined();
-    expect(saved['actions']).toHaveLength(1);
     const final = child(await currentTemplate(page), 'Disease')['_valueConstraints'] as {
       ontologies: Array<{ acronym: string; version: { id: string } }>;
-      actions: unknown[];
     };
     expect(final.ontologies.map((o) => [o.acronym, o.version.id])).toEqual([['NCIT', 'other']]);
-    expect(final.actions).toEqual(saved['actions']);
   },
 );
