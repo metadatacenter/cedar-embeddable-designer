@@ -10,5 +10,5 @@ export {
   FieldValuePolicy,
   ValidationPolicy,
 } from 'cedar-model-typescript-library';
-export type { DurationUnit, DurationComponentUnit, TemporalGranularityUnit } from 'cedar-model-typescript-library';
+export type { DurationUnit, DurationComponentUnit } from 'cedar-model-typescript-library';
 export { SchemaArtifactValidator } from 'cedar-model-typescript-library/schema';

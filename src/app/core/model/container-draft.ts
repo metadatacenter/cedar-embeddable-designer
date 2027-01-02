@@ -236,9 +236,6 @@ export function parentOf(root: ContainerDraft, childId: number): ContainerDraft 
   }
   return undefined;
 }
-export function childName(node: ChildNode): string {
-  return node.definition.name;
-}
 
 /** Page breaks divide a template form into pages; the production palette excludes them from elements. */
 export function allowedInContainer(type: string, kind: ContainerDraft['kind']): boolean {
