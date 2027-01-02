@@ -44,6 +44,7 @@ import {
   TextArea,
   TextField,
   YamlSourcePolicy,
+  PrefixedNames,
 } from 'cedar-model-typescript-library';
 import { LocalizedError, message } from '../../../i18n/messages';
 import { FIELD_DESCRIPTORS, allowsOptions, descriptorOf } from './capabilities';
@@ -55,7 +56,6 @@ import { childKeys } from '../child-key-policy';
 import { templateToJson } from './container-writer';
 import { ContainerDraft, containerFromFlat, fieldNode, newNodeId } from '../container-draft';
 import { validAbsoluteIri } from './iri-syntax';
-import { replacePrefixedNames, restorePrefixedNames } from './prefixed-names';
 import {
   holdYamlRules,
   refusedLanguage,
@@ -98,7 +98,7 @@ export function readTemplate(source: string | object): Template {
     ).template;
     template = restoreDeclaredDefaults(template, json);
     template = restoreStatedNames(template, json);
-    return restorePrefixedNames(template);
+    return PrefixedNames.restore(template);
   }
 
   if (isCompactYaml(trimmed)) {
@@ -107,8 +107,8 @@ export function readTemplate(source: string | object): Template {
 
   const document = YamlSourcePolicy.parse(trimmed);
   const held = holdYamlRules(document);
-  replacePrefixedNames(document);
-  const template = restorePrefixedNames(
+  PrefixedNames.replace(document);
+  const template = PrefixedNames.restore(
     restoreYamlRules(YamlTemplateReader.getStrict().readFromObject(document).template, held),
   );
   if (template.getChildrenInfo().children.length === 0 && !template.schema_name) {
@@ -387,10 +387,10 @@ export function readField(source: string): Field {
   const reader = YamlTemplateFieldReader.getStrict();
   const document = YamlSourcePolicy.parse(text);
   const held = holdYamlRules(document);
-  replacePrefixedNames(document);
+  PrefixedNames.replace(document);
   const parsed = reader.readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath());
   const deployment = new ChildDeploymentInfo(readingKey(parsed.field));
-  const field = restorePrefixedNames(
+  const field = PrefixedNames.restore(
     restoreYamlRules(reader.readFromObject(parsed.fieldSourceObject, deployment, new JsonPath()).field, held),
   );
   if (!field.schema_name) throw new LocalizedError(message('errors.open.fieldNeedsName'));
@@ -452,7 +452,7 @@ export function readContainer(source: string | object): ContainerDraft {
         withoutCheckedDefaults(withStandInNames(json)),
       ).element;
       model = restoreDeclaredDefaults(model, json);
-      model = restorePrefixedNames(restoreStatedNames(model, json));
+      model = PrefixedNames.restore(restoreStatedNames(model, json));
     } else {
       // `readTemplate` puts back everything held back from the read.
       model = readTemplate(json);
@@ -466,13 +466,13 @@ export function readContainer(source: string | object): ContainerDraft {
   const kind = document?.['type'];
   if (kind !== 'template' && kind !== 'element') throw new LocalizedError(message('errors.open.notContainer'));
   const held = holdYamlRules(document);
-  replacePrefixedNames(document);
+  PrefixedNames.replace(document);
   const read =
     kind === 'element'
       ? YamlTemplateElementReader.getStrict().readFromObject(document, ChildDeploymentInfo.empty(), new JsonPath())
           .element
       : YamlTemplateReader.getStrict().readFromObject(document).template;
-  const model = restorePrefixedNames(restoreYamlRules<Template | TemplateElement>(read, held));
+  const model = PrefixedNames.restore(restoreYamlRules<Template | TemplateElement>(read, held));
   if (!model.schema_name) throw new LocalizedError(message('errors.open.notContainer'));
   return toContainerDraft(model);
 }
@@ -568,7 +568,7 @@ function withoutCheckedDefaults(source: JsonNode): JsonNode {
     if (node['items'] && typeof node['items'] === 'object') visit(node['items'] as JsonNode);
   };
   visit(copy);
-  replacePrefixedNames(copy);
+  PrefixedNames.replace(copy);
   return copy;
 }
 

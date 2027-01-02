@@ -16,8 +16,8 @@ import {
  * The rules and defaults of a field that a strict reader refuses and an author can repair.
  *
  * Every strict reader refuses a field whose rules contradict each other or whose default breaks them, as
- * Java's do: a choice default that is none of the options, a length or pattern the default does not
- * meet, more decimal places than the field allows. The designer opens such a field so that the author
+ * Java's do: a choice default that is none of the options or that is not the selected one, a length or
+ * pattern the default does not meet, more decimal places than the field allows. The designer opens such a field so that the author
  * can repair it. It takes the conflicting values out before the read and puts them on the model afterwards.
  * A JSON template, element or field whose language the reader refuses is opened the same way.
  */
@@ -35,6 +35,15 @@ export interface HeldArtifact {
 const TEXT_TYPE = /^(textfield|textarea|email|phone-number|(text|text-area|email|phone-number)-field)$/;
 const CHOICE_TYPE = /^(radio|checkbox|list|(radio|checkbox|(single|multi)-select-list)-field)$/;
 const NUMERIC_TYPE = /^numeric(-field)?$/;
+/** The YAML types whose answer is one option. The library's rules find the same conflict in JSON. */
+const ONE_CHOICE_TYPE = /^(radio|single-select-list)-field$/;
+
+/** Whether a YAML field that takes one option selects another than the one its default names. */
+function selectsAnother(type: string, options: unknown, value: string): boolean {
+  const selected = (option: { label?: unknown; selected?: unknown } | null) =>
+    option?.selected === true && option.label !== value;
+  return ONE_CHOICE_TYPE.test(type) && Array.isArray(options) && options.some(selected);
+}
 
 /** Whether the library's own rules find anything wrong with these settings of a field. */
 function conflicts(inputType: string, rules: Record<string, unknown>): boolean {
@@ -89,7 +98,10 @@ export function takeRefusedRules(field: JsonNode): HeldRules {
   if (CHOICE_TYPE.test(type)) {
     const options: unknown = rules[json ? 'literals' : 'values'];
     const value: unknown = rules[defaultKey];
-    if (typeof value === 'string' && conflicts(type, { literals: options, defaultValue: value }))
+    if (
+      typeof value === 'string' &&
+      (conflicts(type, { literals: options, defaultValue: value }) || selectsAnother(type, options, value))
+    )
       take(defaultKey, 'defaultValue');
   }
   // JSON holds every field that takes text to every rule its block states, whether or not the type has the rule.

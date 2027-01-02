@@ -20,6 +20,9 @@ it('checks an IRI as it is typed, trims it and rejects duplicate types', async (
   for (const value of [
     'relative',
     'dddd',
+    'schema:name',
+    ' schema:name ',
+    'SCHEMA:name',
     'https://example.org/a b',
     'urn:bad%xx',
     'urn:x\ud800',

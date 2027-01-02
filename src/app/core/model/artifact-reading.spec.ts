@@ -510,6 +510,20 @@ describe('supplied defaults the readers would refuse', () => {
     expect(read(document([], 'B'))).toBe('B');
   });
 
+  it.each(['multipleChoice', 'singleChoiceList'])(
+    'opens YAML whose %s default is not the selected option, and keeps both',
+    (type) => {
+      const yaml = templateToYaml(
+        buildTemplate(templateOf(field({ type, options: ['A', 'B'], defaultValue: { kind: 'literal', value: 'B' } }))),
+      );
+      const conflicting = yaml.replace(/^( +)type: (radio|single-select-list)-field$/m, '$&\n$1default: "A"');
+      expect(conflicting).not.toBe(yaml);
+      const opened = toDesignerTemplate(readTemplate(conflicting)).fields[0];
+      expect(opened.importedChoiceDefault).toBe('A');
+      expect(opened.defaultValue).toEqual({ kind: 'literal', value: 'B' });
+    },
+  );
+
   it('keeps an invalid default inside an element and inside a repeated field', () => {
     const date = (id: number, name: string, allowMultiple: boolean) =>
       field({

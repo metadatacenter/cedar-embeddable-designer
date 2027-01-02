@@ -1,5 +1,4 @@
-import { validAbsoluteIri } from '../../core/model/cedar-model/iri-syntax';
-import { trimIriInputPadding } from '../../core/model/cedar-model/iri-syntax';
+import { trimIriInputPadding, validStandaloneIri } from '../../core/model/cedar-model/iri-syntax';
 import { Component, ElementRef, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TranslatePipe } from '../../i18n/i18n';
@@ -115,7 +114,7 @@ export class ManualIriComponent {
   }
   private check(iri: string): string | null {
     if (!iri) return null;
-    if (!validAbsoluteIri(iri)) return this.i18n.t('manualIri.invalid', { example: this.example() });
+    if (!validStandaloneIri(iri)) return this.i18n.t('manualIri.invalid', { example: this.example() });
     if (this.existing().includes(iri)) return this.i18n.t('manualIri.duplicate');
     return null;
   }

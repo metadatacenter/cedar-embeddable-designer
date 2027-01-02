@@ -9,7 +9,6 @@ import { Field } from '../models/types';
 import { buildContainer, fieldToJson, newContainer, readContainer, readField, templateToJson } from './cedar-template';
 import { templateToYaml } from './cedar-model/template-yaml.testing';
 import { ContainerDraft, fieldNode } from './container-draft';
-import { replacePrefixedNames } from './cedar-model/prefixed-names';
 import { validateDocument } from './document-validation';
 
 const FULL = 'https://example.org/x/';
@@ -156,25 +155,5 @@ describe('a prefixed name the reader refuses', () => {
     const written = JSON.stringify(templateToJson(buildContainer(opened)));
     expect(written).toContain('"Name":{"enum":["https://schema.org/name"]}');
     expect(written).not.toContain(PREFIX + 'name');
-  });
-});
-
-describe('what a prefixed name is', () => {
-  /** The property IRI a YAML child is read with. */
-  const readWith = (propertyIri: unknown): unknown => {
-    const child = { propertyIri };
-    replacePrefixedNames(child);
-    return child.propertyIri;
-  };
-
-  it.each(['https://schema.org/name', 'urn:a:b', 'doi:10.1000/182', 'mailto:a@b.org', 'name', '', null, '@nest', 5])(
-    'leaves %j to the reader',
-    (value) => expect(readWith(value)).toBe(value),
-  );
-
-  it('stands an IRI of its own in for each name', () => {
-    const names = ['schema:name', 'rdfs:label', 'ex:a b'.replace(' ', '%20'), 'SCHEMA:name'];
-    expect(new Set(names.map(readWith)).size).toBe(names.length);
-    for (const name of names) expect(readWith(name)).toMatch(/^urn:cedar:ced:prefixed-name:/);
   });
 });

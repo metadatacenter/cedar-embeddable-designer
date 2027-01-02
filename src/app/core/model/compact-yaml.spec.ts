@@ -1,16 +1,13 @@
 /**
  * Compact YAML, refused.
  *
- * The compact form leaves out every value that has a default — `status`, `version` and
- * `modelVersion` among them — which makes it an incomplete serialisation and a
- * write-only one. The CEDAR libraries produce it; nothing should consume it. Reading it
- * would not recover a template but invent the parts that were left out, and a template
- * whose model version was guessed is worse than a file that would not open.
+ * The compact form omits `status`, `version`, `modelVersion` and every child's property IRI. The
+ * model libraries read it in compact mode, where the artifact becomes a draft at version 0.0.1.
+ * An author who opened a published template that way would edit something other than what is stored,
+ * so the designer takes the full form alone.
  *
- * So the claim here is a refusal, and that the refusal is phrased for whoever opened
- * the file. The model library's own message says a compact reader "has to be asked
- * for", which reads as an invitation to go and ask; these tests are what stops someone
- * accepting it.
+ * The refusal is phrased for whoever opened the file. The model library's own message says that a
+ * compact reader "has to be asked for", which an author cannot do.
  */
 import { describe, expect, it } from 'vitest';
 import { CedarWriters } from 'cedar-model-typescript-library';
